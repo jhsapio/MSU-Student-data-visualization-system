@@ -1,18 +1,71 @@
 const routes = [
   {
-    path: '/',
-    component: () => import('@/layouts/MainLayout.vue'),
+    path: '/login',
+    component: () => import('../layouts/AuthLayout.vue'),
     children: [
-      { path: '', component: () => import('@/pages/IndexPage.vue') },
-      { path: 'second', component: () => import('@/pages/SecondPage.vue') }
+      {
+        path: '',
+        name: 'login',
+        component: () => import('../pages/auth/LoginPage.vue')
+      }
     ]
   },
-
-  // Always leave this as last one,
-  // but you can also remove it
+  {
+    path: '/forgot-password',
+    component: () => import('../layouts/AuthLayout.vue'),
+    children: [
+      {
+        path: '',
+        name: 'forgot-password',
+        component: () => import('../pages/auth/ForgotPasswordPage.vue')
+      }
+    ]
+  },
+  {
+    path: '/',
+    component: () => import('../layouts/MainLayout.vue'),
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: 'dashboard',
+        name: 'dashboard',
+        component: () => import('../pages/DashboardPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
+        path: 'upload',
+        name: 'upload',
+        component: () => import('../pages/UploadPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
+        path: 'records',
+        name: 'records',
+        component: () => import('../pages/RecordsPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
+        path: 'reports',
+        name: 'reports',
+        component: () => import('../pages/ReportsPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
+        path: 'settings',
+        name: 'settings',
+        component: () => import('../pages/SettingsPage.vue'),
+        meta: { requiresAuth: true }
+      }
+    ]
+  },
+  {
+    path: '/unauthorized',
+    name: 'unauthorized',
+    component: () => import('../pages/errors/UnauthorizedPage.vue')
+  },
   {
     path: '/:catchAll(.*)*',
-    component: () => import('@/pages/ErrorNotFound.vue')
+    redirect: '/login'
   }
 ]
 

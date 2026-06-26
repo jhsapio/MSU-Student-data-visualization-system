@@ -1,0 +1,56 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+import { db } from '../firebase/config.js'
+import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore'
+
+export const useAuthStore = defineStore('auth', () => {
+
+  const user = ref(null)
+  const role = ref(null)
+  const isLoading = ref(true)
+
+  const isAuthenticated = computed(() => !!user.value)
+  const isAdmin = computed(() => role.value === 'admin')
+  const isRegistrar = computed(() => role.value === 'registrar')
+  const isFaculty = computed(() => role.value === 'faculty')
+
+  async function fetchUserRole(firebaseUser) {
+    try {
+      const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid))
+      if (userDoc.exists()) {
+        const data = userDoc.data()
+        user.value = {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          displayName: data.displayName
+        }
+        role.value = data.role
+        await updateDoc(doc(db, 'users', firebaseUser.uid), {
+          lastLogin: serverTimestamp()
+        })
+      }
+    } catch (error) {
+      console.error('Error fetching user role:', error)
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  function clearUser() {
+    user.value = null
+    role.value = null
+    isLoading.value = false
+  }
+
+  return {
+    user,
+    role,
+    isLoading,
+    isAuthenticated,
+    isAdmin,
+    isRegistrar,
+    isFaculty,
+    fetchUserRole,
+    clearUser
+  }
+})
