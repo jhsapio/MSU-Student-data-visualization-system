@@ -1,0 +1,91 @@
+<template>
+  <q-drawer show-if-above bordered :width="250">
+    <q-toolbar class="text-h6 text-weight-bold">
+      <q-img
+        src="/icons/capstone-logo.png"
+        style="width: 80px; height: 80px"
+        fit="contain"
+      />
+      MSU SDVS
+    </q-toolbar>
+
+    <q-separator />
+
+    <!-- Navigation -->
+    <q-list padding>
+      <q-item clickable v-ripple to="/">
+        <q-item-section avatar>
+          <q-icon name="dashboard" />
+        </q-item-section>
+
+        <q-item-section> Dashboard </q-item-section>
+      </q-item>
+
+      <q-item clickable v-ripple to="/students">
+        <q-item-section avatar>
+          <q-icon name="groups" />
+        </q-item-section>
+
+        <q-item-section> Students </q-item-section>
+      </q-item>
+
+      <q-item clickable v-ripple to="/analytics">
+        <q-item-section avatar>
+          <q-icon name="bar_chart" />
+        </q-item-section>
+
+        <q-item-section> Analytics </q-item-section>
+      </q-item>
+
+      <q-item clickable v-ripple to="/reports">
+        <q-item-section avatar>
+          <q-icon name="description" />
+        </q-item-section>
+
+        <q-item-section> Reports </q-item-section>
+      </q-item>
+
+      <q-item clickable v-ripple to="/settings">
+        <q-item-section avatar>
+          <q-icon name="settings" />
+        </q-item-section>
+
+        <q-item-section> Settings </q-item-section>
+      </q-item>
+    </q-list>
+
+    <q-separator />
+
+    <!-- Bottom -->
+    <q-list>
+      <q-item clickable v-ripple>
+        <q-item-section avatar>
+          <q-icon name="logout" />
+        </q-item-section>
+
+        <q-item-section @click="handleLogout"> Logout </q-item-section>
+      </q-item>
+    </q-list>
+  </q-drawer>
+</template>
+
+<script setup>
+import { useAuthStore } from '../../stores/authStore.js'
+import { logoutUser } from '../../services/authService.js'
+import { useRouter } from 'vue-router'
+
+const authStore = useAuthStore()
+const router = useRouter()
+
+async function handleLogout() {
+  await logoutUser()
+  authStore.clearUser()
+  router.push('/login')
+}
+</script>
+
+<style scoped>
+.q-toolbar {
+  height: 70px;
+}
+</style>
