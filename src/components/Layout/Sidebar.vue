@@ -1,12 +1,19 @@
 <template>
-  <q-drawer show-if-above bordered :width="250">
-    <q-toolbar class="text-h6 text-weight-bold">
+  <q-drawer
+    v-model="drawer"
+    bordered
+    :width="190"
+    :mini="mini && !mobile"
+    :mini-width="84"
+    :behavior="mobile ? 'mobile' : 'desktop'"
+    content-class="sidebarbackground"
+  >
+    <q-toolbar class="justify-center">
       <q-img
         src="/icons/capstone-logo.png"
         style="width: 80px; height: 80px"
         fit="contain"
       />
-      MSU SDVS
     </q-toolbar>
 
     <q-separator />
@@ -72,6 +79,18 @@
 </template>
 
 <script setup>
+const drawer = defineModel()
+const props = defineProps({
+  mini: {
+    type: Boolean,
+    default: false
+  },
+  mobile: {
+    type: Boolean,
+    default: false
+  }
+})
+
 import { useAuthStore } from '../../stores/authStore.js'
 import { logoutUser } from '../../services/authService.js'
 import { useRouter } from 'vue-router'
@@ -89,5 +108,25 @@ async function handleLogout() {
 <style scoped>
 .q-toolbar {
   height: 70px;
+  display: flex;
+  justify-content: center;
+}
+
+:deep(.sidebarbackground),
+:deep(.q-drawer__content) {
+  background-color: #800000 !important; /* Maroon */
+  color: white !important;
+}
+
+:deep(.q-item.q-router-link--active),
+:deep(.q-item.q-item--active) {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  color: white !important;
+  border-radius: 8px;
+}
+
+:deep(.q-item.q-router-link--active .q-icon),
+:deep(.q-item.q-item--active .q-icon) {
+  color: white !important;
 }
 </style>

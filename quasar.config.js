@@ -11,9 +11,7 @@ export default defineConfig((/* ctx */) => {
     // app boot file (/src/boot)
     // --> boot files are part of "main.js"
     // https://v2.quasar.dev/quasar-cli-vite/boot-files
-    boot: [
-      'firebase'
-    ],
+    boot: ['firebase'],
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#css
     css: ['app.scss'],
@@ -46,7 +44,7 @@ export default defineConfig((/* ctx */) => {
 
       // Vite's modern compiler path uses the installed `sass` package directly.
       // This avoids the Windows resolver issue with sass-embedded.
-      extendViteConf (viteConf) {
+      extendViteConf(viteConf) {
         viteConf.css ||= {}
         viteConf.css.preprocessorOptions ||= {}
         viteConf.css.preprocessorOptions.sass ||= {}
@@ -74,18 +72,18 @@ export default defineConfig((/* ctx */) => {
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#devserver
     devServer: {
-  open: true,
-  headers: {
-    'Content-Security-Policy': [
-      "default-src 'self'",
-      "connect-src 'self' ws://localhost:* wss://localhost:* https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://us-central1-msu-sdvs.cloudfunctions.net",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
-      "font-src 'self' data:"
-    ].join('; ')
-  }
-},
+      open: true,
+      headers: {
+        'Content-Security-Policy': [
+          "default-src 'self'",
+          "connect-src 'self' ws://localhost:* wss://localhost:* https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com",
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob:",
+          "font-src 'self' data:"
+        ].join('; ')
+      }
+    },
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#framework
     framework: {
