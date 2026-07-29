@@ -27,6 +27,10 @@ export default route(function () {
       return next('/login')
     }
 
+    if (to.meta.requiresAdmin && !authStore.isAdmin) {
+      return next('/unauthorized')
+    }
+
     if (to.path === '/login' && authStore.isAuthenticated) {
       return next('/dashboard')
     }

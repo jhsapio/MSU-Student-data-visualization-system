@@ -55,6 +55,12 @@ const routes = [
         name: 'settings',
         component: () => import('../pages/SettingsPage.vue'),
         meta: { requiresAuth: true }
+      },
+      {
+        path: 'admin',
+        name: 'admin',
+        component: () => import('../pages/AdminPage.vue'),
+        meta: { requiresAuth: true, requiresAdmin: true }
       }
     ]
   },
