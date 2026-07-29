@@ -229,11 +229,13 @@ const disabledUsers = computed(
 
 async function loadUsers() {
   const snapshot = await getDocs(collection(db, 'users'))
-  users.value = snapshot.docs.map((userDoc) => {
+  users.value = snapshot.docs.map(userDoc => {
     const user = userDoc.data()
     return {
       id: userDoc.id,
-      name: user.displayName || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+      name:
+        user.displayName ||
+        `${user.firstName || ''} ${user.lastName || ''}`.trim(),
       email: user.email,
       role: user.role,
       status: user.isActive ? 'Active' : 'Inactive'
