@@ -135,7 +135,7 @@
           icon="person_add"
           label="Create User"
           :loading="loading"
-          @click="submit"
+           @click="submit"
         />
       </q-card-actions>
     </q-card>
@@ -144,10 +144,12 @@
 
 <script setup>
 import { reactive, ref } from 'vue'
-import { Notify } from 'quasar'
+import { useQuasar } from 'quasar'
 import { createUser } from '../../services/userService.js'
+
 const dialog = defineModel()
 const emit = defineEmits(['created'])
+const $q = useQuasar()
 
 const loading = ref(false)
 const confirmPassword = ref('')
@@ -187,36 +189,48 @@ const statusOptions = [
 async function submit() {
 
   if (!form.firstName || !form.lastName || !form.email || !form.password || !form.role || !form.college) {
-    Notify.create({
-      type: 'negative',
-      message: 'Please complete all required fields.'
-    })
+   $q.notify({
+  type: 'negative',
+  message: 'Please complete all required fields.'
+})
     return
   }
 
   if (form.password !== confirmPassword.value) {
-    Notify.create({ type: 'negative', message: 'Passwords do not match.' })
+    $q.notify({
+  type: 'negative',
+  message: 'Passwords do not match.'
+})
     return
   }
 
   loading.value = true
 
   try {
-    await createUser(form)
-    Notify.create({
-      type: 'positive',
-      message: 'User created successfully.'
-    })
-    emit('created')
-    dialog.value = false
-  } catch (error) {
-    Notify.create({
-      type: 'negative',
-      message: error.message || 'Unable to create user.'
-    })
+  console.log("Sending user data...")
+  console.log(form)
+
+  await createUser(form)
+
+  console.log("User created successfully!")
+
+  $q.notify({
+  type: 'positive',
+  message: 'User created successfully.'
+})
+
+  emit('created')
+  dialog.value = false
+
+} catch (error) {
+    $q.notify({
+  type: 'negative',
+  message: error.message || 'Unable to create user.'
+})
   } finally {
     loading.value = false
   }
+
 }
 </script>
 
