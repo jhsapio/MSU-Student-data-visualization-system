@@ -165,8 +165,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { collection, getDocs } from 'firebase/firestore'
-import AddUserDialog from 'src/components/admin/AddUserDialog.vue'
-import { db } from 'src/firebase/config'
+import AddUserDialog from '../components/admin/AddUserDialog.vue'
+import { db } from '../firebase/config.js'
 
 const search = ref('')
 const showAddUserDialog = ref(false)

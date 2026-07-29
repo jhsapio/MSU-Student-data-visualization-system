@@ -42,7 +42,18 @@ export default defineConfig((/* ctx */) => {
       // https://v2.quasar.dev/quasar-cli-vite/page-routing-with-vue-router#filename-based-routing
       // filenameBasedRouting: true,
 
-      vueRouterMode: 'hash' // available values: 'hash', 'history'
+      vueRouterMode: 'hash', // available values: 'hash', 'history'
+
+      // Vite's modern compiler path uses the installed `sass` package directly.
+      // This avoids the Windows resolver issue with sass-embedded.
+      extendViteConf (viteConf) {
+        viteConf.css ||= {}
+        viteConf.css.preprocessorOptions ||= {}
+        viteConf.css.preprocessorOptions.sass ||= {}
+        viteConf.css.preprocessorOptions.sass.api = 'modern-compiler'
+        viteConf.css.preprocessorOptions.scss ||= {}
+        viteConf.css.preprocessorOptions.scss.api = 'modern-compiler'
+      }
       // vueRouterBase,
       // vueDevtools,
 

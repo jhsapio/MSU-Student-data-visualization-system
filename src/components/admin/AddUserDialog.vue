@@ -145,8 +145,7 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { Notify } from 'quasar'
-import { createUser } from 'src/services/userService'
-
+import { createUser } from '../../services/userService.js'
 const dialog = defineModel()
 const emit = defineEmits(['created'])
 

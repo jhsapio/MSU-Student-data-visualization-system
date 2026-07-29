@@ -43,7 +43,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { resetPassword } from 'src/services/authService.js'
+import { resetPassword } from '../../services/authService.js'
 
 const email = ref('')
 const isLoading = ref(false)

@@ -1,5 +1,5 @@
 import { httpsCallable } from 'firebase/functions'
-import { functions } from 'src/firebase/config'
+import { functions } from '../firebase/config.js'
 
 export async function createUser(user) {
   const callable = httpsCallable(functions, 'createUser')
