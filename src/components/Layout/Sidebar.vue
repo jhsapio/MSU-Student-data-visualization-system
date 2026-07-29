@@ -13,7 +13,7 @@
 
     <!-- Navigation -->
     <q-list padding>
-      <q-item clickable v-ripple to="/">
+      <q-item clickable v-ripple to="/dashboard">
         <q-item-section avatar>
           <q-icon name="dashboard" />
         </q-item-section>
