@@ -42,7 +42,18 @@ export default defineConfig((/* ctx */) => {
       // https://v2.quasar.dev/quasar-cli-vite/page-routing-with-vue-router#filename-based-routing
       // filenameBasedRouting: true,
 
-      vueRouterMode: 'hash' // available values: 'hash', 'history'
+      vueRouterMode: 'hash', // available values: 'hash', 'history'
+
+      // Vite's modern compiler path uses the installed `sass` package directly.
+      // This avoids the Windows resolver issue with sass-embedded.
+      extendViteConf (viteConf) {
+        viteConf.css ||= {}
+        viteConf.css.preprocessorOptions ||= {}
+        viteConf.css.preprocessorOptions.sass ||= {}
+        viteConf.css.preprocessorOptions.sass.api = 'modern-compiler'
+        viteConf.css.preprocessorOptions.scss ||= {}
+        viteConf.css.preprocessorOptions.scss.api = 'modern-compiler'
+      }
       // vueRouterBase,
       // vueDevtools,
 
@@ -67,7 +78,7 @@ export default defineConfig((/* ctx */) => {
   headers: {
     'Content-Security-Policy': [
       "default-src 'self'",
-      "connect-src 'self' ws://localhost:* https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com",
+      "connect-src 'self' ws://localhost:* wss://localhost:* https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://us-central1-msu-sdvs.cloudfunctions.net",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
@@ -91,7 +102,7 @@ export default defineConfig((/* ctx */) => {
       // directives: [],
 
       // Quasar plugins
-      plugins: []
+      plugins: ['Notify']
     },
 
     // animations: 'all', // --- includes all animations

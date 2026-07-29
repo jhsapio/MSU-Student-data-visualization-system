@@ -1,8 +1,14 @@
 <template>
   <q-page class="flex flex-center">
-    <q-card style="width: 400px;" class="q-pa-md">
-
+    <q-card style="width: 400px" class="q-pa-md">
       <q-card-section class="text-center">
+        <q-img
+          src="/icons/capstone-logo.png"
+          style="width: 90px; height: 90px"
+          fit="contain"
+          class="q-mx-auto q-mb-md"
+        />
+
         <div class="text-h6 text-weight-bold">MSU SDVS</div>
         <div class="text-caption text-grey">
           Student Data Visualization System
@@ -11,7 +17,6 @@
 
       <q-card-section>
         <q-form @submit.prevent="handleLogin">
-
           <q-input
             v-model="email"
             type="email"
@@ -49,7 +54,6 @@
             class="full-width"
             :loading="isLoading"
           />
-
         </q-form>
       </q-card-section>
 
@@ -58,7 +62,6 @@
           Forgot Password?
         </router-link>
       </q-card-section>
-
     </q-card>
   </q-page>
 </template>
