@@ -1,4 +1,5 @@
 <template>
+  <sidebar />
   <q-page padding>
     <!-- HEADER -->
     <div class="row items-center justify-between q-mb-lg">
@@ -163,6 +164,7 @@
 </template>
 
 <script setup>
+import Sidebar from '../components/Layout/Sidebar.vue'
 import { computed, onMounted, ref } from 'vue'
 import { collection, getDocs } from 'firebase/firestore'
 import AddUserDialog from '../components/admin/AddUserDialog.vue'

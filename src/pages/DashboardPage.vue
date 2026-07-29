@@ -30,7 +30,7 @@ const authStore = useAuthStore()
         </div>
       </div>
 
-      <q-btn color="primary" icon="refresh" label="Refresh Data" />
+      <q-btn color="primary" label="Admin Panel" to="/Admin" />
     </div>
 
     <div class="text-caption text-grey q-mb-lg">
