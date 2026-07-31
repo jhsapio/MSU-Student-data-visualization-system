@@ -17,18 +17,7 @@ const authStore = useAuthStore()
 
 <template>
   <q-page class="bg-grey-2 q-pa-md">
-    <q-layout view="lHh Lpr lFf"
-      >//header
-
-      <Header @toggle-sidebar="toggleDrawer" />
-
-      <Sidebar v-model="drawer" />
-
-      <q-page-container>
-        <router-view />
-      </q-page-container>
-    </q-layout>
-    //header
+    <!-- Header -->
     <div class="row items-center justify-between q-mb-lg">
       <div>
         <div class="text-h4 text-weight-bold">
@@ -170,15 +159,7 @@ const authStore = useAuthStore()
 </template>
 
 <script setup>
-import Header from '../components/Layout/Header.vue'
-import Sidebar from '../components/Layout/Sidebar.vue'
 import { useAuthStore } from '../stores/authStore.js'
-import { ref } from 'vue'
-const drawer = ref(true)
-
-function toggleDrawer() {
-  drawer.value = !drawer.value
-}
 
 const authStore = useAuthStore()
 </script>

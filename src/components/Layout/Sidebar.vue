@@ -72,6 +72,7 @@
 </template>
 
 <script setup>
+const drawer = defineModel()
 import { useAuthStore } from '../../stores/authStore.js'
 import { logoutUser } from '../../services/authService.js'
 import { useRouter } from 'vue-router'

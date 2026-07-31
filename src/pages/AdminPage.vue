@@ -1,8 +1,18 @@
 <template>
-  <sidebar />
   <q-page padding>
     <!-- HEADER -->
+
     <div class="row items-center justify-between q-mb-lg">
+      <div>
+        <div class="text-h4 text-weight-bold">
+          Student Population Dashboard
+        </div>
+
+        <div class="text-subtitle2 text-grey-7">
+          Mindanao State University Student Data Visualization System
+        </div>
+      </div>
+
       <div>
         <div class="text-h4 text-weight-bold"> System Administration </div>
 
@@ -164,7 +174,6 @@
 </template>
 
 <script setup>
-import Sidebar from '../components/Layout/Sidebar.vue'
 import { computed, onMounted, ref } from 'vue'
 import { collection, getDocs } from 'firebase/firestore'
 import AddUserDialog from '../components/admin/AddUserDialog.vue'
