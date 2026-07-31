@@ -18,7 +18,7 @@ const authStore = useAuthStore()
 <template>
   <sidebar />
   <q-page class="bg-grey-2 q-pa-md">
-    <!-- Header -->
+    <topheader />
     <div class="row items-center justify-between q-mb-lg">
       <div>
         <div class="text-h4 text-weight-bold">
