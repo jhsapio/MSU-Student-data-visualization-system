@@ -1,5 +1,5 @@
 <template>
-  <q-drawer show-if-above bordered :width="250">
+  <q-drawer v-model="drawer" show-if-above bordered :width="260">
     <q-toolbar class="text-h6 text-weight-bold">
       <q-img
         src="/icons/capstone-logo.png"
