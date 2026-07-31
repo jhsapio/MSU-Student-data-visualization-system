@@ -1,5 +1,7 @@
 <template>
-  <q-page class="flex flex-center">
+  <q-page class="login-page flex flex-center">
+    <div class="overlay"></div>
+
     <q-card style="width: 400px" class="q-pa-md">
       <q-card-section class="text-center">
         <q-img
@@ -90,3 +92,28 @@ async function handleLogin() {
   isLoading.value = false
 }
 </script>
+
+<style scoped>
+.login-page {
+  position: relative;
+  min-height: 100vh;
+
+  background-image: url('/images/loginbackground.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.login-card {
+  position: relative;
+  z-index: 1;
+
+  width: 420px;
+  border-radius: 16px;
+}
+</style>
