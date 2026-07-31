@@ -5,7 +5,7 @@
     <div class="login-layout row items-center justify-between no-wrap">
       <div class="login-copy">
         <div class="text-h2 text-weight-bold text-white">
-          <div>Welcome to </div>
+          <div class="text">Welcome to </div>
           <div>MSU SDVS</div>
         </div>
 
@@ -15,8 +15,8 @@
         </div>
       </div>
 
-      <div class="login-panel column q-pa-lg">
-        <q-card class="login-card q-pa-md q-mt-xl">
+      <div class="login-panel column">
+        <q-card class="login-card q-pa-lg">
           <q-card-section class="text-center">
             <q-img
               src="/icons/capstone-logo.png"
@@ -146,8 +146,8 @@ async function handleLogin() {
 }
 
 .login-panel {
-  width: 420px;
-  flex-shrink: 0;
+  width: 100%;
+  max-width: 500px;
 }
 
 .login-copy {
@@ -157,12 +157,14 @@ async function handleLogin() {
   color: white;
 
   padding-right: 80px;
+  margin-left: 40px;
 }
 
 .login-card {
   width: 100%;
+  max-width: 500px;
+  height: 500px;
   border-radius: 18px;
-
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
 }
 
@@ -170,19 +172,48 @@ async function handleLogin() {
   .login-layout {
     flex-direction: column;
     justify-content: center;
+    align-items: center;
     text-align: center;
-    gap: 40px;
+    gap: 20px;
     padding: 32px;
   }
 
   .login-copy {
+    flex: none;
+    width: 100%;
     max-width: 500px;
     padding-right: 0;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-left: 0px;
+  }
+
+  .login-copy .text-h2 {
+    font-size: 2.3rem;
+    line-height: 1.2;
+  }
+
+  .login-copy .text-h2 .text {
+    font-size: 1rem;
+    margin-bottom: 4px;
+  }
+
+  .login-copy .text-subtitle1 {
+    max-width: 380px;
+    margin-top: 12px;
+    line-height: 1.6;
   }
 
   .login-panel {
     width: 100%;
     max-width: 420px;
+    padding: 0;
+  }
+
+  .login-card {
+    margin-top: 0; /* Removes q-mt-xl effect if needed */
   }
 }
 </style>
