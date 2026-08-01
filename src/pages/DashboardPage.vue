@@ -42,7 +42,6 @@ const authStore = useAuthStore()
           <q-card-section class="row items-center justify-between no-wrap">
             <div class="stat-content">
               <div class="text-caption text-grey-7">Total Students</div>
-              <div class="text-caption text-positive q-mt-sm">+12% from last term</div>
             </div>
 
             <div class="stat-value">0</div>
