@@ -37,50 +37,15 @@ const authStore = useAuthStore()
     </div>
 
     <div class="row q-col-gutter-md">
-      <div class="col-12 col-md-3">
-        <q-card class="dashboard-card">
-          <q-card-section>
-            <q-icon name="groups" color="primary" size="40px" />
+      <div class="col-12">
+        <q-card class="dashboard-card stat-card full-width-card">
+          <q-card-section class="row items-center justify-between no-wrap">
+            <div class="stat-content">
+              <div class="text-caption text-grey-7">Total Students</div>
+              <div class="text-caption text-positive q-mt-sm">+12% from last term</div>
+            </div>
 
-            <div class="text-caption q-mt-md"> Total Students </div>
-
-            <div class="text-h4 text-weight-bold"> 0 </div>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-md-3">
-        <q-card class="dashboard-card">
-          <q-card-section>
-            <q-icon name="school" color="orange" size="40px" />
-
-            <div class="text-caption q-mt-md"> Colleges </div>
-
-            <div class="text-h4 text-weight-bold"> 16 </div>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-md-3">
-        <q-card class="dashboard-card">
-          <q-card-section>
-            <q-icon name="apartment" color="green" size="40px" />
-
-            <div class="text-caption q-mt-md"> Departments </div>
-
-            <div class="text-h4 text-weight-bold"> 0 </div>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-md-3">
-        <q-card class="dashboard-card">
-          <q-card-section>
-            <q-icon name="menu_book" color="purple" size="40px" />
-
-            <div class="text-caption q-mt-md"> Programs </div>
-
-            <div class="text-h4 text-weight-bold"> 0 </div>
+            <div class="stat-value">0</div>
           </q-card-section>
         </q-card>
       </div>
@@ -172,6 +137,30 @@ const authStore = useAuthStore()
 
 .dashboard-card:hover {
   transform: translateY(-5px);
+}
+
+.stat-card {
+  background: linear-gradient(135deg, #ffffff 0%, #f7f9ff 100%);
+  border: 1px solid #e8ecf7;
+  box-shadow: 0 8px 24px rgba(31, 60, 136, 0.08);
+}
+
+.full-width-card {
+  min-height: 140px;
+  padding: 4px 0;
+}
+
+.stat-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-value {
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: #1f3c88;
+  line-height: 1;
 }
 
 .chart-placeholder {
