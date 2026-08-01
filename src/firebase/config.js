@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { getAuth, setPersistence, inMemoryPersistence } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
 const firebaseConfig = {
@@ -16,6 +16,9 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig)
 
 // Main Auth (used for login)
 export const auth = getAuth(app)
+setPersistence(auth, inMemoryPersistence).catch(error => {
+  console.error('Failed to set auth persistence:', error)
+})
 
 // Firestore
 export const db = getFirestore(app)
@@ -26,6 +29,9 @@ const secondaryApp =
   initializeApp(firebaseConfig, 'Secondary')
 
 export const secondaryAuth = getAuth(secondaryApp)
+setPersistence(secondaryAuth, inMemoryPersistence).catch(error => {
+  console.error('Failed to set secondary auth persistence:', error)
+})
 export const secondaryDb = getFirestore(secondaryApp)
 
 export default app
