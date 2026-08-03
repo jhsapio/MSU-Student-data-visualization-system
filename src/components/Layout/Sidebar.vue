@@ -1,11 +1,11 @@
 <template>
   <q-drawer
     v-model="drawer"
-    show-if-above
     bordered
     :width="260"
-    :mini="mini"
+    :mini="mini && !mobile"
     :mini-width="84"
+    :behavior="mobile ? 'mobile' : 'desktop'"
     content-class="sidebarbackground"
   >
     <q-toolbar class="text-h6 text-weight-bold">
@@ -83,6 +83,10 @@
 const drawer = defineModel()
 const props = defineProps({
   mini: {
+    type: Boolean,
+    default: false
+  },
+  mobile: {
     type: Boolean,
     default: false
   }
