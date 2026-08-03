@@ -4,6 +4,8 @@
     show-if-above
     bordered
     :width="260"
+    :mini="mini"
+    :mini-width="84"
     content-class="sidebarbackground"
   >
     <q-toolbar class="text-h6 text-weight-bold">
@@ -79,6 +81,13 @@
 
 <script setup>
 const drawer = defineModel()
+const props = defineProps({
+  mini: {
+    type: Boolean,
+    default: false
+  }
+})
+
 import { useAuthStore } from '../../stores/authStore.js'
 import { logoutUser } from '../../services/authService.js'
 import { useRouter } from 'vue-router'

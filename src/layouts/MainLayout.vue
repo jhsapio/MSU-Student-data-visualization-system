@@ -2,7 +2,7 @@
   <q-layout view="lHh Lpr lFf">
     <Header @toggle-sidebar="toggleDrawer" />
 
-    <Sidebar v-model="drawer" />
+    <Sidebar v-model="drawer" :mini="mini" />
 
     <q-page-container>
       <router-view />
@@ -12,13 +12,13 @@
 
 <script setup>
 import { ref } from 'vue'
-
 import Header from '../components/Layout/Header.vue'
 import Sidebar from '../components/Layout/Sidebar.vue'
 
 const drawer = ref(true)
+const mini = ref(false)
 
 function toggleDrawer() {
-  drawer.value = !drawer.value
+  mini.value = !mini.value
 }
 </script>
