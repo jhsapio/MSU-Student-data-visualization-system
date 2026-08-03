@@ -4,16 +4,6 @@
 
     <div class="row items-center justify-between q-mb-lg">
       <div>
-        <div class="text-h4 text-weight-bold">
-          Student Population Dashboard
-        </div>
-
-        <div class="text-subtitle2 text-grey-7">
-          Mindanao State University Student Data Visualization System
-        </div>
-      </div>
-
-      <div>
         <div class="text-h4 text-weight-bold"> System Administration </div>
 
         <div class="text-grey-7"> Manage users, roles, and accessibility </div>
@@ -194,7 +184,11 @@
 
         <q-card-actions align="right">
           <q-btn flat label="Cancel" v-close-popup />
-          <q-btn color="primary" label="Save Changes" @click="saveUserChanges" />
+          <q-btn
+            color="primary"
+            label="Save Changes"
+            @click="saveUserChanges"
+          />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -205,7 +199,8 @@
           <div class="text-h6 text-negative">Delete User</div>
           <div class="q-mt-sm">
             Are you sure you want to remove
-            <strong>{{ deletingUser?.name || 'this user' }}</strong> from the system?
+            <strong>{{ deletingUser?.name || 'this user' }}</strong> from the
+            system?
           </div>
         </q-card-section>
 
@@ -241,7 +236,13 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
-import { collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore'
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  updateDoc
+} from 'firebase/firestore'
 import AddUserDialog from '../components/admin/AddUserDialog.vue'
 import { db } from '../firebase/config.js'
 
