@@ -99,9 +99,28 @@
         :rows="filteredUsers"
         :columns="columns"
         row-key="email"
+        class="admin-table"
       >
+        <template #header-cell-role="props">
+          <q-th :props="props" class="text-center">
+            {{ props.col.label }}
+          </q-th>
+        </template>
+
+        <template #header-cell-status="props">
+          <q-th :props="props" class="text-center">
+            {{ props.col.label }}
+          </q-th>
+        </template>
+
+        <template #header-cell-actions="props">
+          <q-th :props="props" class="text-center">
+            {{ props.col.label }}
+          </q-th>
+        </template>
+
         <template #body-cell-role="props">
-          <q-td>
+          <q-td class="text-center">
             <q-chip color="primary" text-color="white">
               {{ props.row.role }}
             </q-chip>
@@ -109,7 +128,7 @@
         </template>
 
         <template #body-cell-status="props">
-          <q-td>
+          <q-td class="text-center">
             <q-chip
               :color="props.row.status === 'Active' ? 'green' : 'red'"
               text-color="white"
@@ -120,7 +139,7 @@
         </template>
 
         <template #body-cell-actions="props">
-          <q-td>
+          <q-td class="text-center">
             <q-btn
               flat
               round
@@ -391,5 +410,15 @@ onMounted(loadUsers)
 <style scoped>
 .q-card {
   border-radius: 16px;
+}
+
+.admin-table :deep(th),
+.admin-table :deep(td) {
+  text-align: center;
+}
+
+.admin-table :deep(th:first-child),
+.admin-table :deep(td:first-child) {
+  text-align: left;
 }
 </style>
