@@ -2,7 +2,7 @@
   <q-drawer
     v-model="drawer"
     bordered
-    :width="260"
+    :width="190"
     :mini="mini && !mobile"
     :mini-width="84"
     :behavior="mobile ? 'mobile' : 'desktop'"
