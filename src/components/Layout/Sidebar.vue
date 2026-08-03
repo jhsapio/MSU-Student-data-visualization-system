@@ -8,13 +8,12 @@
     :behavior="mobile ? 'mobile' : 'desktop'"
     content-class="sidebarbackground"
   >
-    <q-toolbar class="text-h6 text-weight-bold">
+    <q-toolbar class="justify-center">
       <q-img
         src="/icons/capstone-logo.png"
         style="width: 80px; height: 80px"
         fit="contain"
       />
-      MSU SDVS
     </q-toolbar>
 
     <q-separator />
@@ -109,6 +108,8 @@ async function handleLogout() {
 <style scoped>
 .q-toolbar {
   height: 70px;
+  display: flex;
+  justify-content: center;
 }
 
 :deep(.sidebarbackground),
