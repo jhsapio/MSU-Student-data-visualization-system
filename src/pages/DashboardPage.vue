@@ -33,32 +33,6 @@
       </div>
     </div>
 
-    <!-- Filter Section -->
-
-    <q-card class="q-mt-lg">
-      <q-card-section>
-        <div class="text-h6 q-mb-md"> Filters </div>
-
-        <div class="row q-col-gutter-md">
-          <div class="col-md-3 col-12">
-            <q-select outlined label="Academic Year" />
-          </div>
-
-          <div class="col-md-3 col-12">
-            <q-select outlined label="College" />
-          </div>
-
-          <div class="col-md-3 col-12">
-            <q-select outlined label="Department" />
-          </div>
-
-          <div class="col-md-3 col-12">
-            <q-select outlined label="Program" />
-          </div>
-        </div>
-      </q-card-section>
-    </q-card>
-
     <!-- Charts -->
 
     <div class="row q-col-gutter-md q-mt-lg">
