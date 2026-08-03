@@ -1,5 +1,11 @@
 <template>
-  <q-drawer v-model="drawer" show-if-above bordered :width="260">
+  <q-drawer
+    v-model="drawer"
+    show-if-above
+    bordered
+    :width="260"
+    content-class="sidebarbackground"
+  >
     <q-toolbar class="text-h6 text-weight-bold">
       <q-img
         src="/icons/capstone-logo.png"
@@ -90,5 +96,11 @@ async function handleLogout() {
 <style scoped>
 .q-toolbar {
   height: 70px;
+}
+
+:deep(.sidebarbackground),
+:deep(.q-drawer__content) {
+  background-color: #800000 !important; /* Maroon */
+  color: white !important;
 }
 </style>
