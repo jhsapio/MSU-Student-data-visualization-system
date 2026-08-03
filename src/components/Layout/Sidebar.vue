@@ -103,4 +103,16 @@ async function handleLogout() {
   background-color: #800000 !important; /* Maroon */
   color: white !important;
 }
+
+:deep(.q-item.q-router-link--active),
+:deep(.q-item.q-item--active) {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  color: white !important;
+  border-radius: 8px;
+}
+
+:deep(.q-item.q-router-link--active .q-icon),
+:deep(.q-item.q-item--active .q-icon) {
+  color: white !important;
+}
 </style>
