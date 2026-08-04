@@ -10,7 +10,10 @@
         </q-avatar>
 
         <div class="column items-start">
-          <div class="text-weight-bold">{{ userName }}</div>
+          <div class="text-weight-bold">
+            {{ userName }}
+            <span v-if="userRole" class="text-grey-7 text-caption">({{ userRole }})</span>
+          </div>
         </div>
       </q-toolbar-title>
     </q-toolbar>
@@ -24,6 +27,7 @@ import { useAuthStore } from '../../stores/authStore'
 const authStore = useAuthStore()
 
 const userName = computed(() => authStore.user?.displayName || authStore.user?.email || 'User')
+const userRole = computed(() => authStore.role || '')
 const avatarUrl = computed(() => authStore.user?.photoURL || '')
 
 defineEmits(['toggle-sidebar'])
