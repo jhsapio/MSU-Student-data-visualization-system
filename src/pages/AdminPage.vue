@@ -81,6 +81,27 @@
       </template>
     </q-input>
 
+    <!-- PENDING APPROVALS -->
+
+    <q-card v-if="pendingUsers.length" class="q-mb-md">
+      <q-card-section>
+        <div class="text-h6 q-mb-sm">Pending Account Requests</div>
+
+        <q-table
+          :rows="pendingUsers"
+          :columns="[{ name: 'name', label: 'Name', field: 'name' }, { name: 'email', label: 'Email', field: 'email' }, { name: 'actions', label: 'Actions', field: 'actions' } ]"
+          row-key="email"
+        >
+          <template #body-cell-actions="props">
+            <q-td class="text-center">
+              <q-btn dense color="primary" label="Approve" @click="approveRequest(props.row)" />
+              <q-btn dense color="negative" flat label="Reject" class="q-ml-sm" @click="rejectRequest(props.row)" />
+            </q-td>
+          </template>
+        </q-table>
+      </q-card-section>
+    </q-card>
+
     <!-- TABLE -->
 
     <q-card>
@@ -340,9 +361,39 @@ async function loadUsers() {
         `${user.firstName || ''} ${user.lastName || ''}`.trim(),
       email: user.email,
       role: user.role || 'faculty',
-      status: user.isActive ? 'Active' : 'Inactive'
+      status: user.isActive ? 'Active' : 'Inactive',
+      pendingApproval: !!user.pendingApproval
     }
   })
+}
+
+const pendingUsers = computed(() => users.value.filter(u => u.pendingApproval))
+
+async function approveRequest(u) {
+  try {
+    await updateDoc(doc(db, 'users', u.id), {
+      isActive: true,
+      pendingApproval: false
+    })
+    await loadUsers()
+    $q.notify({ type: 'positive', message: 'User approved.' })
+  } catch (error) {
+    $q.notify({ type: 'negative', message: error.message || 'Unable to approve.' })
+  }
+}
+
+async function rejectRequest(u) {
+  try {
+    await updateDoc(doc(db, 'users', u.id), {
+      pendingApproval: false,
+      rejected: true,
+      isActive: false
+    })
+    await loadUsers()
+    $q.notify({ type: 'positive', message: 'Request rejected.' })
+  } catch (error) {
+    $q.notify({ type: 'negative', message: error.message || 'Unable to reject.' })
+  }
 }
 
 function editUser(user) {

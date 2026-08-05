@@ -77,13 +77,21 @@
           </q-card-section>
 
           <q-card-section class="text-center q-pt-none">
-            <router-link to="/forgot-password" class="text-caption">
-              Forgot Password?
-            </router-link>
+                      <div class="row items-center justify-between">
+                        <router-link to="/forgot-password" class="text-caption">
+                          Forgot Password?
+                        </router-link>
+
+                        <a class="text-caption cursor-pointer" @click.prevent="showRegister = true">
+                          Create an account
+                        </a>
+                      </div>
           </q-card-section>
         </q-card>
       </div>
     </div>
+
+    <RegisterDialog v-model="showRegister" />
   </q-page>
 </template>
 
@@ -91,6 +99,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { loginUser } from '../../services/authService.js'
+import RegisterDialog from '../../components/auth/RegisterDialog.vue'
 
 const router = useRouter()
 const email = ref('')
@@ -98,6 +107,7 @@ const password = ref('')
 const showPassword = ref(false)
 const isLoading = ref(false)
 const errorMessage = ref('')
+const showRegister = ref(false)
 
 async function handleLogin() {
   isLoading.value = true

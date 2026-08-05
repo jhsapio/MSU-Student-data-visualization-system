@@ -22,6 +22,11 @@ export async function loginUser(email, password) {
 
     const userData = userDoc.data()
 
+    if (userData.pendingApproval) {
+      await logoutUser()
+      throw new Error('Account pending approval. Contact your administrator.')
+    }
+
     if (!userData.isActive) {
       await logoutUser()
       throw new Error('Account is deactivated. Contact your administrator.')

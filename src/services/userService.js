@@ -22,8 +22,9 @@ export async function createUser(userData) {
       email: userData.email,
       college: userData.college,
       contact: userData.contact,
-      role: userData.role,
-      isActive: userData.isActive,
+      role: userData.role || 'faculty',
+      isActive: !!userData.isActive,
+      pendingApproval: !!userData.pendingApproval,
       createdAt: serverTimestamp()
     })
 
