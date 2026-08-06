@@ -45,7 +45,7 @@
               label="Contact Number"
               mask="###########"
               fill-mask=""
-              hint="11-digit mobile number"
+              hint="11-digit mobile number starting with 09"
             />
           </div>
         </div>
@@ -98,8 +98,8 @@ async function submit() {
     return
   }
 
-  if (!/^\d{11}$/.test(form.contact)) {
-    $q.notify({ type: 'negative', message: 'Contact number must be exactly 11 digits.' })
+  if (!/^09\d{9}$/.test(form.contact)) {
+    $q.notify({ type: 'negative', message: 'Contact number must be exactly 11 digits and start with 09.' })
     return
   }
 
