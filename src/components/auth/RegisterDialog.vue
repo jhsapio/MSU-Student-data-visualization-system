@@ -57,7 +57,7 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { useQuasar } from 'quasar'
-import { createUser } from '../../services/userService.js'
+import { createAccountRequest } from '../../services/userService.js'
 
 const dialog = defineModel()
 const emit = defineEmits(['requested'])
@@ -99,7 +99,7 @@ async function submit() {
 
   try {
     // For self-registration, create the auth account but mark as inactive and pending approval
-    await createUser({
+    await createAccountRequest({
       firstName: form.firstName,
       lastName: form.lastName,
       email: form.email,

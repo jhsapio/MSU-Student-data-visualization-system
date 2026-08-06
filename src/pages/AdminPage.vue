@@ -266,6 +266,7 @@ import {
 } from 'firebase/firestore'
 import AddUserDialog from '../components/admin/AddUserDialog.vue'
 import { db } from '../firebase/config.js'
+import { approveAccountRequest, rejectAccountRequest } from '../services/userService.js'
 
 const $q = useQuasar()
 const search = ref('')
@@ -280,6 +281,7 @@ const editForm = ref({
 })
 
 const users = ref([])
+const pendingRequests = ref([])
 
 const logs = ref([
   'Super Admin created Faculty account',
@@ -372,15 +374,30 @@ async function loadUsers() {
   })
 }
 
-const pendingUsers = computed(() => users.value.filter(u => u.pendingApproval))
+const pendingUsers = computed(() => pendingRequests.value)
+
+async function loadPendingRequests() {
+  const snapshot = await getDocs(collection(db, 'accountRequests'))
+  pendingRequests.value = snapshot.docs.map(requestDoc => {
+    const request = requestDoc.data()
+    return {
+      id: requestDoc.id,
+      name: `${request.firstName || ''} ${request.lastName || ''}`.trim(),
+      email: request.email,
+      role: request.role || 'faculty',
+      password: request.password,
+      college: request.college || '',
+      contact: request.contact || '',
+      status: 'Pending'
+    }
+  })
+}
 
 async function approveRequest(u) {
   try {
-    await updateDoc(doc(db, 'users', u.id), {
-      isActive: true,
-      pendingApproval: false
-    })
+    await approveAccountRequest(u.id, u)
     await loadUsers()
+    await loadPendingRequests()
     $q.notify({ type: 'positive', message: 'User approved.' })
   } catch (error) {
     $q.notify({ type: 'negative', message: error.message || 'Unable to approve.' })
@@ -389,12 +406,8 @@ async function approveRequest(u) {
 
 async function rejectRequest(u) {
   try {
-    await updateDoc(doc(db, 'users', u.id), {
-      pendingApproval: false,
-      rejected: true,
-      isActive: false
-    })
-    await loadUsers()
+    await rejectAccountRequest(u.id)
+    await loadPendingRequests()
     $q.notify({ type: 'positive', message: 'Request rejected.' })
   } catch (error) {
     $q.notify({ type: 'negative', message: error.message || 'Unable to reject.' })
@@ -461,7 +474,10 @@ async function deleteUser() {
   }
 }
 
-onMounted(loadUsers)
+onMounted(async () => {
+  await loadUsers()
+  await loadPendingRequests()
+})
 </script>
 
 <style scoped>

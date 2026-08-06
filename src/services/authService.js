@@ -5,11 +5,24 @@ import {
   sendPasswordResetEmail
 } from 'firebase/auth'
 
-import { doc, getDoc } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore'
 
 export async function loginUser(email, password) {
   try {
-    const userCredential = await signInWithEmailAndPassword(auth, email, password)
+    const normalizedEmail = (email || '').trim().toLowerCase()
+
+    const pendingRequestQuery = query(
+      collection(db, 'accountRequests'),
+      where('email', '==', normalizedEmail)
+    )
+    const pendingRequestsSnapshot = await getDocs(pendingRequestQuery)
+
+    if (!pendingRequestsSnapshot.empty) {
+      await logoutUser()
+      throw new Error('Account pending approval. Contact your administrator.')
+    }
+
+    const userCredential = await signInWithEmailAndPassword(auth, normalizedEmail, password)
     const user = userCredential.user
 
     const userRef = doc(db, 'users', user.uid)
