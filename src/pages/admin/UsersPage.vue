@@ -41,6 +41,25 @@
           :rows-per-page-options="[]"
           hide-pagination
         >
+          <template #body-cell-actions="props">
+            <q-td class="text-center">
+              <q-btn
+                flat
+                round
+                color="primary"
+                icon="edit"
+                @click="editUser(props.row)"
+              />
+
+              <q-btn
+                flat
+                round
+                color="negative"
+                icon="delete"
+                @click="confirmDeleteUser(props.row)"
+              />
+            </q-td>
+          </template>
           <template #body-cell-role="props">
             <q-td class="text-center">
               <q-chip color="primary" text-color="white">{{ props.row.role }}</q-chip>
@@ -65,19 +84,39 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
-import { collection, getDocs } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 
 const router = useRouter()
+const $q = useQuasar()
 const users = ref([])
 const search = ref('')
+const showEditDialog = ref(false)
+const showDeleteDialog = ref(false)
+const editingUser = ref(null)
+const deletingUser = ref(null)
+const editForm = ref({ role: '', status: true })
+
+const roleOptions = [
+  { label: 'Admin', value: 'admin' },
+  { label: 'Registrar', value: 'registrar' },
+  { label: 'Faculty', value: 'faculty' },
+  { label: 'Policy Maker', value: 'policy_maker' }
+]
+
+const statusOptions = [
+  { label: 'Active', value: true },
+  { label: 'Inactive', value: false }
+]
 
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left' },
   { name: 'email', label: 'Email', field: 'email' },
   { name: 'role', label: 'Role', field: 'role' },
-  { name: 'status', label: 'Status', field: 'status' }
+  { name: 'status', label: 'Status', field: 'status' },
+  { name: 'actions', label: 'Actions', field: 'actions' }
 ]
 
 const filteredUsers = computed(() => {
@@ -123,6 +162,54 @@ async function loadUsers() {
       status: user.isActive ? 'Active' : 'Inactive'
     }
   })
+}
+
+function editUser(user) {
+  editingUser.value = user
+  editForm.value = {
+    role: user.role,
+    status: user.status === 'Active'
+  }
+  showEditDialog.value = true
+}
+
+async function saveUserChanges() {
+  if (!editingUser.value) return
+
+  try {
+    await updateDoc(doc(db, 'users', editingUser.value.id), {
+      role: editForm.value.role,
+      isActive: editForm.value.status
+    })
+
+    await loadUsers()
+    showEditDialog.value = false
+    editingUser.value = null
+
+    $q.notify({ type: 'positive', message: 'User updated successfully.' })
+  } catch (error) {
+    $q.notify({ type: 'negative', message: error.message || 'Unable to update user.' })
+  }
+}
+
+function confirmDeleteUser(user) {
+  deletingUser.value = user
+  showDeleteDialog.value = true
+}
+
+async function deleteUser() {
+  if (!deletingUser.value) return
+
+  try {
+    await deleteDoc(doc(db, 'users', deletingUser.value.id))
+    await loadUsers()
+    showDeleteDialog.value = false
+    deletingUser.value = null
+
+    $q.notify({ type: 'positive', message: 'User deleted successfully.' })
+  } catch (error) {
+    $q.notify({ type: 'negative', message: error.message || 'Unable to delete user.' })
+  }
 }
 
 function goBack() {
