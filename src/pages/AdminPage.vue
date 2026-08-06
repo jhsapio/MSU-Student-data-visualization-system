@@ -35,16 +35,6 @@
       <div class="col-12 col-md-3">
         <q-card>
           <q-card-section>
-            <div class="text-grey"> Roles </div>
-
-            <div class="text-h4"> 4 </div>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-md-3">
-        <q-card>
-          <q-card-section>
             <div class="text-grey"> Disabled </div>
 
             <div class="text-h4 text-red">
