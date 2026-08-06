@@ -27,28 +27,32 @@
       </template>
     </q-input>
 
-    <q-card>
-      <q-table :rows="filteredUsers" :columns="columns" row-key="email">
-        <template #body-cell-role="props">
-          <q-td class="text-center">
-            <q-chip color="primary" text-color="white">{{
-              props.row.role
-            }}</q-chip>
-          </q-td>
-        </template>
+    <div v-for="roleGroup in roleGroups" :key="roleGroup.role" class="q-mb-lg">
+      <q-card>
+        <q-card-section>
+          <div class="text-h6 text-capitalize q-mb-sm">{{ roleGroup.label }}</div>
+        </q-card-section>
 
-        <template #body-cell-status="props">
-          <q-td class="text-center">
-            <q-chip
-              :color="props.row.status === 'Active' ? 'green' : 'red'"
-              text-color="white"
-            >
-              {{ props.row.status }}
-            </q-chip>
-          </q-td>
-        </template>
-      </q-table>
-    </q-card>
+        <q-table :rows="roleGroup.users" :columns="columns" row-key="email">
+          <template #body-cell-role="props">
+            <q-td class="text-center">
+              <q-chip color="primary" text-color="white">{{ props.row.role }}</q-chip>
+            </q-td>
+          </template>
+
+          <template #body-cell-status="props">
+            <q-td class="text-center">
+              <q-chip
+                :color="props.row.status === 'Active' ? 'green' : 'red'"
+                text-color="white"
+              >
+                {{ props.row.status }}
+              </q-chip>
+            </q-td>
+          </template>
+        </q-table>
+      </q-card>
+    </div>
   </q-page>
 </template>
 
@@ -78,6 +82,24 @@ const filteredUsers = computed(() => {
       user.email.toLowerCase().includes(query)
     )
   })
+})
+
+const roleGroups = computed(() => {
+  const groups = [
+    { role: 'admin', label: 'Admin', users: [] },
+    { role: 'registrar', label: 'Registrar', users: [] },
+    { role: 'faculty', label: 'Faculty', users: [] },
+    { role: 'policy_maker', label: 'Policy Maker', users: [] }
+  ]
+
+  filteredUsers.value.forEach(user => {
+    const group = groups.find(item => item.role === user.role)
+    if (group) {
+      group.users.push(user)
+    }
+  })
+
+  return groups.filter(group => group.users.length)
 })
 
 async function loadUsers() {
