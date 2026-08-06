@@ -33,7 +33,14 @@
           <div class="text-h6 text-capitalize q-mb-sm">{{ roleGroup.label }}</div>
         </q-card-section>
 
-        <q-table :rows="roleGroup.users" :columns="columns" row-key="email">
+        <q-table
+          :rows="roleGroup.users"
+          :columns="columns"
+          row-key="email"
+          :pagination="{ rowsPerPage: 0 }"
+          :rows-per-page-options="[]"
+          hide-pagination
+        >
           <template #body-cell-role="props">
             <q-td class="text-center">
               <q-chip color="primary" text-color="white">{{ props.row.role }}</q-chip>
@@ -124,3 +131,9 @@ function goBack() {
 
 onMounted(loadUsers)
 </script>
+
+<style scoped>
+:deep(.q-table__bottom) {
+  display: none;
+}
+</style>

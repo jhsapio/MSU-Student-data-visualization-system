@@ -28,7 +28,14 @@
     </q-input>
 
     <q-card>
-      <q-table :rows="filteredRequests" :columns="columns" row-key="email">
+      <q-table
+        :rows="filteredRequests"
+        :columns="columns"
+        row-key="email"
+        :pagination="{ rowsPerPage: 0 }"
+        :rows-per-page-options="[]"
+        hide-pagination
+      >
         <template #body-cell-actions="props">
           <q-td class="text-center">
             <q-btn
@@ -131,3 +138,9 @@ function goBack() {
 
 onMounted(loadRequests)
 </script>
+
+<style scoped>
+:deep(.q-table__bottom) {
+  display: none;
+}
+</style>
