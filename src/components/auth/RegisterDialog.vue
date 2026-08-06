@@ -38,7 +38,15 @@
           </div>
 
           <div class="col-12 col-md-6">
-            <q-input outlined dense v-model="form.contact" label="Contact Number" />
+            <q-input
+              outlined
+              dense
+              v-model="form.contact"
+              label="Contact Number"
+              mask="###########"
+              fill-mask=""
+              hint="11-digit mobile number"
+            />
           </div>
         </div>
       </q-card-section>
@@ -87,6 +95,11 @@ const colleges = [
 async function submit() {
   if (!form.firstName || !form.lastName || !form.email || !form.password) {
     $q.notify({ type: 'negative', message: 'Please complete required fields.' })
+    return
+  }
+
+  if (!/^\d{11}$/.test(form.contact)) {
+    $q.notify({ type: 'negative', message: 'Contact number must be exactly 11 digits.' })
     return
   }
 
