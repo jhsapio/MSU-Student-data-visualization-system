@@ -31,6 +31,16 @@
           </q-card-section>
         </q-card>
       </div>
+
+      <div class="col-12 col-md-3">
+        <q-card>
+          <q-card-section>
+            <div class="text-grey"> Pending Account Request </div>
+
+            <div class="text-h4"> 0 </div>
+          </q-card-section>
+        </q-card>
+      </div>
     </div>
 
     <!-- SEARCH -->
