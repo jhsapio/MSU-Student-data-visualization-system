@@ -74,6 +74,24 @@ const routes = [
         name: 'admin',
         component: () => import('../pages/AdminPage.vue'),
         meta: { requiresAuth: true, requiresAdmin: true }
+      },
+      {
+        path: 'admin/users',
+        name: 'admin-users',
+        component: () => import('../pages/admin/UsersPage.vue'),
+        meta: { requiresAuth: true, requiresAdmin: true }
+      },
+      {
+        path: 'admin/pending-requests',
+        name: 'admin-pending-requests',
+        component: () => import('../pages/admin/PendingRequestsPage.vue'),
+        meta: { requiresAuth: true, requiresAdmin: true }
+      },
+      {
+        path: 'admin/activity-logs',
+        name: 'admin-activity-logs',
+        component: () => import('../pages/admin/ActivityLogsPage.vue'),
+        meta: { requiresAuth: true, requiresAdmin: true }
       }
     ]
   },
