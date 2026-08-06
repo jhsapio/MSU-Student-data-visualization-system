@@ -5,7 +5,14 @@ import {
   sendPasswordResetEmail
 } from 'firebase/auth'
 
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore'
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where
+} from 'firebase/firestore'
 
 export async function loginUser(email, password) {
   try {
@@ -22,7 +29,11 @@ export async function loginUser(email, password) {
       throw new Error('Account pending approval. Contact your administrator.')
     }
 
-    const userCredential = await signInWithEmailAndPassword(auth, normalizedEmail, password)
+    const userCredential = await signInWithEmailAndPassword(
+      auth,
+      normalizedEmail,
+      password
+    )
     const user = userCredential.user
 
     const userRef = doc(db, 'users', user.uid)
@@ -50,7 +61,6 @@ export async function loginUser(email, password) {
       user,
       userData
     }
-
   } catch (error) {
     return {
       success: false,
@@ -83,7 +93,10 @@ export async function resetPassword(email) {
 
   try {
     const actionCodeSettings = {
-      url: typeof window !== 'undefined' ? `${window.location.origin}/login` : 'http://localhost:9000/login',
+      url:
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/login`
+          : 'http://localhost:9000/login',
       handleCodeInApp: false
     }
 
@@ -104,10 +117,13 @@ function getErrorMessage(error) {
     'auth/invalid-email': 'Please enter a valid email address.',
     'auth/user-disabled': 'This account has been disabled.',
     'auth/too-many-requests': 'Too many failed attempts. Try again later.',
-    'auth/network-request-failed': 'Network error. Check your internet connection.',
+    'auth/network-request-failed':
+      'Network error. Check your internet connection.',
     'auth/invalid-credential': 'Invalid email or password.',
-    'auth/unauthorized-continue-uri': 'The reset link redirect is not allowed for this app.',
-    'auth/invalid-action-code': 'This reset link is invalid or has already been used.',
+    'auth/unauthorized-continue-uri':
+      'The reset link redirect is not allowed for this app.',
+    'auth/invalid-action-code':
+      'This reset link is invalid or has already been used.',
     'auth/missing-continue-uri': 'The reset link redirect is missing.'
   }
 
