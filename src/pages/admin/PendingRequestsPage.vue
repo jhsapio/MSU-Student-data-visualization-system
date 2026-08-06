@@ -3,9 +3,16 @@
     <div class="row items-center justify-between q-mb-lg">
       <div>
         <div class="text-h4 text-weight-bold">Pending Account Requests</div>
-        <div class="text-grey-7">Approve or reject pending account requests.</div>
+        <div class="text-grey-7"
+          >Approve or reject pending account requests.</div
+        >
       </div>
-      <q-btn color="primary" icon="arrow_back" label="Back to Admin" @click="goBack" />
+      <q-btn
+        color="primary"
+        icon="arrow_back"
+        label="Back to Admin"
+        @click="goBack"
+      />
     </div>
 
     <q-input
@@ -21,15 +28,23 @@
     </q-input>
 
     <q-card>
-      <q-table
-        :rows="filteredRequests"
-        :columns="columns"
-        row-key="email"
-      >
+      <q-table :rows="filteredRequests" :columns="columns" row-key="email">
         <template #body-cell-actions="props">
           <q-td class="text-center">
-            <q-btn dense color="primary" label="Approve" @click="approveRequest(props.row)" />
-            <q-btn dense color="negative" flat label="Reject" class="q-ml-sm" @click="rejectRequest(props.row)" />
+            <q-btn
+              dense
+              color="primary"
+              label="Approve"
+              @click="approveRequest(props.row)"
+            />
+            <q-btn
+              dense
+              color="negative"
+              flat
+              label="Reject"
+              class="q-ml-sm"
+              @click="rejectRequest(props.row)"
+            />
           </q-td>
         </template>
       </q-table>
@@ -43,7 +58,10 @@ import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
-import { approveAccountRequest, rejectAccountRequest } from '../../services/userService.js'
+import {
+  approveAccountRequest,
+  rejectAccountRequest
+} from '../../services/userService.js'
 
 const router = useRouter()
 const $q = useQuasar()
@@ -87,7 +105,10 @@ async function approveRequest(request) {
     await loadRequests()
     $q.notify({ type: 'positive', message: 'User approved.' })
   } catch (error) {
-    $q.notify({ type: 'negative', message: error.message || 'Unable to approve.' })
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to approve.'
+    })
   }
 }
 
@@ -97,7 +118,10 @@ async function rejectRequest(request) {
     await loadRequests()
     $q.notify({ type: 'positive', message: 'Request rejected.' })
   } catch (error) {
-    $q.notify({ type: 'negative', message: error.message || 'Unable to reject.' })
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to reject.'
+    })
   }
 }
 

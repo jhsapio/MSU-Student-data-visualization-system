@@ -3,7 +3,9 @@
     <div class="row items-center justify-between q-mb-lg">
       <div>
         <div class="text-h4 text-weight-bold">System Administration</div>
-        <div class="text-grey-7">Manage users, roles, and account requests.</div>
+        <div class="text-grey-7"
+          >Manage users, roles, and account requests.</div
+        >
       </div>
     </div>
 
@@ -13,7 +15,9 @@
           <q-card-section>
             <div class="text-grey">Total Users</div>
             <div class="text-h3 text-primary q-mt-sm">{{ totalUsers }}</div>
-            <div class="text-caption text-grey-7 q-mt-sm">View all registered users and their information.</div>
+            <div class="text-caption text-grey-7 q-mt-sm"
+              >View all registered users and their information.</div
+            >
           </q-card-section>
         </q-card>
       </div>
@@ -23,7 +27,9 @@
           <q-card-section>
             <div class="text-grey">Pending Account Requests</div>
             <div class="text-h3 text-orange q-mt-sm">{{ pendingCount }}</div>
-            <div class="text-caption text-grey-7 q-mt-sm">Review and approve or reject new account requests.</div>
+            <div class="text-caption text-grey-7 q-mt-sm"
+              >Review and approve or reject new account requests.</div
+            >
           </q-card-section>
         </q-card>
       </div>
@@ -33,7 +39,9 @@
           <q-card-section>
             <div class="text-grey">Activity Logs</div>
             <div class="text-h3 text-green q-mt-sm">{{ logsCount }}</div>
-            <div class="text-caption text-grey-7 q-mt-sm">See recent system activity and user actions.</div>
+            <div class="text-caption text-grey-7 q-mt-sm"
+              >See recent system activity and user actions.</div
+            >
           </q-card-section>
         </q-card>
       </div>
@@ -58,8 +66,9 @@ const logs = ref([
   'Faculty account disabled'
 ])
 
-const totalUsers = computed(() =>
-  users.value.filter(user => !user.pendingApproval && !user.rejected).length
+const totalUsers = computed(
+  () =>
+    users.value.filter(user => !user.pendingApproval && !user.rejected).length
 )
 const pendingCount = computed(() => pendingRequests.value.length)
 const logsCount = computed(() => logs.value.length)
@@ -70,7 +79,9 @@ async function loadUsers() {
     const user = userDoc.data()
     return {
       id: userDoc.id,
-      name: user.displayName || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+      name:
+        user.displayName ||
+        `${user.firstName || ''} ${user.lastName || ''}`.trim(),
       email: user.email,
       role: user.role || 'faculty',
       status: user.isActive ? 'Active' : 'Inactive',
@@ -114,7 +125,9 @@ onMounted(async () => {
 .stat-card {
   cursor: pointer;
   min-height: 180px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stat-card:hover {

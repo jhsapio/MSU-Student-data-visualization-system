@@ -3,9 +3,16 @@
     <div class="row items-center justify-between q-mb-lg">
       <div>
         <div class="text-h4 text-weight-bold">Activity Logs</div>
-        <div class="text-grey-7">Recent activities performed in the system.</div>
+        <div class="text-grey-7"
+          >Recent activities performed in the system.</div
+        >
       </div>
-      <q-btn color="primary" icon="arrow_back" label="Back to Admin" @click="goBack" />
+      <q-btn
+        color="primary"
+        icon="arrow_back"
+        label="Back to Admin"
+        @click="goBack"
+      />
     </div>
 
     <q-card>

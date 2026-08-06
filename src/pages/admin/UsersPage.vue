@@ -3,9 +3,16 @@
     <div class="row items-center justify-between q-mb-lg">
       <div>
         <div class="text-h4 text-weight-bold">Users</div>
-        <div class="text-grey-7">List of registered users and their information.</div>
+        <div class="text-grey-7"
+          >List of registered users and their information.</div
+        >
       </div>
-      <q-btn color="primary" icon="arrow_back" label="Back to Admin" @click="goBack" />
+      <q-btn
+        color="primary"
+        icon="arrow_back"
+        label="Back to Admin"
+        @click="goBack"
+      />
     </div>
 
     <q-input
@@ -21,20 +28,21 @@
     </q-input>
 
     <q-card>
-      <q-table
-        :rows="filteredUsers"
-        :columns="columns"
-        row-key="email"
-      >
+      <q-table :rows="filteredUsers" :columns="columns" row-key="email">
         <template #body-cell-role="props">
           <q-td class="text-center">
-            <q-chip color="primary" text-color="white">{{ props.row.role }}</q-chip>
+            <q-chip color="primary" text-color="white">{{
+              props.row.role
+            }}</q-chip>
           </q-td>
         </template>
 
         <template #body-cell-status="props">
           <q-td class="text-center">
-            <q-chip :color="props.row.status === 'Active' ? 'green' : 'red'" text-color="white">
+            <q-chip
+              :color="props.row.status === 'Active' ? 'green' : 'red'"
+              text-color="white"
+            >
               {{ props.row.status }}
             </q-chip>
           </q-td>
@@ -78,7 +86,9 @@ async function loadUsers() {
     const user = userDoc.data()
     return {
       id: userDoc.id,
-      name: user.displayName || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+      name:
+        user.displayName ||
+        `${user.firstName || ''} ${user.lastName || ''}`.trim(),
       email: user.email,
       role: user.role || 'faculty',
       status: user.isActive ? 'Active' : 'Inactive'
