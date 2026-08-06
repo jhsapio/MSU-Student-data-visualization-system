@@ -329,8 +329,12 @@ const statusOptions = [
   { label: 'Inactive', value: false }
 ]
 
+const regularUsers = computed(() =>
+  users.value.filter(user => !user.pendingApproval && !user.rejected)
+)
+
 const filteredUsers = computed(() => {
-  return users.value.filter(user => {
+  return regularUsers.value.filter(user => {
     const query = search.value.toLowerCase()
 
     return (
@@ -340,14 +344,14 @@ const filteredUsers = computed(() => {
   })
 })
 
-const totalUsers = computed(() => users.value.length)
+const totalUsers = computed(() => regularUsers.value.length)
 
 const activeUsers = computed(
-  () => users.value.filter(user => user.status === 'Active').length
+  () => regularUsers.value.filter(user => user.status === 'Active').length
 )
 
 const disabledUsers = computed(
-  () => users.value.filter(user => user.status !== 'Active').length
+  () => regularUsers.value.filter(user => user.status !== 'Active').length
 )
 
 async function loadUsers() {
@@ -362,7 +366,8 @@ async function loadUsers() {
       email: user.email,
       role: user.role || 'faculty',
       status: user.isActive ? 'Active' : 'Inactive',
-      pendingApproval: !!user.pendingApproval
+      pendingApproval: !!user.pendingApproval,
+      rejected: !!user.rejected
     }
   })
 }
