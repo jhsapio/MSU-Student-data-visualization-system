@@ -8,9 +8,21 @@
       <q-btn color="primary" icon="arrow_back" label="Back to Admin" @click="goBack" />
     </div>
 
+    <q-input
+      outlined
+      v-model="search"
+      label="Search user..."
+      dense
+      class="q-mb-md"
+    >
+      <template #prepend>
+        <q-icon name="search" />
+      </template>
+    </q-input>
+
     <q-card>
       <q-table
-        :rows="users"
+        :rows="filteredUsers"
         :columns="columns"
         row-key="email"
       >
@@ -33,13 +45,14 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 
 const router = useRouter()
 const users = ref([])
+const search = ref('')
 
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left' },
@@ -47,6 +60,17 @@ const columns = [
   { name: 'role', label: 'Role', field: 'role' },
   { name: 'status', label: 'Status', field: 'status' }
 ]
+
+const filteredUsers = computed(() => {
+  const query = search.value.toLowerCase()
+
+  return users.value.filter(user => {
+    return (
+      user.name.toLowerCase().includes(query) ||
+      user.email.toLowerCase().includes(query)
+    )
+  })
+})
 
 async function loadUsers() {
   const snapshot = await getDocs(collection(db, 'users'))

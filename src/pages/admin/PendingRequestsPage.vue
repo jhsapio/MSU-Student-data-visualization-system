@@ -8,9 +8,21 @@
       <q-btn color="primary" icon="arrow_back" label="Back to Admin" @click="goBack" />
     </div>
 
+    <q-input
+      outlined
+      v-model="search"
+      label="Search request..."
+      dense
+      class="q-mb-md"
+    >
+      <template #prepend>
+        <q-icon name="search" />
+      </template>
+    </q-input>
+
     <q-card>
       <q-table
-        :rows="requests"
+        :rows="filteredRequests"
         :columns="columns"
         row-key="email"
       >
@@ -26,7 +38,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { collection, getDocs } from 'firebase/firestore'
@@ -36,6 +48,7 @@ import { approveAccountRequest, rejectAccountRequest } from '../../services/user
 const router = useRouter()
 const $q = useQuasar()
 const requests = ref([])
+const search = ref('')
 
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left' },
@@ -43,6 +56,17 @@ const columns = [
   { name: 'role', label: 'Role', field: 'role' },
   { name: 'actions', label: 'Actions', field: 'actions' }
 ]
+
+const filteredRequests = computed(() => {
+  const query = search.value.toLowerCase()
+
+  return requests.value.filter(request => {
+    return (
+      request.name.toLowerCase().includes(query) ||
+      request.email.toLowerCase().includes(query)
+    )
+  })
+})
 
 async function loadRequests() {
   const snapshot = await getDocs(collection(db, 'accountRequests'))
