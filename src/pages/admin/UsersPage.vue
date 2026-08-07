@@ -40,40 +40,47 @@
           :pagination="{ rowsPerPage: 0 }"
           :rows-per-page-options="[]"
           hide-pagination
+          class="users-table"
         >
           <template #body-cell-actions="props">
-            <q-td class="text-center">
-              <q-btn
-                flat
-                round
-                color="primary"
-                icon="edit"
-                @click="editUser(props.row)"
-              />
+            <q-td class="text-center" style="width: 110px;">
+              <div class="row items-center justify-center no-wrap">
+                <q-btn
+                  flat
+                  round
+                  color="primary"
+                  icon="edit"
+                  @click="editUser(props.row)"
+                />
 
-              <q-btn
-                flat
-                round
-                color="negative"
-                icon="delete"
-                @click="confirmDeleteUser(props.row)"
-              />
+                <q-btn
+                  flat
+                  round
+                  color="negative"
+                  icon="delete"
+                  @click="confirmDeleteUser(props.row)"
+                />
+              </div>
             </q-td>
           </template>
           <template #body-cell-role="props">
-            <q-td class="text-center">
-              <q-chip color="primary" text-color="white">{{ props.row.role }}</q-chip>
+            <q-td class="text-center" style="width: 140px;">
+              <div class="row justify-center">
+                <q-chip color="primary" text-color="white">{{ props.row.role }}</q-chip>
+              </div>
             </q-td>
           </template>
 
           <template #body-cell-status="props">
-            <q-td class="text-center">
-              <q-chip
-                :color="props.row.status === 'Active' ? 'green' : 'red'"
-                text-color="white"
-              >
-                {{ props.row.status }}
-              </q-chip>
+            <q-td class="text-center" style="width: 120px;">
+              <div class="row justify-center">
+                <q-chip
+                  :color="props.row.status === 'Active' ? 'green' : 'red'"
+                  text-color="white"
+                >
+                  {{ props.row.status }}
+                </q-chip>
+              </div>
             </q-td>
           </template>
         </q-table>
@@ -274,5 +281,14 @@ onMounted(loadUsers)
 <style scoped>
 :deep(.q-table__bottom) {
   display: none;
+}
+
+:deep(.users-table .q-table__middle) {
+  overflow: hidden;
+}
+
+:deep(.users-table th),
+:deep(.users-table td) {
+  vertical-align: middle;
 }
 </style>
