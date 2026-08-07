@@ -30,7 +30,7 @@
     <div v-for="roleGroup in roleGroups" :key="roleGroup.role" class="q-mb-lg">
       <q-card class="group-card">
         <q-card-section class="group-card__header">
-          <div class="text-h6 text-capitalize">{{ roleGroup.label }}</div>
+          <div class="text-h6 text-capitalize role-title">{{ roleGroup.label }}</div>
         </q-card-section>
 
         <q-table
@@ -43,7 +43,7 @@
           class="users-table"
         >
           <template #body-cell-actions="props">
-            <q-td class="text-center" style="width: 110px;">
+            <q-td class="text-center" style="width: 110px">
               <div class="row items-center justify-center no-wrap">
                 <q-btn
                   flat
@@ -64,15 +64,17 @@
             </q-td>
           </template>
           <template #body-cell-role="props">
-            <q-td class="text-center" style="width: 140px;">
+            <q-td class="text-center" style="width: 140px">
               <div class="row justify-center">
-                <q-chip color="primary" text-color="white">{{ props.row.role }}</q-chip>
+                <q-chip color="primary" text-color="white">{{
+                  props.row.role
+                }}</q-chip>
               </div>
             </q-td>
           </template>
 
           <template #body-cell-status="props">
-            <q-td class="text-center" style="width: 120px;">
+            <q-td class="text-center" style="width: 120px">
               <div class="row justify-center">
                 <q-chip
                   :color="props.row.status === 'Active' ? 'green' : 'red'"
@@ -117,8 +119,17 @@
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" color="grey" @click="showEditDialog = false" />
-          <q-btn color="primary" label="Save Changes" @click="saveUserChanges" />
+          <q-btn
+            flat
+            label="Cancel"
+            color="grey"
+            @click="showEditDialog = false"
+          />
+          <q-btn
+            color="primary"
+            label="Save Changes"
+            @click="saveUserChanges"
+          />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -128,12 +139,18 @@
         <q-card-section>
           <div class="text-h6">Delete User</div>
           <div class="text-grey-7">
-            Are you sure you want to remove {{ deletingUser?.name || 'this user' }}?
+            Are you sure you want to remove
+            {{ deletingUser?.name || 'this user' }}?
           </div>
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" color="grey" @click="showDeleteDialog = false" />
+          <q-btn
+            flat
+            label="Cancel"
+            color="grey"
+            @click="showDeleteDialog = false"
+          />
           <q-btn color="negative" label="Delete" @click="deleteUser" />
         </q-card-actions>
       </q-card>
@@ -145,7 +162,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
-import { collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore'
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  updateDoc
+} from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 
 const router = useRouter()
@@ -247,7 +270,10 @@ async function saveUserChanges() {
 
     $q.notify({ type: 'positive', message: 'User updated successfully.' })
   } catch (error) {
-    $q.notify({ type: 'negative', message: error.message || 'Unable to update user.' })
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to update user.'
+    })
   }
 }
 
@@ -267,7 +293,10 @@ async function deleteUser() {
 
     $q.notify({ type: 'positive', message: 'User deleted successfully.' })
   } catch (error) {
-    $q.notify({ type: 'negative', message: error.message || 'Unable to delete user.' })
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to delete user.'
+    })
   }
 }
 
@@ -319,7 +348,12 @@ onMounted(loadUsers)
 }
 
 .group-card__header {
-  background: linear-gradient(90deg, #eef3ff 0%, #f8fbff 100%);
+  background: linear-gradient(90deg, #800000 0%, #a00000 100%);
   border-bottom: 1px solid #e6ebf5;
+}
+
+.role-title {
+  color: #ffffff;
+  font-weight: 700;
 }
 </style>
