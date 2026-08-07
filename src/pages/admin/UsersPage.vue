@@ -28,9 +28,9 @@
     </q-input>
 
     <div v-for="roleGroup in roleGroups" :key="roleGroup.role" class="q-mb-lg">
-      <q-card>
-        <q-card-section>
-          <div class="text-h6 text-capitalize q-mb-sm">{{ roleGroup.label }}</div>
+      <q-card class="group-card">
+        <q-card-section class="group-card__header">
+          <div class="text-h6 text-capitalize">{{ roleGroup.label }}</div>
         </q-card-section>
 
         <q-table
@@ -290,5 +290,36 @@ onMounted(loadUsers)
 :deep(.users-table th),
 :deep(.users-table td) {
   vertical-align: middle;
+}
+
+:deep(.users-table thead th) {
+  background: #f5f7ff;
+  color: #34495e;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+:deep(.users-table tbody tr) {
+  transition: background-color 0.2s ease;
+}
+
+:deep(.users-table tbody tr:hover) {
+  background: #f9fbff;
+}
+
+:deep(.users-table td) {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.group-card {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.group-card__header {
+  background: linear-gradient(90deg, #eef3ff 0%, #f8fbff 100%);
+  border-bottom: 1px solid #e6ebf5;
 }
 </style>
