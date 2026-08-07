@@ -42,8 +42,20 @@
           hide-pagination
           class="users-table"
         >
+          <template #body-cell-name="props">
+            <q-td class="name-cell">
+              <div class="text-weight-medium">{{ props.value }}</div>
+            </q-td>
+          </template>
+
+          <template #body-cell-email="props">
+            <q-td class="email-cell">
+              <div class="text-grey-8">{{ props.value }}</div>
+            </q-td>
+          </template>
+
           <template #body-cell-actions="props">
-            <q-td class="text-center" style="width: 110px">
+            <q-td class="actions-cell">
               <div class="row items-center justify-center no-wrap">
                 <q-btn
                   flat
@@ -64,7 +76,7 @@
             </q-td>
           </template>
           <template #body-cell-role="props">
-            <q-td class="text-center" style="width: 140px">
+            <q-td class="role-cell">
               <div class="row justify-center">
                 <q-chip color="primary" text-color="white">{{
                   props.row.role
@@ -74,7 +86,7 @@
           </template>
 
           <template #body-cell-status="props">
-            <q-td class="text-center" style="width: 120px">
+            <q-td class="status-cell">
               <div class="row justify-center">
                 <q-chip
                   :color="props.row.status === 'Active' ? 'green' : 'red'"
@@ -194,11 +206,11 @@ const statusOptions = [
 ]
 
 const columns = [
-  { name: 'name', label: 'Name', field: 'name', align: 'left' },
-  { name: 'email', label: 'Email', field: 'email' },
-  { name: 'role', label: 'Role', field: 'role' },
-  { name: 'status', label: 'Status', field: 'status' },
-  { name: 'actions', label: 'Actions', field: 'actions' }
+  { name: 'name', label: 'Name', field: 'name', align: 'left', style: 'width: 220px;' },
+  { name: 'email', label: 'Email', field: 'email', align: 'left', style: 'width: 280px;' },
+  { name: 'role', label: 'Role', field: 'role', align: 'center', style: 'width: 140px;' },
+  { name: 'status', label: 'Status', field: 'status', align: 'center', style: 'width: 120px;' },
+  { name: 'actions', label: 'Actions', field: 'actions', align: 'center', style: 'width: 120px;' }
 ]
 
 const filteredUsers = computed(() => {
@@ -326,6 +338,8 @@ onMounted(loadUsers)
   color: #34495e;
   font-weight: 700;
   font-size: 0.92rem;
+  padding-left: 16px;
+  padding-right: 16px;
 }
 
 :deep(.users-table tbody tr) {
@@ -339,6 +353,23 @@ onMounted(loadUsers)
 :deep(.users-table td) {
   padding-top: 12px;
   padding-bottom: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.name-cell {
+  width: 220px;
+}
+
+.email-cell {
+  width: 280px;
+}
+
+.role-cell,
+.status-cell,
+.actions-cell {
+  width: 120px;
+  text-align: center;
 }
 
 .group-card {
