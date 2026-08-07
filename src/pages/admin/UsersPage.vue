@@ -79,6 +79,58 @@
         </q-table>
       </q-card>
     </div>
+
+    <q-dialog v-model="showEditDialog">
+      <q-card style="min-width: 420px; border-radius: 16px">
+        <q-card-section>
+          <div class="text-h6">Edit User</div>
+          <div class="text-grey-7">Update the role and active status.</div>
+        </q-card-section>
+
+        <q-separator />
+
+        <q-card-section class="q-gutter-md">
+          <q-select
+            v-model="editForm.role"
+            :options="roleOptions"
+            label="Role"
+            emit-value
+            map-options
+            outlined
+          />
+
+          <q-select
+            v-model="editForm.status"
+            :options="statusOptions"
+            label="Status"
+            emit-value
+            map-options
+            outlined
+          />
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" color="grey" @click="showEditDialog = false" />
+          <q-btn color="primary" label="Save Changes" @click="saveUserChanges" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="showDeleteDialog">
+      <q-card style="min-width: 360px; border-radius: 16px">
+        <q-card-section>
+          <div class="text-h6">Delete User</div>
+          <div class="text-grey-7">
+            Are you sure you want to remove {{ deletingUser?.name || 'this user' }}?
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" color="grey" @click="showDeleteDialog = false" />
+          <q-btn color="negative" label="Delete" @click="deleteUser" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
