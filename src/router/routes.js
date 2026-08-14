@@ -21,6 +21,19 @@ const routes = [
       }
     ]
   },
+
+  {
+    path: '/',
+    redirect: '/dashboard'
+  },
+  {
+    path: '/',
+    component: () => import('../layouts/MainLayout.vue'),
+    meta: { requiresAuth: true },
+    children: [
+      // ...
+    ]
+  },
   {
     path: '/',
     component: () => import('../layouts/MainLayout.vue'),

@@ -1,7 +1,7 @@
 <template>
-  <sidebar />
   <q-page padding>
     <!-- HEADER -->
+
     <div class="row items-center justify-between q-mb-lg">
       <div>
         <div class="text-h4 text-weight-bold"> System Administration </div>
@@ -89,9 +89,28 @@
         :rows="filteredUsers"
         :columns="columns"
         row-key="email"
+        class="admin-table"
       >
+        <template #header-cell-role="props">
+          <q-th :props="props" class="text-center">
+            {{ props.col.label }}
+          </q-th>
+        </template>
+
+        <template #header-cell-status="props">
+          <q-th :props="props" class="text-center">
+            {{ props.col.label }}
+          </q-th>
+        </template>
+
+        <template #header-cell-actions="props">
+          <q-th :props="props" class="text-center">
+            {{ props.col.label }}
+          </q-th>
+        </template>
+
         <template #body-cell-role="props">
-          <q-td>
+          <q-td class="text-center">
             <q-chip color="primary" text-color="white">
               {{ props.row.role }}
             </q-chip>
@@ -99,7 +118,7 @@
         </template>
 
         <template #body-cell-status="props">
-          <q-td>
+          <q-td class="text-center">
             <q-chip
               :color="props.row.status === 'Active' ? 'green' : 'red'"
               text-color="white"
@@ -110,7 +129,7 @@
         </template>
 
         <template #body-cell-actions="props">
-          <q-td>
+          <q-td class="text-center">
             <q-btn
               flat
               round
@@ -122,17 +141,9 @@
             <q-btn
               flat
               round
-              color="orange"
-              icon="lock_reset"
-              @click="resetPassword(props.row)"
-            />
-
-            <q-btn
-              flat
-              round
-              color="red"
-              icon="block"
-              @click="disableUser(props.row)"
+              color="negative"
+              icon="delete"
+              @click="confirmDeleteUser(props.row)"
             />
           </q-td>
         </template>
@@ -140,6 +151,65 @@
     </q-card>
 
     <add-user-dialog v-model="showAddUserDialog" @created="loadUsers" />
+
+    <q-dialog v-model="showEditDialog">
+      <q-card style="min-width: 420px; border-radius: 16px">
+        <q-card-section>
+          <div class="text-h6">Edit User</div>
+          <div class="text-grey-7">Update the role and access status.</div>
+        </q-card-section>
+
+        <q-card-section class="q-pt-none">
+          <q-select
+            v-model="editForm.role"
+            :options="roleOptions"
+            label="Role"
+            emit-value
+            map-options
+            outlined
+            dense
+          />
+
+          <q-select
+            v-model="editForm.status"
+            :options="statusOptions"
+            label="Status"
+            emit-value
+            map-options
+            outlined
+            dense
+            class="q-mt-md"
+          />
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" v-close-popup />
+          <q-btn
+            color="primary"
+            label="Save Changes"
+            @click="saveUserChanges"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="showDeleteDialog">
+      <q-card style="min-width: 360px; border-radius: 16px">
+        <q-card-section>
+          <div class="text-h6 text-negative">Delete User</div>
+          <div class="q-mt-sm">
+            Are you sure you want to remove
+            <strong>{{ deletingUser?.name || 'this user' }}</strong> from the
+            system?
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" v-close-popup />
+          <q-btn color="negative" label="Delete" @click="deleteUser" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
     <!-- RECENT ACTIVITY -->
 
@@ -164,14 +234,29 @@
 </template>
 
 <script setup>
-import Sidebar from '../components/Layout/Sidebar.vue'
 import { computed, onMounted, ref } from 'vue'
-import { collection, getDocs } from 'firebase/firestore'
+import { useQuasar } from 'quasar'
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  updateDoc
+} from 'firebase/firestore'
 import AddUserDialog from '../components/admin/AddUserDialog.vue'
 import { db } from '../firebase/config.js'
 
+const $q = useQuasar()
 const search = ref('')
 const showAddUserDialog = ref(false)
+const showEditDialog = ref(false)
+const showDeleteDialog = ref(false)
+const editingUser = ref(null)
+const deletingUser = ref(null)
+const editForm = ref({
+  role: '',
+  status: true
+})
 
 const users = ref([])
 
@@ -211,12 +296,27 @@ const columns = [
   }
 ]
 
+const roleOptions = [
+  { label: 'Admin', value: 'admin' },
+  { label: 'Registrar', value: 'registrar' },
+  { label: 'Faculty', value: 'faculty' },
+  { label: 'Policy Maker', value: 'policy_maker' }
+]
+
+const statusOptions = [
+  { label: 'Active', value: true },
+  { label: 'Inactive', value: false }
+]
+
 const filteredUsers = computed(() => {
-  return users.value.filter(
-    user =>
-      user.name.toLowerCase().includes(search.value.toLowerCase()) ||
-      user.email.toLowerCase().includes(search.value.toLowerCase())
-  )
+  return users.value.filter(user => {
+    const query = search.value.toLowerCase()
+
+    return (
+      user.name.toLowerCase().includes(query) ||
+      user.email.toLowerCase().includes(query)
+    )
+  })
 })
 
 const totalUsers = computed(() => users.value.length)
@@ -239,22 +339,70 @@ async function loadUsers() {
         user.displayName ||
         `${user.firstName || ''} ${user.lastName || ''}`.trim(),
       email: user.email,
-      role: user.role,
+      role: user.role || 'faculty',
       status: user.isActive ? 'Active' : 'Inactive'
     }
   })
 }
 
 function editUser(user) {
-  console.log('Edit', user)
+  editingUser.value = user
+  editForm.value = {
+    role: user.role,
+    status: user.status === 'Active'
+  }
+  showEditDialog.value = true
 }
 
-function resetPassword(user) {
-  console.log('Reset Password', user)
+async function saveUserChanges() {
+  if (!editingUser.value) return
+
+  try {
+    await updateDoc(doc(db, 'users', editingUser.value.id), {
+      role: editForm.value.role,
+      isActive: editForm.value.status
+    })
+
+    await loadUsers()
+    showEditDialog.value = false
+    editingUser.value = null
+
+    $q.notify({
+      type: 'positive',
+      message: 'User updated successfully.'
+    })
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to update user.'
+    })
+  }
 }
 
-function disableUser(user) {
-  console.log('Disable User', user)
+function confirmDeleteUser(user) {
+  deletingUser.value = user
+  showDeleteDialog.value = true
+}
+
+async function deleteUser() {
+  if (!deletingUser.value) return
+
+  try {
+    await deleteDoc(doc(db, 'users', deletingUser.value.id))
+    await loadUsers()
+    showDeleteDialog.value = false
+    deletingUser.value = null
+
+    $q.notify({
+      type: 'positive',
+      message: 'User deleted successfully.'
+    })
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to delete user.'
+    })
+  }
 }
 
 onMounted(loadUsers)
@@ -263,5 +411,15 @@ onMounted(loadUsers)
 <style scoped>
 .q-card {
   border-radius: 16px;
+}
+
+.admin-table :deep(th),
+.admin-table :deep(td) {
+  text-align: center;
+}
+
+.admin-table :deep(th:first-child),
+.admin-table :deep(td:first-child) {
+  text-align: left;
 }
 </style>
