@@ -15,16 +15,12 @@
       <q-btn color="primary" label="Admin Panel" to="/Admin" />
     </div>
 
-    <div class="text-caption text-grey q-mb-lg">
-      Welcome, {{ authStore.user?.displayName }} ({{ authStore.role }})
-    </div>
-
     <div class="row q-col-gutter-md">
       <div class="col-12">
         <q-card class="dashboard-card stat-card full-width-card">
           <q-card-section class="row items-center justify-between no-wrap">
             <div class="stat-content">
-              <div class="text-caption text-grey-7">Total Students</div>
+              <div class="text-caption text-grey-7">Total Enrolled Students</div>
             </div>
 
             <div class="stat-value">0</div>
@@ -39,9 +35,29 @@
       <div class="col-12 col-lg-6">
         <q-card>
           <q-card-section>
-            <div class="text-h6"> Students by College </div>
+            <div class="text-h6"> Students by Colleges </div>
 
             <div class="chart-placeholder"> Bar Chart </div>
+          </q-card-section>
+        </q-card>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <q-card>
+          <q-card-section>
+            <div class="text-h6"> Students by Courses </div>
+
+            <div class="chart-placeholder"> Histogram </div>
+          </q-card-section>
+        </q-card>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <q-card>
+          <q-card-section>
+            <div class="text-h6"> Students by Year Level </div>
+
+            <div class="chart-placeholder"> Vertical Bar Chart </div>
           </q-card-section>
         </q-card>
       </div>
@@ -69,6 +85,16 @@
       <div class="col-12 col-lg-6">
         <q-card>
           <q-card-section>
+            <div class="text-h6"> Age Distribution </div>
+
+            <div class="chart-placeholder"> Histogram </div>
+          </q-card-section>
+        </q-card>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <q-card>
+          <q-card-section>
             <div class="text-h6"> Student Status </div>
 
             <div class="chart-placeholder"> Doughnut Chart </div>
@@ -78,12 +104,6 @@
     </div>
   </q-page>
 </template>
-
-<script setup>
-import { useAuthStore } from '../stores/authStore.js'
-
-const authStore = useAuthStore()
-</script>
 
 <style scoped>
 .dashboard-card {
