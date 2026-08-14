@@ -19,10 +19,16 @@ export const useAuthStore = defineStore('auth', () => {
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid))
       if (userDoc.exists()) {
         const data = userDoc.data()
+        const profileName = [data.firstName, data.lastName]
+          .filter(Boolean)
+          .join(' ')
+          .trim()
+
         user.value = {
           uid: firebaseUser.uid,
           email: firebaseUser.email,
-          displayName: data.displayName
+          displayName: data.displayName || profileName || firebaseUser.displayName || 'User',
+          photoURL: firebaseUser.photoURL
         }
         role.value = data.role
         await updateDoc(doc(db, 'users', firebaseUser.uid), {

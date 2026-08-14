@@ -15,10 +15,6 @@
       <q-btn color="primary" label="Admin Panel" to="/Admin" />
     </div>
 
-    <div class="text-caption text-grey q-mb-lg">
-      Welcome, {{ authStore.user?.displayName }} ({{ authStore.role }})
-    </div>
-
     <div class="row q-col-gutter-md">
       <div class="col-12">
         <q-card class="dashboard-card stat-card full-width-card">
@@ -78,12 +74,6 @@
     </div>
   </q-page>
 </template>
-
-<script setup>
-import { useAuthStore } from '../stores/authStore.js'
-
-const authStore = useAuthStore()
-</script>
 
 <style scoped>
 .dashboard-card {
