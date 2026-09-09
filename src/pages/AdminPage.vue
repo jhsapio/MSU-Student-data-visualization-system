@@ -7,6 +7,12 @@
           >Manage users, roles, and account requests.</div
         >
       </div>
+      <q-btn
+        color="primary"
+        icon="arrow_back"
+        label="Back to Dashboard"
+        @click="goBack"
+      />
     </div>
 
     <div class="row q-col-gutter-md">
@@ -109,6 +115,10 @@ function goToPendingRequests() {
 
 function goToActivityLogs() {
   router.push({ name: 'admin-activity-logs' })
+}
+
+function goBack() {
+  router.push({ name: 'dashboard' })
 }
 
 onMounted(async () => {
