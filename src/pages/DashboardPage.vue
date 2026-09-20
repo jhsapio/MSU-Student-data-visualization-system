@@ -42,7 +42,7 @@
         </q-card>
       </div>
 
-      <div class="col-12 col-lg-6">
+      <div class="col-12 col-lg-6"> 
         <q-card>
           <q-card-section>
             <div class="text-h6"> Students by Courses </div>
