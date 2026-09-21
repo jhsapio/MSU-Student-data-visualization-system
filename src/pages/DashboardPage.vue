@@ -11,8 +11,6 @@
           Mindanao State University Student Data Visualization System
         </div>
       </div>
-
-      <q-btn color="primary" label="Admin Panel" to="/Admin" />
     </div>
 
     <div class="row q-col-gutter-md">
@@ -42,7 +40,7 @@
         </q-card>
       </div>
 
-      <div class="col-12 col-lg-6"> 
+      <div class="col-12 col-lg-6">
         <q-card>
           <q-card-section>
             <div class="text-h6"> Students by Courses </div>

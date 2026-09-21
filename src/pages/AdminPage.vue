@@ -10,7 +10,7 @@
       <q-btn
         color="primary"
         icon="arrow_back"
-        label="Back to Dashboard"
+        label="Back"
         @click="goBack"
       />
     </div>
@@ -118,7 +118,7 @@ function goToActivityLogs() {
 }
 
 function goBack() {
-  router.push({ name: 'dashboard' })
+  router.push({ name: 'settings' })
 }
 
 onMounted(async () => {
