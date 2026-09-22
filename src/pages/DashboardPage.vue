@@ -61,46 +61,77 @@
       </div>
     </div>
 
-    <!-- Charts -->
+    <!-- Charts row 1: Colleges + Map -->
+    <div class="row q-col-gutter-md q-mt-lg">
+      <div class="col-12 col-lg-8">
+        <q-card class="dashboard-card">
+          <q-card-section>
+            <div class="text-h6 text-center">Colleges</div>
 
+            <div class="colleges-chart">
+              <div class="colleges-chart__bars">
+                <div
+                  v-for="college in colleges"
+                  :key="college.label"
+                  class="college-bar-wrap"
+                >
+                  <div
+                    class="college-bar"
+                    :style="{
+                      height: (college.value / collegesMax) * 100 + '%',
+                      background: college.color
+                    }"
+                  ></div>
+                </div>
+              </div>
+              <div class="colleges-chart__labels">
+                <span v-for="college in colleges" :key="college.label">
+                  {{ college.label }}
+                </span>
+              </div>
+            </div>
+          </q-card-section>
+        </q-card>
+      </div>
+
+      <div class="col-12 col-lg-4">
+        <q-card class="dashboard-card map-card">
+          <q-card-section>
+            <img
+              src="@/assets/ph-map.png"
+              alt="Philippines map by region"
+              class="ph-map"
+            />
+          </q-card-section>
+        </q-card>
+      </div>
+    </div>
+
+    <!-- Charts row 2: Year Level + blank -->
     <div class="row q-col-gutter-md q-mt-lg">
       <div class="col-12 col-lg-6">
-        <q-card>
+        <q-card class="dashboard-card">
           <q-card-section>
-            <div class="text-h6"> Students by College </div>
-
-            <div class="chart-placeholder"> Bar Chart </div>
+            <div
+              v-for="year in yearLevels"
+              :key="year.label"
+              class="year-bar-row"
+            >
+              <span class="year-bar-label">{{ year.label }}</span>
+              <div class="year-bar-track">
+                <div
+                  class="year-bar-fill"
+                  :style="{ width: year.percent + '%' }"
+                ></div>
+              </div>
+            </div>
           </q-card-section>
         </q-card>
       </div>
 
       <div class="col-12 col-lg-6">
-        <q-card>
-          <q-card-section>
-            <div class="text-h6"> Students by Department </div>
-
-            <div class="chart-placeholder"> Horizontal Bar Chart </div>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-lg-6">
-        <q-card>
-          <q-card-section>
-            <div class="text-h6"> Gender Distribution </div>
-
-            <div class="chart-placeholder"> Pie Chart </div>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-lg-6">
-        <q-card>
-          <q-card-section>
-            <div class="text-h6"> Student Status </div>
-
-            <div class="chart-placeholder"> Doughnut Chart </div>
-          </q-card-section>
+        <q-card class="dashboard-card blank-card">
+          <q-card-section></q-card-section>
         </q-card>
       </div>
     </div>
@@ -189,5 +220,114 @@
   border-radius: 12px;
   color: #999;
   font-size: 18px;
+}
+
+/* Colleges bar chart */
+.colleges-chart {
+  margin-top: 12px;
+  background: #f7f7f8;
+  border-radius: 12px;
+  padding: 16px 12px 8px;
+}
+
+.colleges-chart__bars {
+  display: flex;
+  align-items: flex-end;
+  height: 260px;
+  gap: 10px;
+}
+
+.college-bar-wrap {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.college-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  transition: height 0.3s;
+}
+
+.colleges-chart__labels {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.colleges-chart__labels span {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+/* Philippines map (illustrative placeholder) */
+.map-card {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ph-map {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+}
+
+.ph-region--luzon {
+  fill: #2563eb;
+}
+
+.ph-region--visayas {
+  fill: #f5b301;
+}
+
+.ph-region--mindanao {
+  fill: #dc2626;
+}
+
+/* Year level horizontal bars */
+.year-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.year-bar-row:last-child {
+  margin-bottom: 0;
+}
+
+.year-bar-label {
+  width: 70px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: #6b7280;
+  font-weight: 600;
+  text-align: right;
+}
+
+.year-bar-track {
+  flex: 1;
+  background: #f0f0f2;
+  border-radius: 6px;
+  overflow: hidden;
+  height: 22px;
+}
+
+.year-bar-fill {
+  height: 100%;
+  background: #312e81;
+  border-radius: 6px;
+  transition: width 0.3s;
+}
+
+/* Blank card */
+.blank-card {
+  min-height: 260px;
 }
 </style>
