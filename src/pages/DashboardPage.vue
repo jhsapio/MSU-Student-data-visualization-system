@@ -66,6 +66,22 @@
       <div class="col-12 col-lg-8">
         <q-card class="dashboard-card">
           <q-card-section>
+            <div class="card-menu">
+              <q-btn flat round dense icon="more_vert" size="sm">
+                <q-menu anchor="bottom right" self="top right">
+                  <q-list>
+                    <q-item
+                      clickable
+                      v-close-popup
+                      @click="downloadSummaryReport('Colleges')"
+                    >
+                      <q-item-section>Download Summary Report</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
+            </div>
+
             <div class="text-h6 text-center">Colleges</div>
 
             <div class="colleges-chart">
@@ -97,7 +113,22 @@
       <div class="col-12 col-lg-4">
         <q-card class="dashboard-card map-card">
           <q-card-section>
-            <div class="text-h6 text-center">Address</div>
+            <div class="card-menu">
+              <q-btn flat round dense icon="more_vert" size="sm">
+                <q-menu anchor="bottom right" self="top right">
+                  <q-list>
+                    <q-item
+                      clickable
+                      v-close-popup
+                      @click="downloadSummaryReport('Population Map')"
+                    >
+                      <q-item-section>Download Summary Report</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
+            </div>
+
             <img
               src="@/assets/ph-map.png"
               alt="Philippines map by region"
@@ -113,7 +144,22 @@
       <div class="col-12 col-lg-6">
         <q-card class="dashboard-card">
           <q-card-section>
-            <div class="text-h6 text-center">Year Level</div>
+            <div class="card-menu">
+              <q-btn flat round dense icon="more_vert" size="sm">
+                <q-menu anchor="bottom right" self="top right">
+                  <q-list>
+                    <q-item
+                      clickable
+                      v-close-popup
+                      @click="downloadSummaryReport('Year Level')"
+                    >
+                      <q-item-section>Download Summary Report</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
+            </div>
+
             <div
               v-for="year in yearLevels"
               :key="year.label"
@@ -133,18 +179,94 @@
 
       <div class="col-12 col-lg-6">
         <q-card class="dashboard-card blank-card">
-          <q-card-section></q-card-section>
+          <q-card-section>
+            <div class="card-menu">
+              <q-btn flat round dense icon="more_vert" size="sm">
+                <q-menu anchor="bottom right" self="top right">
+                  <q-list>
+                    <q-item
+                      clickable
+                      v-close-popup
+                      @click="downloadSummaryReport('Blank')"
+                    >
+                      <q-item-section>Download Summary Report</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
+            </div>
+          </q-card-section>
         </q-card>
       </div>
     </div>
   </q-page>
 </template>
 
+<script setup>
+import { ref, computed } from 'vue'
+
+// Replace these with real values from your API / store
+const total = ref(18475)
+const male = ref(10892)
+const female = ref(7583)
+const progressPercent = ref(5.0)
+const progressCount = ref(120)
+
+const formatNumber = n => n.toLocaleString('en-US')
+
+const formattedTotal = computed(() => formatNumber(total.value))
+const formattedMale = computed(() => formatNumber(male.value))
+const formattedFemale = computed(() => formatNumber(female.value))
+
+// Colleges bar chart data — replace with real values from your API
+const colleges = ref([
+  { label: 'COE', value: 800, color: '#ef4444' },
+  { label: 'CED', value: 1200, color: '#1e1b8f' },
+  { label: 'CBAA', value: 950, color: '#d4a017' },
+  { label: 'CFAS', value: 350, color: '#38bdf8' },
+  { label: 'KFC', value: 650, color: '#0f3d3e' },
+  { label: 'CFES', value: 450, color: '#1a7a4c' },
+  { label: 'CSSH', value: 850, color: '#fde047' },
+  { label: 'CHS', value: 800, color: '#2dd4bf' },
+  { label: 'SPEAR', value: 150, color: '#7f1d1d' },
+  { label: 'COA', value: 600, color: '#22c55e' },
+  { label: 'CPA', value: 900, color: '#1d4ed8' },
+  { label: 'CHTM', value: 400, color: '#f97316' },
+  { label: 'COL', value: 750, color: '#c084fc' }
+])
+const collegesMax = computed(
+  () => Math.max(...colleges.value.map(c => c.value)) * 1.2
+)
+
+// Year level distribution — replace with real values from your API
+const yearLevels = ref([
+  { label: 'above', percent: 28 },
+  { label: '4th Year', percent: 55 },
+  { label: '3rd Year', percent: 68 },
+  { label: '2nd Year', percent: 62 },
+  { label: '1st Year', percent: 82 }
+])
+
+// Called when "Download Summary Report" is clicked from a card's menu.
+// Wire this up to your actual export/report-generation logic.
+function downloadSummaryReport(cardName) {
+  console.log(`Downloading summary report for: ${cardName}`)
+}
+</script>
+
 <style scoped>
 .dashboard-card {
+  position: relative;
   border-radius: 16px;
   background: #ffffff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.card-menu {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
 }
 
 .stat-card {
@@ -222,7 +344,7 @@
 
 /* Colleges bar chart */
 .colleges-chart {
-  margin-top: 12px;
+  margin-top: 4px;
   background: #f7f7f8;
   border-radius: 12px;
   padding: 16px 12px 8px;
