@@ -16,14 +16,46 @@
     </div>
 
     <div class="row q-col-gutter-md">
-      <div class="col-12">
+      <!-- Total Students -->
+      <div class="col-12 col-sm-6 col-md-4">
         <q-card class="dashboard-card stat-card full-width-card">
-          <q-card-section class="row items-center justify-between no-wrap">
-            <div class="stat-content">
-              <div class="text-caption text-grey-7">Total Students</div>
+          <q-card-section>
+            <div class="text-caption text-grey-7">Total Students</div>
+            <div class="stat-value stat-value--total">
+              {{ formattedTotal }}
             </div>
+          </q-card-section>
+        </q-card>
+      </div>
 
-            <div class="stat-value">0</div>
+      <!-- Gender -->
+      <div class="col-12 col-sm-6 col-md-4">
+        <q-card class="dashboard-card stat-card full-width-card">
+          <q-card-section>
+            <div class="text-caption text-grey-7">Gender</div>
+            <div class="row items-center justify-center gender-row">
+              <span class="stat-value stat-value--male">
+                {{ formattedMale }}
+              </span>
+              <q-separator vertical class="gender-divider" />
+              <span class="stat-value stat-value--female">
+                {{ formattedFemale }}
+              </span>
+            </div>
+          </q-card-section>
+        </q-card>
+      </div>
+
+      <!-- Population Progress -->
+      <div class="col-12 col-sm-6 col-md-4">
+        <q-card class="dashboard-card stat-card full-width-card">
+          <q-card-section>
+            <div class="text-caption text-grey-7">Population Progress</div>
+            <div class="progress-value">
+              <q-icon name="arrow_upward" size="18px" />
+              {{ progressPercent }}% ({{ progressCount }})
+            </div>
+            <div class="progress-sub">from previous semester</div>
           </q-card-section>
         </q-card>
       </div>
@@ -107,6 +139,45 @@
   font-weight: 700;
   color: #1f3c88;
   line-height: 1;
+  text-align: center;
+}
+
+.stat-value--total {
+  color: #16a34a;
+}
+
+.gender-row {
+  gap: 16px;
+}
+
+.stat-value--male {
+  font-size: 1.8rem;
+  color: #2563eb;
+}
+
+.stat-value--female {
+  font-size: 1.8rem;
+  color: #ec4899;
+}
+
+.gender-divider {
+  height: 28px;
+}
+
+.progress-value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.progress-sub {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #16a34a;
+  margin-top: 2px;
 }
 
 .chart-placeholder {

@@ -2,7 +2,6 @@ import { route } from 'quasar/wrappers'
 import {
   createRouter,
   createMemoryHistory,
-  createWebHistory,
   createWebHashHistory
 } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
