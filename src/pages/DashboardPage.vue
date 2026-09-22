@@ -97,6 +97,7 @@
       <div class="col-12 col-lg-4">
         <q-card class="dashboard-card map-card">
           <q-card-section>
+            <div class="text-h6 text-center">Address</div>
             <img
               src="@/assets/ph-map.png"
               alt="Philippines map by region"
@@ -112,6 +113,7 @@
       <div class="col-12 col-lg-6">
         <q-card class="dashboard-card">
           <q-card-section>
+            <div class="text-h6 text-center">Year Level</div>
             <div
               v-for="year in yearLevels"
               :key="year.label"
@@ -141,17 +143,13 @@
 <style scoped>
 .dashboard-card {
   border-radius: 16px;
-  transition: 0.3s;
-}
-
-.dashboard-card:hover {
-  transform: translateY(-5px);
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
 }
 
 .stat-card {
-  background: linear-gradient(135deg, #ffffff 0%, #f7f9ff 100%);
-  border: 1px solid #e8ecf7;
-  box-shadow: 0 8px 24px rgba(31, 60, 136, 0.08);
+  display: flex;
+  align-items: center;
 }
 
 .full-width-card {
@@ -276,18 +274,8 @@
   width: 100%;
   max-width: 220px;
   height: auto;
-}
-
-.ph-region--luzon {
-  fill: #2563eb;
-}
-
-.ph-region--visayas {
-  fill: #f5b301;
-}
-
-.ph-region--mindanao {
-  fill: #dc2626;
+  display: block;
+  margin: 0 auto;
 }
 
 /* Year level horizontal bars */
