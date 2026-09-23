@@ -219,51 +219,6 @@
           </q-card-section>
         </q-card>
       </div>
-
-      <div class="col-12 col-lg-6">
-        <q-card>
-          <q-card-section>
-            <div class="text-h6">Students by Year Level</div>
-            <div class="chart-placeholder">Vertical Bar Chart</div>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-lg-6">
-        <q-card>
-          <q-card-section>
-            <div class="text-h6">Students by Department</div>
-            <div class="chart-placeholder">Horizontal Bar Chart</div>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-lg-6">
-        <q-card>
-          <q-card-section>
-            <div class="text-h6">Gender Distribution</div>
-            <div class="chart-placeholder">Pie Chart</div>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-lg-6">
-        <q-card>
-          <q-card-section>
-            <div class="text-h6">Age Distribution</div>
-            <div class="chart-placeholder">Histogram</div>
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-lg-6">
-        <q-card>
-          <q-card-section>
-            <div class="text-h6">Student Status</div>
-            <div class="chart-placeholder">Doughnut Chart</div>
-          </q-card-section>
-        </q-card>
-      </div>
     </div>
   </q-page>
 </template>
