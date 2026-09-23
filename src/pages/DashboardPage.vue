@@ -2,7 +2,7 @@
   <q-page class="bg-grey-2 q-pa-md">
     <div class="row items-center justify-between q-mb-lg">
       <div>
-        <div class="text-h4 text-weight-bold">
+        <div class="text-h5 text-weight-bold">
           Student Population Dashboard
         </div>
 
