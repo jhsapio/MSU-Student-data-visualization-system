@@ -64,6 +64,24 @@ const routes = [
         meta: { requiresAuth: true }
       },
       {
+        path: 'address',
+        name: 'address',
+        component: () => import('../pages/AddressPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
+        path: 'address/:region',
+        name: 'address-cities',
+        component: () => import('../pages/address/CitiesPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
+        path: 'address/:region/:city',
+        name: 'address-barangays',
+        component: () => import('../pages/address/BarangaysPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
         path: 'settings',
         name: 'settings',
         component: () => import('../pages/SettingsPage.vue'),
