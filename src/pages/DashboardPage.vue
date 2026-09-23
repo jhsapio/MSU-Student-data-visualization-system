@@ -135,8 +135,8 @@
 
     <div class="row q-col-gutter-md q-mt-lg">
       <div class="col-12 col-lg-6">
-        <q-card class="dashboard-card">
-          <q-card-section>
+        <q-card class="dashboard-card year-card">
+          <q-card-section class="year-card__section">
             <div class="card-menu">
               <q-btn flat round dense icon="more_vert" size="sm">
                 <q-menu anchor="bottom right" self="top right">
@@ -155,17 +155,19 @@
 
             <div class="text-h6">Students by Year Level</div>
 
-            <div
-              v-for="year in yearLevels"
-              :key="year.label"
-              class="year-bar-row"
-            >
-              <span class="year-bar-label">{{ year.label }}</span>
-              <div class="year-bar-track">
-                <div
-                  class="year-bar-fill"
-                  :style="{ width: year.percent + '%' }"
-                ></div>
+            <div class="year-bars">
+              <div
+                v-for="year in yearLevels"
+                :key="year.label"
+                class="year-bar-row"
+              >
+                <span class="year-bar-label">{{ year.label }}</span>
+                <div class="year-bar-track">
+                  <div
+                    class="year-bar-fill"
+                    :style="{ width: year.percent + '%' }"
+                  ></div>
+                </div>
               </div>
             </div>
           </q-card-section>
@@ -270,7 +272,7 @@ const yearLevels = ref([
 
 // Age distribution histogram — replace with real values from your API
 const ageGroups = ref([
-  { label: '16', value: 120 },
+  { label: '≤16', value: 120 },
   { label: '17', value: 680 },
   { label: '18', value: 2650 },
   { label: '19', value: 3180 },
@@ -284,7 +286,7 @@ const ageGroups = ref([
   { label: '27', value: 190 },
   { label: '28', value: 140 },
   { label: '29', value: 105 },
-  { label: '30', value: 80 }
+  { label: '≥30', value: 80 }
 ])
 const ageMax = computed(
   () => Math.max(...ageGroups.value.map(a => a.value)) * 1.15
@@ -443,16 +445,32 @@ function downloadSummaryReport(cardName) {
   margin: 0 auto;
 }
 
-/* Year level horizontal bars */
+/* Year level horizontal bars — card stretches to match its row neighbor */
+.year-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.year-card__section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.year-bars {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 14px;
+  margin-top: 8px;
+}
+
 .year-bar-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 14px;
-}
-
-.year-bar-row:last-child {
-  margin-bottom: 0;
 }
 
 .year-bar-label {
@@ -547,5 +565,6 @@ function downloadSummaryReport(cardName) {
 /* Blank card */
 .blank-card {
   min-height: 260px;
+  height: 100%;
 }
 </style>
