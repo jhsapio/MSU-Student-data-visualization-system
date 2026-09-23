@@ -52,6 +52,14 @@
         <q-item-section> Reports </q-item-section>
       </q-item>
 
+      <q-item clickable v-ripple to="/address">
+        <q-item-section avatar>
+          <q-icon name="location_on" />
+        </q-item-section>
+
+        <q-item-section> Address </q-item-section>
+      </q-item>
+
       <q-item clickable v-ripple to="/settings">
         <q-item-section avatar>
           <q-icon name="settings" />

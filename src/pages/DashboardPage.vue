@@ -104,15 +104,20 @@
       </div>
 
       <div class="col-12 col-lg-4">
-        <q-card class="dashboard-card map-card">
+        <q-card
+          class="dashboard-card map-card map-card--clickable"
+          clickable
+          v-ripple
+          @click="goToAddress"
+        >
           <div class="card-menu">
-            <q-btn flat round dense icon="more_vert" size="sm">
+            <q-btn flat round dense icon="more_vert" size="sm" @click.stop>
               <q-menu anchor="bottom right" self="top right">
                 <q-list>
                   <q-item
                     clickable
                     v-close-popup
-                    @click="downloadSummaryReport('Population Map')"
+                    @click.stop="downloadSummaryReport('Population Map')"
                   >
                     <q-item-section>Download Summary Report</q-item-section>
                   </q-item>
@@ -228,6 +233,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+
+function goToAddress() {
+  router.push('/address')
+}
 
 // Replace these with real values from your API / store
 const total = ref(18475)
@@ -460,6 +472,18 @@ function downloadSummaryReport(cardName) {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.map-card--clickable {
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.map-card--clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
 }
 
 .ph-map {
