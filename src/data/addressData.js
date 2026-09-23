@@ -26,3 +26,115 @@ export const regions = [
 export function getRegionBySlug(slug) {
   return regions.find(region => region.slug === slug)
 }
+
+// Cities/municipalities per region. Population split across cities is an
+// illustrative placeholder (sums to each region's total above) — replace
+// with real Firestore-backed data once the student data model exists.
+export const citiesByRegion = {
+  ncr: [
+    { name: 'Manila', slug: 'manila', population: 450 },
+    { name: 'Quezon City', slug: 'quezon-city', population: 400 },
+    { name: 'Makati', slug: 'makati', population: 250 },
+    { name: 'Pasig', slug: 'pasig', population: 200 },
+    { name: 'Taguig', slug: 'taguig', population: 153 }
+  ],
+  car: [
+    { name: 'Baguio', slug: 'baguio', population: 350 },
+    { name: 'La Trinidad', slug: 'la-trinidad', population: 150 },
+    { name: 'Tabuk', slug: 'tabuk', population: 100 },
+    { name: 'Bontoc', slug: 'bontoc', population: 94 }
+  ],
+  'region-i': [
+    { name: 'Laoag', slug: 'laoag', population: 200 },
+    { name: 'Vigan', slug: 'vigan', population: 150 },
+    { name: 'Dagupan', slug: 'dagupan', population: 150 },
+    { name: 'San Fernando', slug: 'san-fernando-la-union', population: 123 }
+  ],
+  'region-ii': [
+    { name: 'Tuguegarao', slug: 'tuguegarao', population: 300 },
+    { name: 'Ilagan', slug: 'ilagan', population: 250 },
+    { name: 'Santiago', slug: 'santiago', population: 200 },
+    { name: 'Cauayan', slug: 'cauayan', population: 141 }
+  ],
+  'region-iii': [
+    { name: 'Angeles', slug: 'angeles', population: 300 },
+    { name: 'San Fernando', slug: 'san-fernando-pampanga', population: 250 },
+    { name: 'Malolos', slug: 'malolos', population: 200 },
+    { name: 'Olongapo', slug: 'olongapo', population: 141 },
+    { name: 'Cabanatuan', slug: 'cabanatuan', population: 100 }
+  ],
+  'region-iv-a': [
+    { name: 'Batangas City', slug: 'batangas-city', population: 500 },
+    { name: 'Lucena', slug: 'lucena', population: 450 },
+    { name: 'Lipa', slug: 'lipa', population: 400 },
+    { name: 'Antipolo', slug: 'antipolo', population: 400 },
+    { name: 'Calamba', slug: 'calamba', population: 339 }
+  ],
+  mimaropa: [
+    { name: 'Puerto Princesa', slug: 'puerto-princesa', population: 350 },
+    { name: 'Calapan', slug: 'calapan', population: 250 },
+    { name: 'Odiongan', slug: 'odiongan', population: 200 },
+    { name: 'Boac', slug: 'boac', population: 211 }
+  ],
+  'region-v': [
+    { name: 'Legazpi', slug: 'legazpi', population: 1000 },
+    { name: 'Naga', slug: 'naga', population: 900 },
+    { name: 'Sorsogon City', slug: 'sorsogon-city', population: 700 },
+    { name: 'Iriga', slug: 'iriga', population: 700 },
+    { name: 'Masbate City', slug: 'masbate-city', population: 695 }
+  ],
+  'region-vi': [
+    { name: 'Iloilo City', slug: 'iloilo-city', population: 1500 },
+    { name: 'Bacolod', slug: 'bacolod', population: 1400 },
+    { name: 'Roxas City', slug: 'roxas-city', population: 900 },
+    { name: 'Kalibo', slug: 'kalibo', population: 700 },
+    { name: 'Bago', slug: 'bago', population: 376 }
+  ],
+  'region-vii': [
+    { name: 'Cebu City', slug: 'cebu-city', population: 200 },
+    { name: 'Mandaue', slug: 'mandaue', population: 150 },
+    { name: 'Lapu-Lapu', slug: 'lapu-lapu', population: 99 }
+  ],
+  'region-viii': [
+    { name: 'Tacloban', slug: 'tacloban', population: 350 },
+    { name: 'Ormoc', slug: 'ormoc', population: 250 },
+    { name: 'Catbalogan', slug: 'catbalogan', population: 198 }
+  ],
+  'region-ix': [
+    { name: 'Zamboanga City', slug: 'zamboanga-city', population: 600 },
+    { name: 'Dipolog', slug: 'dipolog', population: 350 },
+    { name: 'Pagadian', slug: 'pagadian', population: 258 }
+  ],
+  'region-x': [
+    { name: 'Cagayan de Oro', slug: 'cagayan-de-oro', population: 1500 },
+    { name: 'Iligan', slug: 'iligan', population: 1200 },
+    { name: 'Malaybalay', slug: 'malaybalay', population: 598 }
+  ],
+  'region-xi': [
+    { name: 'Davao City', slug: 'davao-city', population: 600 },
+    { name: 'Tagum', slug: 'tagum', population: 250 },
+    { name: 'Panabo', slug: 'panabo', population: 139 }
+  ],
+  'region-xii': [
+    { name: 'Koronadal', slug: 'koronadal', population: 700 },
+    { name: 'General Santos', slug: 'general-santos', population: 700 },
+    { name: 'Tacurong', slug: 'tacurong', population: 400 },
+    { name: 'Kidapawan', slug: 'kidapawan', population: 319 }
+  ],
+  'region-xiii': [
+    { name: 'Butuan', slug: 'butuan', population: 600 },
+    { name: 'Surigao City', slug: 'surigao-city', population: 450 },
+    { name: 'Bayugan', slug: 'bayugan', population: 330 }
+  ],
+  barmm: [
+    { name: 'Marawi City', slug: 'marawi-city', population: 5000 },
+    { name: 'Cotabato City', slug: 'cotabato-city', population: 3000 },
+    { name: 'Lamitan', slug: 'lamitan', population: 1500 },
+    { name: 'Jolo', slug: 'jolo', population: 1397 },
+    { name: 'Bongao', slug: 'bongao', population: 1000 }
+  ]
+}
+
+export function getCitiesByRegion(slug) {
+  return citiesByRegion[slug] || []
+}
