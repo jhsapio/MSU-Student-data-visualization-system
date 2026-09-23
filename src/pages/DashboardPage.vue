@@ -105,23 +105,24 @@
 
       <div class="col-12 col-lg-4">
         <q-card class="dashboard-card map-card">
+          <div class="card-menu">
+            <q-btn flat round dense icon="more_vert" size="sm">
+              <q-menu anchor="bottom right" self="top right">
+                <q-list>
+                  <q-item
+                    clickable
+                    v-close-popup
+                    @click="downloadSummaryReport('Population Map')"
+                  >
+                    <q-item-section>Download Summary Report</q-item-section>
+                  </q-item>
+                </q-list>
+              </q-menu>
+            </q-btn>
+          </div>
+
           <q-card-section>
             <div class="text-h6 text-center">Address</div>
-            <div class="card-menu">
-              <q-btn flat round dense icon="more_vert" size="sm">
-                <q-menu anchor="bottom right" self="top right">
-                  <q-list>
-                    <q-item
-                      clickable
-                      v-close-popup
-                      @click="downloadSummaryReport('Population Map')"
-                    >
-                      <q-item-section>Download Summary Report</q-item-section>
-                    </q-item>
-                  </q-list>
-                </q-menu>
-              </q-btn>
-            </div>
 
             <img
               src="@/assets/ph-map.png"
