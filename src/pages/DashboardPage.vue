@@ -1,6 +1,5 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md">
-    <!-- Header -->
     <div class="row items-center justify-between q-mb-lg">
       <div>
         <div class="text-h4 text-weight-bold">
@@ -11,12 +10,9 @@
           Mindanao State University Student Data Visualization System
         </div>
       </div>
-
-      <q-btn color="primary" label="Admin Panel" to="/Admin" />
     </div>
 
     <div class="row q-col-gutter-md">
-      <!-- Total Students -->
       <div class="col-12 col-sm-6 col-md-4">
         <q-card class="dashboard-card stat-card full-width-card">
           <q-card-section>
@@ -28,7 +24,6 @@
         </q-card>
       </div>
 
-      <!-- Gender -->
       <div class="col-12 col-sm-6 col-md-4">
         <q-card class="dashboard-card stat-card full-width-card">
           <q-card-section>
@@ -46,7 +41,6 @@
         </q-card>
       </div>
 
-      <!-- Population Progress -->
       <div class="col-12 col-sm-6 col-md-4">
         <q-card class="dashboard-card stat-card full-width-card">
           <q-card-section>
@@ -61,7 +55,6 @@
       </div>
     </div>
 
-    <!-- Charts row 1: Colleges + Map -->
     <div class="row q-col-gutter-md q-mt-lg">
       <div class="col-12 col-lg-8">
         <q-card class="dashboard-card">
@@ -139,7 +132,6 @@
       </div>
     </div>
 
-    <!-- Charts row 2: Year Level + blank -->
     <div class="row q-col-gutter-md q-mt-lg">
       <div class="col-12 col-lg-6">
         <q-card class="dashboard-card">
@@ -159,6 +151,8 @@
                 </q-menu>
               </q-btn>
             </div>
+
+            <div class="text-h6">Students by Year Level</div>
 
             <div
               v-for="year in yearLevels"
@@ -195,6 +189,54 @@
                 </q-menu>
               </q-btn>
             </div>
+
+            <div class="text-h6">Students by Courses</div>
+            <div class="chart-placeholder">Histogram</div>
+          </q-card-section>
+        </q-card>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <q-card>
+          <q-card-section>
+            <div class="text-h6">Students by Year Level</div>
+            <div class="chart-placeholder">Vertical Bar Chart</div>
+          </q-card-section>
+        </q-card>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <q-card>
+          <q-card-section>
+            <div class="text-h6">Students by Department</div>
+            <div class="chart-placeholder">Horizontal Bar Chart</div>
+          </q-card-section>
+        </q-card>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <q-card>
+          <q-card-section>
+            <div class="text-h6">Gender Distribution</div>
+            <div class="chart-placeholder">Pie Chart</div>
+          </q-card-section>
+        </q-card>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <q-card>
+          <q-card-section>
+            <div class="text-h6">Age Distribution</div>
+            <div class="chart-placeholder">Histogram</div>
+          </q-card-section>
+        </q-card>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <q-card>
+          <q-card-section>
+            <div class="text-h6">Student Status</div>
+            <div class="chart-placeholder">Doughnut Chart</div>
           </q-card-section>
         </q-card>
       </div>

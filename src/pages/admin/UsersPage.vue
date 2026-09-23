@@ -10,7 +10,7 @@
       <q-btn
         color="primary"
         icon="arrow_back"
-        label="Back to Admin"
+        label="Back"
         @click="goBack"
       />
     </div>

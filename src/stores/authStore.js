@@ -28,7 +28,11 @@ export const useAuthStore = defineStore('auth', () => {
           uid: firebaseUser.uid,
           email: firebaseUser.email,
           displayName: data.displayName || profileName || firebaseUser.displayName || 'User',
-          photoURL: firebaseUser.photoURL
+          photoURL: firebaseUser.photoURL,
+          firstName: data.firstName || '',
+          lastName: data.lastName || '',
+          contact: data.contact || '',
+          college: data.college || ''
         }
         role.value = data.role
         await updateDoc(doc(db, 'users', firebaseUser.uid), {
