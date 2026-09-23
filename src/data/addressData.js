@@ -138,3 +138,37 @@ export const citiesByRegion = {
 export function getCitiesByRegion(slug) {
   return citiesByRegion[slug] || []
 }
+
+export function getCityBySlug(regionSlug, citySlug) {
+  return getCitiesByRegion(regionSlug).find(city => city.slug === citySlug)
+}
+
+// Barangay-level data is generated on the fly as labeled placeholders
+// ("Barangay 1", "Barangay 2", ...) rather than hand-listed real names,
+// since we don't have a reliable source for every city's actual barangays.
+// The split ratios are fixed (not random) so the same city always renders
+// the same breakdown. Replace with real Firestore-backed data once the
+// student data model exists.
+const BARANGAY_SPLIT_RATIOS = [0.3, 0.25, 0.2, 0.15, 0.1]
+
+export function getBarangaysByCity(regionSlug, citySlug) {
+  const city = getCityBySlug(regionSlug, citySlug)
+  if (!city) return []
+
+  let allocated = 0
+  const barangays = BARANGAY_SPLIT_RATIOS.map((ratio, index) => {
+    const population = Math.round(city.population * ratio)
+    allocated += population
+    return {
+      name: `Barangay ${index + 1}`,
+      slug: `barangay-${index + 1}`,
+      population
+    }
+  })
+
+  // Fold any rounding drift into the last barangay so the total matches
+  // the city's population exactly.
+  barangays[barangays.length - 1].population += city.population - allocated
+
+  return barangays
+}
