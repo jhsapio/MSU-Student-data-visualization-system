@@ -413,7 +413,7 @@ function downloadSummaryReport(cardName) {
 
 /* Colleges bar chart */
 .colleges-chart {
-  margin-top: 4px;
+  margin: 12px 12px 4px;
   background: #f7f7f8;
   border-radius: 12px;
   padding: 16px 12px 8px;
@@ -422,7 +422,7 @@ function downloadSummaryReport(cardName) {
 .colleges-chart__bars {
   display: flex;
   align-items: flex-end;
-  height: 260px;
+  height: 220px;
   gap: 10px;
 }
 
@@ -431,10 +431,11 @@ function downloadSummaryReport(cardName) {
   height: 100%;
   display: flex;
   align-items: flex-end;
+  justify-content: center;
 }
 
 .college-bar {
-  width: 100%;
+  width: 70%;
   border-radius: 4px 4px 0 0;
   transition: height 0.3s;
 }
@@ -463,7 +464,7 @@ function downloadSummaryReport(cardName) {
 
 .ph-map {
   width: 100%;
-  max-width: 200px;
+  max-width: 180px;
   height: auto;
   display: block;
   margin: 0 auto;
