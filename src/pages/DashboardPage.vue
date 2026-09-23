@@ -46,7 +46,7 @@
           <q-card-section>
             <div class="text-caption text-grey-7">Population Progress</div>
             <div class="progress-value">
-              <q-icon name="arrow_upward" size="18px" />
+              <q-icon name="arrow_upward" size="22px" />
               {{ progressPercent }}% ({{ progressCount }})
             </div>
             <div class="progress-sub">from previous semester</div>
@@ -75,7 +75,7 @@
               </q-btn>
             </div>
 
-            <div class="text-h6 text-center">Colleges</div>
+            <div class="card-title text-center">Colleges</div>
 
             <div class="colleges-chart">
               <div class="colleges-chart__bars">
@@ -122,7 +122,7 @@
           </div>
 
           <q-card-section>
-            <div class="text-h6 text-center">Address</div>
+            <div class="card-title text-center">Address</div>
 
             <img
               src="@/assets/ph-map.png"
@@ -154,7 +154,7 @@
               </q-btn>
             </div>
 
-            <div class="text-h6">Students by Year Level</div>
+            <div class="card-title">Students by Year Level</div>
 
             <div class="year-bars">
               <div
@@ -194,7 +194,7 @@
               </q-btn>
             </div>
 
-            <div class="text-h6">Age Distribution</div>
+            <div class="card-title">Age Distribution</div>
 
             <div class="age-chart">
               <div class="age-chart__bars">
@@ -315,14 +315,24 @@ function downloadSummaryReport(cardName) {
   z-index: 1;
 }
 
+.card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 8px;
+}
+
 .stat-card {
   display: flex;
   align-items: center;
 }
 
+.stat-card > .q-card__section {
+  width: 100%;
+}
+
 .full-width-card {
-  min-height: 140px;
-  padding: 4px 0;
+  min-height: 112px;
 }
 
 .stat-content {
@@ -332,11 +342,12 @@ function downloadSummaryReport(cardName) {
 }
 
 .stat-value {
-  font-size: 2.4rem;
+  font-size: 2rem;
   font-weight: 700;
   color: #1f3c88;
   line-height: 1;
   text-align: center;
+  margin-top: 8px;
 }
 
 .stat-value--total {
@@ -348,13 +359,21 @@ function downloadSummaryReport(cardName) {
 }
 
 .stat-value--male {
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   color: #2563eb;
 }
 
 .stat-value--female {
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   color: #ec4899;
+}
+
+.gender-row .stat-value {
+  margin-top: 0;
+}
+
+.gender-row {
+  margin-top: 8px;
 }
 
 .gender-divider {
@@ -362,19 +381,23 @@ function downloadSummaryReport(cardName) {
 }
 
 .progress-value {
-  font-size: 1.15rem;
+  font-size: 1.5rem;
   font-weight: 700;
   color: #16a34a;
+  line-height: 1;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 2px;
+  margin-top: 8px;
 }
 
 .progress-sub {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  color: #16a34a;
-  margin-top: 2px;
+  color: #6b7280;
+  text-align: center;
+  margin-top: 4px;
 }
 
 .chart-placeholder {
@@ -440,7 +463,7 @@ function downloadSummaryReport(cardName) {
 
 .ph-map {
   width: 100%;
-  max-width: 220px;
+  max-width: 200px;
   height: auto;
   display: block;
   margin: 0 auto;
