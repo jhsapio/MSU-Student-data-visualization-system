@@ -57,16 +57,21 @@
 
     <div class="row q-col-gutter-md q-mt-lg">
       <div class="col-12 col-lg-8">
-        <q-card class="dashboard-card">
+        <q-card
+          class="dashboard-card card--clickable"
+          clickable
+          v-ripple
+          @click="goToCollegeDashboard"
+        >
           <q-card-section>
             <div class="card-menu">
-              <q-btn flat round dense icon="more_vert" size="sm">
+              <q-btn flat round dense icon="more_vert" size="sm" @click.stop>
                 <q-menu anchor="bottom right" self="top right">
                   <q-list>
                     <q-item
                       clickable
                       v-close-popup
-                      @click="downloadSummaryReport('Colleges')"
+                      @click.stop="downloadSummaryReport('Colleges')"
                     >
                       <q-item-section>Download Summary Report</q-item-section>
                     </q-item>
@@ -105,7 +110,7 @@
 
       <div class="col-12 col-lg-4">
         <q-card
-          class="dashboard-card map-card map-card--clickable"
+          class="dashboard-card map-card card--clickable"
           clickable
           v-ripple
           @click="goToAddress"
@@ -239,6 +244,10 @@ const router = useRouter()
 
 function goToAddress() {
   router.push('/address')
+}
+
+function goToCollegeDashboard() {
+  router.push('/college-dashboard')
 }
 
 // Replace these with real values from your API / store
@@ -474,14 +483,14 @@ function downloadSummaryReport(cardName) {
   justify-content: center;
 }
 
-.map-card--clickable {
+.card--clickable {
   cursor: pointer;
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
 }
 
-.map-card--clickable:hover {
+.card--clickable:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
 }
