@@ -106,6 +106,7 @@
       <div class="col-12 col-lg-4">
         <q-card class="dashboard-card map-card">
           <q-card-section>
+            <div class="text-h6 text-center">Address</div>
             <div class="card-menu">
               <q-btn flat round dense icon="more_vert" size="sm">
                 <q-menu anchor="bottom right" self="top right">
