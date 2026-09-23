@@ -3,15 +3,24 @@
     <!-- HEADER -->
     <div class="row items-center justify-between q-mb-lg header-container">
       <div>
-        <q-btn
-          flat
-          dense
-          no-caps
-          icon="arrow_back"
-          label="Back to Cities"
-          class="text-maroon q-mb-sm back-btn"
-          :to="{ name: 'address-cities', params: { region: route.params.region } }"
-        />
+        <q-breadcrumbs class="q-mb-sm breadcrumbs">
+          <template #separator>
+            <q-icon name="chevron_right" color="grey-5" size="18px" />
+          </template>
+          <q-breadcrumbs-el
+            label="Address"
+            icon="location_on"
+            :to="{ name: 'address' }"
+            class="text-maroon"
+          />
+          <q-breadcrumbs-el
+            :label="region?.name || 'Unknown Region'"
+            :to="{ name: 'address-cities', params: { region: route.params.region } }"
+            class="text-maroon"
+          />
+          <q-breadcrumbs-el :label="city?.name || 'Unknown City'" />
+        </q-breadcrumbs>
+
         <div class="row items-center q-gutter-sm">
           <q-icon name="holiday_village" size="32px" class="text-maroon" />
           <h1 class="text-h4 text-weight-bold q-my-none text-grey-9 page-title">
@@ -184,7 +193,4 @@ const barangayRows = computed(() => {
   transition: width 0.4s ease;
 }
 
-.back-btn {
-  padding-left: 0;
-}
 </style>

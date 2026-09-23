@@ -3,15 +3,19 @@
     <!-- HEADER -->
     <div class="row items-center justify-between q-mb-lg header-container">
       <div>
-        <q-btn
-          flat
-          dense
-          no-caps
-          icon="arrow_back"
-          label="Back to Regions"
-          class="text-maroon q-mb-sm back-btn"
-          :to="{ name: 'address' }"
-        />
+        <q-breadcrumbs class="q-mb-sm breadcrumbs">
+          <template #separator>
+            <q-icon name="chevron_right" color="grey-5" size="18px" />
+          </template>
+          <q-breadcrumbs-el
+            label="Address"
+            icon="location_on"
+            :to="{ name: 'address' }"
+            class="text-maroon"
+          />
+          <q-breadcrumbs-el :label="region?.name || 'Unknown Region'" />
+        </q-breadcrumbs>
+
         <div class="row items-center q-gutter-sm">
           <q-icon name="location_city" size="32px" class="text-maroon" />
           <h1 class="text-h4 text-weight-bold q-my-none text-grey-9 page-title">
@@ -184,10 +188,6 @@ function goToBarangays(citySlug) {
 
 .full-height {
   height: 100%;
-}
-
-.back-btn {
-  padding-left: 0;
 }
 
 .donut-wrap {
