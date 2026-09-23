@@ -1,18 +1,25 @@
 <template>
-  <q-header elevated class="bg-white text-dark">
-    <q-toolbar>
-      <q-btn flat dense round icon="menu" @click="$emit('toggle-sidebar')" />
+  <q-header class="app-header bg-white text-dark">
+    <q-toolbar class="app-header__toolbar">
+      <q-btn
+        flat
+        dense
+        round
+        icon="menu"
+        color="grey-7"
+        @click="$emit('toggle-sidebar')"
+      />
 
       <q-space />
 
       <q-btn flat no-caps dense class="profile-btn">
-        <q-avatar size="36px">
+        <q-avatar size="30px">
           <img v-if="avatarUrl" :src="avatarUrl" :alt="userName" />
-          <q-icon v-else name="account_circle" size="28px" />
+          <q-icon v-else name="account_circle" size="26px" color="grey-6" />
         </q-avatar>
 
         <div class="column items-start q-ml-sm">
-          <div class="text-weight-bold text-body2">{{ userName }}</div>
+          <div class="text-weight-medium text-body2">{{ userName }}</div>
           <div v-if="userRole" class="text-grey-7 text-caption">{{
             userRole
           }}</div>
@@ -96,11 +103,17 @@ async function handleSignOut() {
 </script>
 
 <style scoped>
-.q-header {
-  border-bottom: 1px solid #eee;
+.app-header {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.app-header__toolbar {
+  min-height: 52px;
 }
 
 .profile-btn {
   text-transform: none;
+  border-radius: 12px;
+  padding: 4px 8px;
 }
 </style>
