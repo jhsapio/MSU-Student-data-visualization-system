@@ -15,7 +15,7 @@
         </div>
       </div>
 
-      <q-badge color="maroon" text-color="white" class="text-caption">
+      <q-badge color="maroon" text-color="white" class="total-badge">
         Total: {{ formattedTotal }} students
       </q-badge>
     </div>
@@ -148,6 +148,12 @@ function goToCities(slug) {
 <style scoped>
 .text-maroon {
   color: #800000 !important;
+}
+
+.total-badge {
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  margin-right: 12px;
 }
 
 .border-radius-12 {
