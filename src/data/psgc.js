@@ -30,24 +30,24 @@ function fetchJson(file) {
 // consistent at every level (children always sum to the parent). Replace
 // with real aggregated counts once the student data model exists.
 const REGION_STUDENT_COUNTS = {
-  '010000000': 623,
-  '020000000': 891,
-  '030000000': 991,
-  '040000000': 2089,
-  '050000000': 3995,
-  '060000000': 3376,
-  '070000000': 449,
-  '080000000': 798,
-  '090000000': 1208,
-  '100000000': 3298,
-  '110000000': 989,
-  '120000000': 2119,
-  '130000000': 1453,
-  '140000000': 694,
-  '150000000': 11897,
-  '160000000': 1380,
-  '170000000': 1011,
-  '180000000': 1500
+  '0100000000': 623, // Region I
+  '0200000000': 891, // Region II
+  '0300000000': 991, // Region III
+  '0400000000': 2089, // Region IV-A
+  '0500000000': 3995, // Region V
+  '0600000000': 3376, // Region VI
+  '0700000000': 449, // Region VII
+  '0800000000': 798, // Region VIII
+  '0900000000': 1208, // Region IX
+  '1000000000': 3298, // Region X
+  '1100000000': 989, // Region XI
+  '1200000000': 2119, // Region XII
+  '1300000000': 1453, // NCR
+  '1400000000': 694, // CAR
+  '1600000000': 1380, // Region XIII
+  '1700000000': 1011, // MIMAROPA
+  '1800000000': 1500, // Negros Island Region
+  '1900000000': 11897 // BARMM
 }
 
 function weightOf(code) {
