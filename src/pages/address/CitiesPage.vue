@@ -28,7 +28,7 @@
         </div>
       </div>
 
-      <q-badge v-if="region" color="maroon" text-color="white" class="text-caption">
+      <q-badge v-if="region" color="maroon" text-color="white" class="total-badge">
         Total: {{ formatNumber(region.population) }} students
       </q-badge>
     </div>
@@ -175,6 +175,12 @@ function goToBarangays(citySlug) {
 <style scoped>
 .text-maroon {
   color: #800000 !important;
+}
+
+.total-badge {
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  margin-right: 12px;
 }
 
 .border-radius-12 {
