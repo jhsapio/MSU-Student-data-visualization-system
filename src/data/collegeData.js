@@ -41,3 +41,8 @@ export const colleges = rawColleges.map(college => ({
   ...college,
   value: college.departments.reduce((sum, d) => sum + d.value, 0)
 }))
+
+export const getCollegeSlug = college => college.label.toLowerCase()
+
+export const getCollegeBySlug = slug =>
+  colleges.find(college => getCollegeSlug(college) === slug)

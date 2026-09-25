@@ -52,6 +52,12 @@ const routes = [
         meta: { requiresAuth: true }
       },
       {
+        path: 'college-dashboard/:college',
+        name: 'college-departments',
+        component: () => import('../pages/college/DepartmentsPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
         path: 'upload',
         name: 'upload',
         component: () => import('../pages/UploadPage.vue'),

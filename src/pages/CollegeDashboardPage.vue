@@ -17,18 +17,19 @@
         class="col-12 col-sm-6 col-md-4 col-lg-3"
       >
         <q-card
-          class="dashboard-card college-card"
+          class="dashboard-card college-card card--clickable"
           :style="{ borderTopColor: college.color }"
+          @click="goToDepartments(college)"
         >
           <q-card-section class="college-card__section">
             <div class="card-menu">
-              <q-btn flat round dense icon="more_vert" size="sm">
+              <q-btn flat round dense icon="more_vert" size="sm" @click.stop>
                 <q-menu anchor="bottom right" self="top right">
                   <q-list>
                     <q-item
                       clickable
                       v-close-popup
-                      @click="downloadSummaryReport(college.label)"
+                      @click.stop="downloadSummaryReport(college.label)"
                     >
                       <q-item-section>Download Summary Report</q-item-section>
                     </q-item>
@@ -81,8 +82,18 @@
 
 <script setup>
 import { computed } from 'vue'
-import { colleges } from '../data/collegeData'
+import { useRouter } from 'vue-router'
+import { colleges, getCollegeSlug } from '../data/collegeData'
 import PieChart from '../components/charts/PieChart.vue'
+
+const router = useRouter()
+
+function goToDepartments(college) {
+  router.push({
+    name: 'college-departments',
+    params: { college: getCollegeSlug(college) }
+  })
+}
 
 const formatNumber = n => n.toLocaleString('en-US')
 
@@ -105,6 +116,18 @@ function downloadSummaryReport(collegeName) {
   border-radius: 16px;
   background: #ffffff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.card--clickable {
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.card--clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
 }
 
 .college-card {
