@@ -56,7 +56,7 @@
     </div>
 
     <div class="row q-col-gutter-md q-mt-lg">
-      <div class="col-12 col-lg-8">
+      <div class="col-12 col-md-8">
         <q-card
           class="dashboard-card card--clickable"
           clickable
@@ -108,7 +108,7 @@
         </q-card>
       </div>
 
-      <div class="col-12 col-lg-4">
+      <div class="col-12 col-md-4">
         <q-card
           class="dashboard-card map-card card--clickable"
           clickable
@@ -145,7 +145,7 @@
     </div>
 
     <div class="row q-col-gutter-md q-mt-lg">
-      <div class="col-12 col-lg-6">
+      <div class="col-12 col-md-6">
         <q-card class="dashboard-card year-card">
           <q-card-section class="year-card__section">
             <div class="card-menu">
@@ -185,7 +185,7 @@
         </q-card>
       </div>
 
-      <div class="col-12 col-lg-6">
+      <div class="col-12 col-md-6">
         <q-card class="dashboard-card blank-card">
           <q-card-section>
             <div class="card-menu">
@@ -239,6 +239,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { colleges as collegeData } from '../data/collegeData'
 
 const router = useRouter()
 
@@ -263,22 +264,8 @@ const formattedTotal = computed(() => formatNumber(total.value))
 const formattedMale = computed(() => formatNumber(male.value))
 const formattedFemale = computed(() => formatNumber(female.value))
 
-// Colleges bar chart data — replace with real values from your API
-const colleges = ref([
-  { label: 'COE', value: 800, color: '#ef4444' },
-  { label: 'CED', value: 1200, color: '#1e1b8f' },
-  { label: 'CBAA', value: 950, color: '#d4a017' },
-  { label: 'CFAS', value: 350, color: '#38bdf8' },
-  { label: 'KFC', value: 650, color: '#0f3d3e' },
-  { label: 'CFES', value: 450, color: '#1a7a4c' },
-  { label: 'CSSH', value: 850, color: '#fde047' },
-  { label: 'CHS', value: 800, color: '#2dd4bf' },
-  { label: 'SPEAR', value: 150, color: '#7f1d1d' },
-  { label: 'COA', value: 600, color: '#22c55e' },
-  { label: 'CPA', value: 900, color: '#1d4ed8' },
-  { label: 'CHTM', value: 400, color: '#f97316' },
-  { label: 'COL', value: 750, color: '#c084fc' }
-])
+// Colleges bar chart data — see src/data/collegeData.js
+const colleges = ref(collegeData)
 const collegesMax = computed(
   () => Math.max(...colleges.value.map(c => c.value)) * 1.2
 )
