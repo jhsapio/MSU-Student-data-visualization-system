@@ -56,7 +56,7 @@
     </div>
 
     <div class="row q-col-gutter-md q-mt-lg">
-      <div class="col-12 col-lg-8">
+      <div class="col-12 col-md-8">
         <q-card
           class="dashboard-card card--clickable"
           clickable
@@ -108,7 +108,7 @@
         </q-card>
       </div>
 
-      <div class="col-12 col-lg-4">
+      <div class="col-12 col-md-4">
         <q-card
           class="dashboard-card map-card card--clickable"
           clickable
@@ -145,7 +145,7 @@
     </div>
 
     <div class="row q-col-gutter-md q-mt-lg">
-      <div class="col-12 col-lg-6">
+      <div class="col-12 col-md-6">
         <q-card class="dashboard-card year-card">
           <q-card-section class="year-card__section">
             <div class="card-menu">
@@ -185,7 +185,7 @@
         </q-card>
       </div>
 
-      <div class="col-12 col-lg-6">
+      <div class="col-12 col-md-6">
         <q-card class="dashboard-card blank-card">
           <q-card-section>
             <div class="card-menu">

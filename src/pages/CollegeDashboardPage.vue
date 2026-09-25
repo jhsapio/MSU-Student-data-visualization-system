@@ -11,7 +11,7 @@
     </div>
 
     <div class="row q-col-gutter-md q-mt-lg">
-      <div class="col-12 col-lg-6">
+      <div class="col-12 col-md-6">
         <q-card class="dashboard-card year-card">
           <q-card-section class="year-card__section">
             <div class="card-menu">
