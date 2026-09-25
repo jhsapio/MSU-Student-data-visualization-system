@@ -166,8 +166,8 @@ const barangayRows = computed(() => {
 }
 
 .total-badge {
-  font-size: 0.85rem;
-  padding: 6px 14px;
+  font-size: 1rem;
+  padding: 8px 16px;
   margin-right: 12px;
 }
 
