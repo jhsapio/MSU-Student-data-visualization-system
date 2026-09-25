@@ -83,8 +83,8 @@ const routes = [
       },
       {
         path: 'address/:region',
-        name: 'address-cities',
-        component: () => import('../pages/address/CitiesPage.vue'),
+        name: 'address-provinces',
+        component: () => import('../pages/address/ProvincesPage.vue'),
         meta: { requiresAuth: true }
       },
       {
