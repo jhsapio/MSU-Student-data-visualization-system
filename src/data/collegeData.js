@@ -51,6 +51,7 @@ const departments = (...counts) =>
 const rawColleges = [
   {
     label: 'COE',
+    name: 'College of Engineering',
     color: '#ef4444',
     male: 560,
     previousValue: 760,

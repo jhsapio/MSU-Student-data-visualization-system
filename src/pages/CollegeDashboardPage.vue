@@ -43,7 +43,12 @@
                 class="college-dot"
                 :style="{ background: college.color }"
               ></span>
-              <div class="card-title">{{ college.label }}</div>
+              <div>
+                <div class="card-title">{{ college.label }}</div>
+                <div v-if="college.name" class="college-name">
+                  {{ college.name }}
+                </div>
+              </div>
             </div>
 
             <div class="text-caption text-grey-7">Total Students</div>
@@ -164,6 +169,12 @@ function downloadSummaryReport(collegeName) {
   font-size: 1rem;
   font-weight: 600;
   color: #374151;
+}
+
+.college-name {
+  font-size: 0.75rem;
+  color: #6b7280;
+  line-height: 1.2;
 }
 
 .college-value {
