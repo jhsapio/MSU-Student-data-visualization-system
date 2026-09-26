@@ -5,11 +5,33 @@
 //
 // Department names are PLACEHOLDERS — swap in each college's real
 // departments. A college's total (`value`) is the sum of its departments.
+// Program names are also PLACEHOLDERS; a department's total is the sum of
+// its programs.
 // `male` is the college's male headcount (female = value - male), and
 // `previousValue` is last semester's total, used for population progress.
 
+// Mock split of a department's students across its programs.
+// Alternates 3- and 2-program departments; the last program absorbs rounding.
+const PROGRAM_SPLITS = [
+  [0.5, 0.3, 0.2],
+  [0.6, 0.4]
+]
+
+const programs = (total, split) => {
+  let remaining = total
+  return split.map((share, i) => {
+    const value = i === split.length - 1 ? remaining : Math.round(total * share)
+    remaining -= value
+    return { label: `Program ${i + 1}`, value }
+  })
+}
+
 const departments = (...counts) =>
-  counts.map((value, i) => ({ label: `Department ${i + 1}`, value }))
+  counts.map((value, i) => ({
+    label: `Department ${i + 1}`,
+    value,
+    programs: programs(value, PROGRAM_SPLITS[i % PROGRAM_SPLITS.length])
+  }))
 
 const rawColleges = [
   {

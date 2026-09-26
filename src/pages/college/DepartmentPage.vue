@@ -78,6 +78,65 @@
           </q-card>
         </div>
       </div>
+
+      <div class="text-h6 text-weight-bold q-mt-lg q-mb-md">Programs</div>
+
+      <div
+        v-if="programRows.length === 0"
+        class="text-center text-grey-6 q-pa-xl"
+      >
+        No program data available yet for this department.
+      </div>
+
+      <div v-else class="row q-col-gutter-md">
+        <div class="col-12 col-md-4">
+          <q-card class="dashboard-card full-height">
+            <q-card-section>
+              <div class="card-title">Students by Program</div>
+              <PieChart
+                :slices="department.programs"
+                :aria-label="`${department.label} students by program`"
+              />
+            </q-card-section>
+          </q-card>
+        </div>
+
+        <div class="col-12 col-md-8">
+          <div class="row q-col-gutter-md">
+            <div
+              v-for="program in programRows"
+              :key="program.label"
+              class="col-12 col-sm-6"
+            >
+              <q-card class="dashboard-card program-card">
+                <q-card-section>
+                  <div class="card-title">{{ program.label }}</div>
+                  <div class="text-caption text-grey-7">Total Students</div>
+                  <div class="program-value">
+                    {{ formatNumber(program.value) }}
+                  </div>
+
+                  <div class="q-mt-md">
+                    <div class="dept-share__track">
+                      <div
+                        class="dept-share__fill"
+                        :style="{
+                          width: program.percent + '%',
+                          background: college.color
+                        }"
+                      ></div>
+                    </div>
+                    <span class="program-share__label">
+                      {{ program.percent }}% of {{ department.label }}
+                      students
+                    </span>
+                  </div>
+                </q-card-section>
+              </q-card>
+            </div>
+          </div>
+        </div>
+      </div>
     </template>
   </q-page>
 </template>
@@ -86,6 +145,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { getCollegeBySlug, getDepartmentBySlug } from '../../data/collegeData'
+import PieChart from '../../components/charts/PieChart.vue'
 
 const route = useRoute()
 
@@ -102,6 +162,14 @@ const sharePercent = computed(() => {
   return total ? ((department.value.value / total) * 100).toFixed(1) : '0.0'
 })
 
+const programRows = computed(() => {
+  const total = department.value?.value || 0
+  return (department.value?.programs || []).map(program => ({
+    ...program,
+    percent: total ? ((program.value / total) * 100).toFixed(1) : '0.0'
+  }))
+})
+
 // 1 = largest department in the college
 const rank = computed(
   () =>
@@ -116,6 +184,35 @@ const rank = computed(
   border-radius: 16px;
   background: #ffffff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.full-height {
+  height: 100%;
+}
+
+.card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 8px;
+}
+
+.program-card {
+  height: 100%;
+}
+
+.program-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1f3c88;
+  line-height: 1;
+}
+
+.program-share__label {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: #6b7280;
 }
 
 .page-title {
