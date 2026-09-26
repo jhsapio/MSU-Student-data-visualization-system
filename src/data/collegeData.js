@@ -131,6 +131,7 @@ const rawColleges = [
   },
   {
     label: 'CPA',
+    name: 'College of Public Affairs',
     color: '#1d4ed8',
     male: 520,
     previousValue: 870,
