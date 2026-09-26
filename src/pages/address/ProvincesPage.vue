@@ -1,0 +1,239 @@
+<template>
+  <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
+    <!-- HEADER -->
+    <div class="row items-center justify-between q-mb-lg header-container">
+      <div>
+        <q-breadcrumbs class="q-mb-sm breadcrumbs">
+          <template #separator>
+            <q-icon name="chevron_right" color="grey-5" size="18px" />
+          </template>
+          <q-breadcrumbs-el
+            label="Address"
+            icon="location_on"
+            :to="{ name: 'address' }"
+            class="text-maroon"
+          />
+          <q-breadcrumbs-el :label="region?.name || 'Unknown Region'" />
+        </q-breadcrumbs>
+
+        <div class="row items-center q-gutter-sm">
+          <q-icon name="map" size="32px" class="text-maroon" />
+          <h1 class="text-h4 text-weight-bold q-my-none text-grey-9 page-title">
+            {{ region?.name || 'Unknown Region' }}
+          </h1>
+        </div>
+        <div class="text-subtitle1 text-grey-7 q-mt-xs">
+          Provinces and independent cities in this region. Click one to drill
+          down further.
+        </div>
+      </div>
+
+      <q-badge v-if="region" color="maroon" text-color="white" class="total-badge">
+        Total: {{ formatNumber(region.studentCount) }} students
+      </q-badge>
+    </div>
+
+    <div v-if="loading" class="text-center text-grey-6 q-pa-xl">
+      Loading...
+    </div>
+
+    <div v-else-if="!region" class="text-center text-grey-6 q-pa-xl">
+      Region not found.
+    </div>
+
+    <div v-else-if="children.length === 0" class="text-center text-grey-6 q-pa-xl">
+      No province-level data available yet for this region.
+    </div>
+
+    <q-card v-else class="shadow-1 report-card border-radius-12">
+      <q-card-section>
+        <div class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md">
+          <q-icon name="account_balance" class="text-maroon" size="22px" />
+          <span>Provinces &amp; Independent Cities</span>
+        </div>
+
+        <q-table
+          flat
+          bordered
+          :rows="rows"
+          :columns="columns"
+          row-key="code"
+          hide-bottom
+          :pagination="{ rowsPerPage: 0 }"
+          class="custom-table"
+        >
+          <template #header="props">
+            <q-tr :props="props" class="bg-grey-2 text-grey-9">
+              <q-th
+                v-for="col in props.cols"
+                :key="col.name"
+                :props="props"
+                class="text-weight-bold"
+              >
+                {{ col.label }}
+              </q-th>
+            </q-tr>
+          </template>
+
+          <template #body="props">
+            <q-tr
+              :props="props"
+              class="division-row"
+              @click="goToDivision(props.row.code)"
+            >
+              <q-td key="name" :props="props">
+                <div class="row items-center no-wrap">
+                  <q-icon
+                    :name="
+                      props.row.type === 'independent-city'
+                        ? 'location_city'
+                        : 'map'
+                    "
+                    size="16px"
+                    color="maroon"
+                    class="q-mr-xs"
+                  />
+                  <span class="text-weight-medium text-grey-9">{{
+                    props.row.name
+                  }}</span>
+                  <q-badge
+                    v-if="props.row.type === 'independent-city'"
+                    outline
+                    color="grey-7"
+                    class="q-ml-sm text-caption"
+                  >
+                    Independent City
+                  </q-badge>
+                </div>
+              </q-td>
+              <q-td key="studentCount" :props="props" class="text-weight-bold">
+                {{ formatNumber(props.row.studentCount) }}
+              </q-td>
+              <q-td key="percentage" :props="props">
+                <div class="row items-center no-wrap justify-end">
+                  <span class="q-mr-sm text-weight-medium"
+                    >{{ props.row.percentage }}%</span
+                  >
+                  <div class="mini-bar-track">
+                    <div
+                      class="mini-bar-fill"
+                      :style="{
+                        width: props.row.percentage + '%',
+                        backgroundColor: '#800000'
+                      }"
+                    ></div>
+                  </div>
+                </div>
+              </q-td>
+              <q-td key="action" :props="props" class="text-right">
+                <q-icon name="chevron_right" color="grey-6" size="20px" />
+              </q-td>
+            </q-tr>
+          </template>
+        </q-table>
+      </q-card-section>
+    </q-card>
+  </q-page>
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getRegion, getRegionChildren } from '../../data/psgc.js'
+
+const route = useRoute()
+const router = useRouter()
+
+const formatNumber = n => n.toLocaleString('en-US')
+
+const loading = ref(true)
+const region = ref(null)
+const children = ref([])
+
+async function load() {
+  loading.value = true
+  const regionCode = route.params.region
+  const [regionData, childrenData] = await Promise.all([
+    getRegion(regionCode),
+    getRegionChildren(regionCode)
+  ])
+  region.value = regionData
+  children.value = childrenData
+  loading.value = false
+}
+
+watch(() => route.params.region, load, { immediate: true })
+
+const columns = [
+  { name: 'name', label: 'Province / Independent City', field: 'name', align: 'left' },
+  { name: 'studentCount', label: 'Students', field: 'studentCount', align: 'left' },
+  { name: 'percentage', label: 'Percentage', field: 'percentage', align: 'right' },
+  { name: 'action', label: '', field: 'action', align: 'right' }
+]
+
+const rows = computed(() => {
+  const total = region.value?.studentCount || 0
+  return children.value.map(child => ({
+    ...child,
+    percentage: total
+      ? ((child.studentCount / total) * 100).toFixed(1)
+      : '0.0'
+  }))
+})
+
+function goToDivision(code) {
+  router.push({
+    name: 'address-division',
+    params: { region: route.params.region, division: code }
+  })
+}
+</script>
+
+<style scoped>
+.text-maroon {
+  color: #800000 !important;
+}
+
+.border-radius-12 {
+  border-radius: 12px;
+}
+
+.report-card {
+  background: #ffffff;
+  border: 1px solid #eaedf3;
+}
+
+.custom-table {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.mini-bar-track {
+  width: 90px;
+  height: 8px;
+  background-color: #e5e7eb;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.mini-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+
+.division-row {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.division-row:hover {
+  background-color: #faf0f0;
+}
+
+.total-badge {
+  font-size: 1rem;
+  padding: 8px 16px;
+  margin-right: 12px;
+}
+</style>
