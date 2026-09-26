@@ -51,7 +51,7 @@
       </div>
 
       <div class="row q-col-gutter-md">
-        <div class="col-12 col-sm-6 col-md-4">
+        <div class="col-12 col-sm-6">
           <q-card class="dashboard-card stat-card">
             <q-card-section>
               <div class="text-caption text-grey-7">Total Students</div>
@@ -66,7 +66,7 @@
           </q-card>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-4">
+        <div class="col-12 col-sm-6">
           <q-card class="dashboard-card stat-card">
             <q-card-section>
               <div class="text-caption text-grey-7">
@@ -81,30 +81,6 @@
                     background: college.color
                   }"
                 ></div>
-              </div>
-            </q-card-section>
-          </q-card>
-        </div>
-
-        <div class="col-12 col-sm-6 col-md-4">
-          <q-card class="dashboard-card stat-card">
-            <q-card-section>
-              <div class="text-caption text-grey-7">Population Progress</div>
-              <div
-                class="progress-value"
-                :class="{ 'progress-value--down': progress.count < 0 }"
-              >
-                <q-icon
-                  :name="progress.count < 0 ? 'arrow_downward' : 'arrow_upward'"
-                  size="22px"
-                />
-                {{ progress.percent }}% ({{
-                  formatNumber(Math.abs(progress.count))
-                }})
-              </div>
-              <div class="stat-sub">
-                {{ formatNumber(program.previousValue) }} last semester →
-                {{ formatNumber(program.value) }} now
               </div>
             </q-card-section>
           </q-card>
@@ -206,6 +182,77 @@
           </q-card>
         </div>
       </div>
+      <div class="row q-col-gutter-md q-mt-sm">
+        <div class="col-12">
+          <q-card class="dashboard-card">
+            <q-card-section>
+              <div class="row items-center q-col-gutter-sm q-mb-sm">
+                <div class="col">
+                  <div class="card-title">Population Progress</div>
+                  <div class="text-caption text-grey-7">
+                    {{ history[0].label }} → {{ history.at(-1).label }}
+                  </div>
+                </div>
+                <div class="col-auto">
+                  <q-btn-dropdown
+                    outline
+                    dense
+                    no-caps
+                    color="grey-8"
+                    icon="date_range"
+                    :label="selectedSpan.label"
+                  >
+                    <q-list dense>
+                      <q-item
+                        v-for="span in SPAN_OPTIONS"
+                        :key="span.semesters"
+                        v-close-popup
+                        clickable
+                        :active="span.semesters === spanSemesters"
+                        @click="spanSemesters = span.semesters"
+                      >
+                        <q-item-section>{{ span.label }}</q-item-section>
+                      </q-item>
+                    </q-list>
+                  </q-btn-dropdown>
+                </div>
+              </div>
+
+              <div class="row items-center q-mb-md progress-summary">
+                <div
+                  class="progress-value"
+                  :class="{ 'progress-value--down': progress.count < 0 }"
+                >
+                  <q-icon
+                    :name="
+                      progress.count < 0 ? 'arrow_downward' : 'arrow_upward'
+                    "
+                    size="22px"
+                  />
+                  {{ progress.percent }}% ({{
+                    formatNumber(Math.abs(progress.count))
+                  }})
+                </div>
+                <div class="text-caption text-grey-7">
+                  {{ formatNumber(history[0].value) }} in
+                  {{ history[0].label }} →
+                  {{ formatNumber(history.at(-1).value) }} in
+                  {{ history.at(-1).label }}
+                </div>
+              </div>
+
+              <div class="chart-box">
+                <Bar
+                  :data="historyChartData"
+                  :options="historyOptions"
+                  :aria-label="`${program.label} population by semester`"
+                  role="img"
+                />
+              </div>
+            </q-card-section>
+          </q-card>
+        </div>
+      </div>
     </template>
   </q-page>
 </template>
@@ -227,7 +274,8 @@ import {
   getCollegeBySlug,
   getDepartmentBySlug,
   getProgramBySlug,
-  getProgramBreakdown
+  getProgramBreakdown,
+  getProgramHistory
 } from '../../data/collegeData'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend)
@@ -239,6 +287,17 @@ const route = useRoute()
 
 const showGenderTable = ref(false)
 const showAgeTable = ref(false)
+
+const SPAN_OPTIONS = [
+  { label: 'Current vs previous semester', semesters: 2 },
+  { label: 'Last 2 years', semesters: 4 },
+  { label: 'Last 3 years', semesters: 6 },
+  { label: 'Last 5 years', semesters: 10 }
+]
+const spanSemesters = ref(2)
+const selectedSpan = computed(() =>
+  SPAN_OPTIONS.find(span => span.semesters === spanSemesters.value)
+)
 
 const formatNumber = n => n.toLocaleString('en-US')
 
@@ -267,10 +326,14 @@ const sharePercent = computed(() => {
   return total ? ((program.value.value / total) * 100).toFixed(1) : '0.0'
 })
 
-// Change in this program's population vs. last semester
+const history = computed(() =>
+  program.value ? getProgramHistory(program.value, spanSemesters.value) : []
+)
+
+// Change in this program's population across the selected span
 const progress = computed(() => {
-  const { value = 0, previousValue = 0 } = program.value || {}
-  const diff = value - previousValue
+  const previousValue = history.value[0]?.value || 0
+  const diff = (history.value.at(-1)?.value || 0) - previousValue
   return {
     count: diff,
     percent: previousValue
@@ -315,6 +378,25 @@ const ageChartData = computed(() => ({
     )
   )
 }))
+
+const historyChartData = computed(() => ({
+  labels: history.value.map(sem => sem.label),
+  datasets: [
+    dataset(
+      'Students',
+      history.value.map(sem => sem.value),
+      0
+    )
+  ]
+}))
+
+// Single series: the card title names it, so no legend
+const historyOptions = computed(() => {
+  const options = barOptions(false)
+  options.plugins.legend = { display: false }
+  options.scales.y.beginAtZero = true
+  return options
+})
 
 const barOptions = stacked => ({
   responsive: true,
@@ -423,6 +505,14 @@ const barOptions = stacked => ({
   justify-content: center;
   gap: 2px;
   margin-top: 8px;
+}
+
+.progress-summary {
+  gap: 12px;
+}
+
+.progress-summary .progress-value {
+  margin-top: 0;
 }
 
 .progress-value--down {

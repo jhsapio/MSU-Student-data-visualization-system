@@ -222,3 +222,35 @@ export const getProgramBreakdown = (college, program) => {
     }
   })
 }
+
+// Mock semester history. The current semester is 1st Sem AY 2026–2027;
+// the two most recent points are a program's `value` and `previousValue`,
+// and older semesters are derived from fixed ratios so they stay stable.
+const CURRENT_SEMESTER = { term: 1, startYear: 2026 }
+const OLDER_SEMESTER_RATIOS = [0.97, 1.03, 0.95, 0.99, 0.93, 0.98, 0.9, 0.96]
+
+export const MAX_HISTORY_SEMESTERS = OLDER_SEMESTER_RATIOS.length + 2
+
+const semesterLabel = stepsBack => {
+  let { term, startYear } = CURRENT_SEMESTER
+  for (let i = 0; i < stepsBack; i++) {
+    if (term === 2) term = 1
+    else {
+      term = 2
+      startYear -= 1
+    }
+  }
+  return `${term === 1 ? '1st' : '2nd'} Sem ${startYear}–${startYear + 1}`
+}
+
+// Returns the last `count` semesters, oldest first: [{ label, value }]
+export const getProgramHistory = (program, count) => {
+  const values = [program.value, program.previousValue]
+  OLDER_SEMESTER_RATIOS.forEach(ratio =>
+    values.push(Math.round(values[values.length - 1] * ratio))
+  )
+  return values
+    .slice(0, Math.min(count, MAX_HISTORY_SEMESTERS))
+    .map((value, stepsBack) => ({ label: semesterLabel(stepsBack), value }))
+    .reverse()
+}
