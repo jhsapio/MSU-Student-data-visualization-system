@@ -99,6 +99,7 @@ const rawColleges = [
   },
   {
     label: 'CSSH',
+    name: 'College of Social Sciences and Humanities',
     color: '#fde047',
     male: 360,
     previousValue: 820,
