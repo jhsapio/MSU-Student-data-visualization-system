@@ -114,7 +114,8 @@ const rawColleges = [
     departments: departments(350, 250, 200)
   },
   {
-    label: 'SPEAR',
+    label: 'CSPEAR',
+    name: 'College of Sports, Physical Education, and Recreation',
     color: '#7f1d1d',
     male: 95,
     previousValue: 140,
