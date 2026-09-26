@@ -75,14 +75,15 @@ const rawColleges = [
   },
   {
     label: 'CFAS',
-    name: 'College of Forestry and Aquatic Sciences',
+    name: 'College of Fisheries and Aquatic Sciences',
     color: '#38bdf8',
     male: 170,
     previousValue: 340,
     departments: departments(200, 150)
   },
   {
-    label: 'KFC',
+    label: 'KFCIAAS',
+    name: 'King Faisal Center for Islamic Arabic and Asian Studies',
     color: '#0f3d3e',
     male: 330,
     previousValue: 610,
@@ -90,6 +91,7 @@ const rawColleges = [
   },
   {
     label: 'CFES',
+    name: 'College of Forestry and Environmental Sciences',
     color: '#1a7a4c',
     male: 240,
     previousValue: 470,
