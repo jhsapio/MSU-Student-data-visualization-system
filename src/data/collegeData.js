@@ -107,6 +107,7 @@ const rawColleges = [
   },
   {
     label: 'CHS',
+    name: 'College of Health Sciences',
     color: '#2dd4bf',
     male: 250,
     previousValue: 770,
