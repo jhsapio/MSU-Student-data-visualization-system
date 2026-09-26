@@ -75,6 +75,7 @@ const rawColleges = [
   },
   {
     label: 'CFAS',
+    name: 'College of Forestry and Aquatic Sciences',
     color: '#38bdf8',
     male: 170,
     previousValue: 340,
