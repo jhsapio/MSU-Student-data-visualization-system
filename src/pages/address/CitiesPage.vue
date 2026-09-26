@@ -57,32 +57,28 @@
       Not found.
     </div>
 
-    <!-- PROVINCE (or city with districts): donut + list of subdivisions -->
+    <!-- PROVINCE (or city with districts): bar chart + list of subdivisions -->
     <div v-else-if="division.hasSubdivisions" class="row q-col-gutter-md">
-      <div class="col-12 col-md-6">
+      <div class="col-12 col-md-7">
         <q-card class="shadow-1 report-card border-radius-12 full-height">
           <q-card-section>
             <div
               class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
             >
-              <q-icon name="donut_large" class="text-maroon" size="22px" />
+              <q-icon name="bar_chart" class="text-maroon" size="22px" />
               <span>{{ childLabel }}</span>
             </div>
 
-            <div class="donut-wrap">
-              <Doughnut :data="chartData" :options="chartOptions" />
-            </div>
-            <div
-              v-if="sortedChildren.length > TOP_N"
-              class="text-caption text-grey-6 text-center q-mt-sm"
-            >
-              Showing the top {{ TOP_N }}; the rest are grouped as "Others".
+            <div class="bar-scroll">
+              <div class="bar-wrap" :style="{ height: chartHeight + 'px' }">
+                <Bar :data="chartData" :options="chartOptions" />
+              </div>
             </div>
           </q-card-section>
         </q-card>
       </div>
 
-      <div class="col-12 col-md-6">
+      <div class="col-12 col-md-5">
         <q-card class="shadow-1 report-card border-radius-12 full-height">
           <q-card-section>
             <div
@@ -105,13 +101,7 @@
                 @click="goToBarangays(child.code)"
               >
                 <q-item-section avatar>
-                  <div
-                    class="color-dot"
-                    :style="{
-                      backgroundColor:
-                        index < TOP_N ? CHART_COLORS[index] : OTHERS_COLOR
-                    }"
-                  ></div>
+                  <div class="rank-badge">{{ index + 1 }}</div>
                 </q-item-section>
                 <q-item-section>
                   <div class="text-weight-medium text-grey-9">{{
@@ -156,8 +146,14 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Doughnut } from 'vue-chartjs'
-import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
+import { Bar } from 'vue-chartjs'
+import {
+  Chart as ChartJS,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip
+} from 'chart.js'
 import BarangayTable from '../../components/address/BarangayTable.vue'
 import {
   getRegion,
@@ -166,20 +162,9 @@ import {
   getBarangays
 } from '../../data/psgc.js'
 
-ChartJS.register(ArcElement, Tooltip, Legend)
+ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
-const TOP_N = 8
-const CHART_COLORS = [
-  '#800000',
-  '#1976d2',
-  '#f57c00',
-  '#00897b',
-  '#6a1b9a',
-  '#c62828',
-  '#fbc02d',
-  '#5d4037'
-]
-const OTHERS_COLOR = '#bdbdbd'
+const BAR_HEIGHT = 28
 const TYPE_LABELS = {
   city: 'City',
   municipality: 'Municipality',
@@ -246,47 +231,48 @@ function percentOf(count) {
   return total ? ((count / total) * 100).toFixed(1) : '0.0'
 }
 
-const chartSlices = computed(() => {
-  const top = sortedChildren.value.slice(0, TOP_N)
-  const rest = sortedChildren.value.slice(TOP_N)
-  const slices = top.map((child, index) => ({
-    label: child.name,
-    value: child.studentCount,
-    color: CHART_COLORS[index],
-    code: child.code
-  }))
-  if (rest.length > 0) {
-    slices.push({
-      label: `Others (${rest.length})`,
-      value: rest.reduce((sum, child) => sum + child.studentCount, 0),
-      color: OTHERS_COLOR,
-      code: null
-    })
-  }
-  return slices
-})
+// Every bar gets its own row, so the chart grows with the number of
+// subdivisions and scrolls inside its card instead of squeezing bars.
+const chartHeight = computed(() =>
+  Math.max(240, sortedChildren.value.length * BAR_HEIGHT + 40)
+)
 
 const chartData = computed(() => ({
-  labels: chartSlices.value.map(slice => slice.label),
+  labels: sortedChildren.value.map(child => child.name),
   datasets: [
     {
-      data: chartSlices.value.map(slice => slice.value),
-      backgroundColor: chartSlices.value.map(slice => slice.color),
-      borderWidth: 0
+      data: sortedChildren.value.map(child => child.studentCount),
+      backgroundColor: '#800000',
+      hoverBackgroundColor: '#a52a2a',
+      borderRadius: 4,
+      barThickness: 18
     }
   ]
 }))
 
 const chartOptions = {
+  indexAxis: 'y',
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
-    legend: { position: 'bottom' }
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: context => `${formatNumber(context.parsed.x)} students`
+      }
+    }
+  },
+  scales: {
+    x: { beginAtZero: true, ticks: { precision: 0 } },
+    y: { ticks: { autoSkip: false } }
+  },
+  onHover: (event, elements) => {
+    event.native.target.style.cursor = elements.length ? 'pointer' : 'default'
   },
   onClick: (_event, elements) => {
     if (elements.length === 0) return
-    const slice = chartSlices.value[elements[0].index]
-    if (slice?.code) goToBarangays(slice.code)
+    const child = sortedChildren.value[elements[0].index]
+    if (child) goToBarangays(child.code)
   }
 }
 
@@ -326,20 +312,31 @@ function goToBarangays(cityCode) {
   height: 100%;
 }
 
-.donut-wrap {
-  height: 360px;
+.bar-scroll {
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.bar-wrap {
   position: relative;
 }
 
 .child-list {
-  max-height: 420px;
+  max-height: 480px;
   overflow-y: auto;
 }
 
-.color-dot {
-  width: 14px;
-  height: 14px;
+.rank-badge {
+  min-width: 26px;
+  height: 26px;
   border-radius: 50%;
+  background: #faf0f0;
+  color: #800000;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .city-item {
