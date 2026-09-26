@@ -170,3 +170,55 @@ export const getDepartmentSlug = department =>
 
 export const getDepartmentBySlug = (college, slug) =>
   college?.departments.find(dept => getDepartmentSlug(dept) === slug)
+
+export const getProgramSlug = program =>
+  program.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+export const getProgramBySlug = (department, slug) =>
+  department?.programs.find(program => getProgramSlug(program) === slug)
+
+// Mock per-program breakdowns (year level, gender, age). Deterministic so the
+// numbers don't change between visits; replace with real aggregations once
+// student records exist in Firestore.
+export const YEAR_LEVELS = ['1st Year', '2nd Year', '3rd Year', '4th Year']
+export const AGE_GROUPS = ['17–18', '19–20', '21–22', '23–24', '25+']
+
+const YEAR_LEVEL_SPLIT = [0.3, 0.27, 0.23, 0.2]
+
+// Share of each year level's students in each age group (rows sum to 1).
+const AGE_SPLIT_BY_YEAR = [
+  [0.55, 0.35, 0.07, 0.02, 0.01],
+  [0.1, 0.6, 0.23, 0.05, 0.02],
+  [0.02, 0.25, 0.55, 0.13, 0.05],
+  [0, 0.05, 0.5, 0.33, 0.12]
+]
+
+// Splits `total` by `shares`; the last bucket absorbs rounding.
+const splitTotal = (total, shares) => {
+  let remaining = total
+  return shares.map((share, i) => {
+    const value =
+      i === shares.length - 1 ? remaining : Math.round(total * share)
+    remaining -= value
+    return value
+  })
+}
+
+export const getProgramBreakdown = (college, program) => {
+  // Nudge each year level's male share around the college's overall ratio
+  const maleRatio = college.male / college.value
+  const MALE_SHIFT = [0.03, -0.02, 0.01, -0.03]
+
+  return splitTotal(program.value, YEAR_LEVEL_SPLIT).map((total, i) => {
+    const male = Math.round(
+      total * Math.min(1, Math.max(0, maleRatio + MALE_SHIFT[i]))
+    )
+    return {
+      label: YEAR_LEVELS[i],
+      total,
+      male,
+      female: total - male,
+      ages: splitTotal(total, AGE_SPLIT_BY_YEAR[i])
+    }
+  })
+}

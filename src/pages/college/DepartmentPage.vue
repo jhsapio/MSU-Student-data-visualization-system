@@ -107,6 +107,7 @@
               <PieChart
                 :slices="department.programs"
                 :aria-label="`${department.label} students by program`"
+                @select="goToProgram"
               />
             </q-card-section>
           </q-card>
@@ -119,7 +120,10 @@
               :key="program.label"
               class="col-12 col-sm-6"
             >
-              <q-card class="dashboard-card program-card">
+              <q-card
+                class="dashboard-card program-card card--clickable"
+                @click="goToProgram(program)"
+              >
                 <q-card-section>
                   <div class="card-title">{{ program.label }}</div>
                   <div class="text-caption text-grey-7">Total Students</div>
@@ -154,11 +158,27 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
-import { getCollegeBySlug, getDepartmentBySlug } from '../../data/collegeData'
+import { useRoute, useRouter } from 'vue-router'
+import {
+  getCollegeBySlug,
+  getDepartmentBySlug,
+  getProgramSlug
+} from '../../data/collegeData'
 import PieChart from '../../components/charts/PieChart.vue'
 
 const route = useRoute()
+const router = useRouter()
+
+function goToProgram(program) {
+  router.push({
+    name: 'college-program',
+    params: {
+      college: route.params.college,
+      department: route.params.department,
+      program: getProgramSlug(program)
+    }
+  })
+}
 
 const formatNumber = n => n.toLocaleString('en-US')
 
@@ -215,6 +235,18 @@ const progress = computed(() => {
 
 .program-card {
   height: 100%;
+}
+
+.card--clickable {
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.card--clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
 }
 
 .program-value {
