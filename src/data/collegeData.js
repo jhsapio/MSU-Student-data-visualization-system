@@ -59,6 +59,7 @@ const rawColleges = [
   },
   {
     label: 'CED',
+    name: 'College of Education',
     color: '#1e1b8f',
     male: 420,
     previousValue: 1150,
