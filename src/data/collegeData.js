@@ -6,7 +6,8 @@
 // Department names are PLACEHOLDERS — swap in each college's real
 // departments. A college's total (`value`) is the sum of its departments.
 // Program names are also PLACEHOLDERS; a department's total is the sum of
-// its programs.
+// its programs. Each program's `previousValue` (last semester) is also mock,
+// and a department's `previousValue` is the sum of its programs'.
 // `male` is the college's male headcount (female = value - male), and
 // `previousValue` is last semester's total, used for population progress.
 
@@ -17,21 +18,35 @@ const PROGRAM_SPLITS = [
   [0.6, 0.4]
 ]
 
+// Mock last-semester size of program N relative to its current size.
+const PROGRAM_PREVIOUS_RATIOS = [0.92, 1.05, 0.96]
+
 const programs = (total, split) => {
   let remaining = total
   return split.map((share, i) => {
     const value = i === split.length - 1 ? remaining : Math.round(total * share)
     remaining -= value
-    return { label: `Program ${i + 1}`, value }
+    return {
+      label: `Program ${i + 1}`,
+      value,
+      previousValue: Math.round(value * PROGRAM_PREVIOUS_RATIOS[i])
+    }
   })
 }
 
 const departments = (...counts) =>
-  counts.map((value, i) => ({
-    label: `Department ${i + 1}`,
-    value,
-    programs: programs(value, PROGRAM_SPLITS[i % PROGRAM_SPLITS.length])
-  }))
+  counts.map((value, i) => {
+    const deptPrograms = programs(
+      value,
+      PROGRAM_SPLITS[i % PROGRAM_SPLITS.length]
+    )
+    return {
+      label: `Department ${i + 1}`,
+      value,
+      previousValue: deptPrograms.reduce((s, p) => s + p.previousValue, 0),
+      programs: deptPrograms
+    }
+  })
 
 const rawColleges = [
   {

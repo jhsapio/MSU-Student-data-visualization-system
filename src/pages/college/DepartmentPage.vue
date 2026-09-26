@@ -67,12 +67,23 @@
         <div class="col-12 col-sm-6 col-md-4">
           <q-card class="dashboard-card stat-card">
             <q-card-section>
-              <div class="text-caption text-grey-7">Rank in College</div>
-              <div class="stat-value">
-                #{{ rank }}
-                <span class="stat-sub"
-                  >of {{ college.departments.length }}</span
-                >
+              <div class="text-caption text-grey-7">
+                Program Population Progress
+              </div>
+              <div
+                class="progress-value"
+                :class="{ 'progress-value--down': progress.count < 0 }"
+              >
+                <q-icon
+                  :name="progress.count < 0 ? 'arrow_downward' : 'arrow_upward'"
+                  size="22px"
+                />
+                {{ progress.percent }}% ({{
+                  formatNumber(Math.abs(progress.count))
+                }})
+              </div>
+              <div class="progress-sub">
+                across all programs, from previous semester
               </div>
             </q-card-section>
           </q-card>
@@ -170,12 +181,17 @@ const programRows = computed(() => {
   }))
 })
 
-// 1 = largest department in the college
-const rank = computed(
-  () =>
-    college.value.departments.filter(d => d.value > department.value.value)
-      .length + 1
-)
+// Change in this department's population (all programs) vs. last semester
+const progress = computed(() => {
+  const { value = 0, previousValue = 0 } = department.value || {}
+  const diff = value - previousValue
+  return {
+    count: diff,
+    percent: previousValue
+      ? Math.abs((diff / previousValue) * 100).toFixed(1)
+      : '0.0'
+  }
+})
 </script>
 
 <style scoped>
@@ -249,10 +265,28 @@ const rank = computed(
   color: #16a34a;
 }
 
-.stat-sub {
-  font-size: 0.9rem;
+.progress-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #16a34a;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.progress-value--down {
+  color: #dc2626;
+}
+
+.progress-sub {
+  font-size: 0.75rem;
   font-weight: 500;
   color: #6b7280;
+  text-align: center;
+  margin-top: 4px;
 }
 
 .dept-share__track {
