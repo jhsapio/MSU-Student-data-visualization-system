@@ -11,7 +11,7 @@
         </div>
         <div class="text-subtitle1 text-grey-7 q-mt-xs">
           Student population distribution by region. Click a region to view
-          its cities.
+          its provinces and independent cities.
         </div>
       </div>
 
@@ -28,12 +28,17 @@
           <span>Regions</span>
         </div>
 
+        <div v-if="loading" class="text-center text-grey-6 q-pa-xl">
+          Loading...
+        </div>
+
         <q-table
+          v-else
           flat
           bordered
           :rows="regionRows"
           :columns="columns"
-          row-key="slug"
+          row-key="code"
           hide-bottom
           :pagination="{ rowsPerPage: 0 }"
           class="custom-table"
@@ -55,7 +60,7 @@
             <q-tr
               :props="props"
               class="region-row"
-              @click="goToCities(props.row.slug)"
+              @click="goToProvinces(props.row.code)"
             >
               <q-td key="name" :props="props">
                 <div class="row items-center no-wrap">
@@ -70,8 +75,8 @@
                   }}</span>
                 </div>
               </q-td>
-              <q-td key="population" :props="props" class="text-weight-bold">
-                {{ formatNumber(props.row.population) }}
+              <q-td key="studentCount" :props="props" class="text-weight-bold">
+                {{ formatNumber(props.row.studentCount) }}
               </q-td>
               <q-td key="percentage" :props="props">
                 <div class="row items-center no-wrap justify-end">
@@ -101,25 +106,33 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { regions } from '../data/addressData.js'
+import { getRegions } from '../data/psgc.js'
 
 const router = useRouter()
 
 const formatNumber = n => n.toLocaleString('en-US')
 
+const loading = ref(true)
+const regions = ref([])
+
+onMounted(async () => {
+  regions.value = await getRegions()
+  loading.value = false
+})
+
 const total = computed(() =>
-  regions.reduce((sum, region) => sum + region.population, 0)
+  regions.value.reduce((sum, region) => sum + region.studentCount, 0)
 )
 const formattedTotal = computed(() => formatNumber(total.value))
 
 const columns = [
   { name: 'name', label: 'Region', field: 'name', align: 'left' },
   {
-    name: 'population',
+    name: 'studentCount',
     label: 'Students',
-    field: 'population',
+    field: 'studentCount',
     align: 'left'
   },
   {
@@ -132,16 +145,18 @@ const columns = [
 ]
 
 const regionRows = computed(() =>
-  [...regions]
-    .sort((a, b) => b.population - a.population)
+  [...regions.value]
+    .sort((a, b) => b.studentCount - a.studentCount)
     .map(region => ({
       ...region,
-      percentage: ((region.population / total.value) * 100).toFixed(1)
+      percentage: total.value
+        ? ((region.studentCount / total.value) * 100).toFixed(1)
+        : '0.0'
     }))
 )
 
-function goToCities(slug) {
-  router.push({ name: 'address-cities', params: { region: slug } })
+function goToProvinces(code) {
+  router.push({ name: 'address-provinces', params: { region: code } })
 }
 </script>
 
@@ -151,8 +166,8 @@ function goToCities(slug) {
 }
 
 .total-badge {
-  font-size: 0.85rem;
-  padding: 6px 14px;
+  font-size: 1rem;
+  padding: 8px 16px;
   margin-right: 12px;
 }
 
