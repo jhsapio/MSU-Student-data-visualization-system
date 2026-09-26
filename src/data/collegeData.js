@@ -147,6 +147,7 @@ const rawColleges = [
   },
   {
     label: 'COL',
+    name: 'College of Law',
     color: '#c084fc',
     male: 390,
     previousValue: 720,
