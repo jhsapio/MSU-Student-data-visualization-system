@@ -15,6 +15,7 @@
           :fill="arcs[0].color"
           class="pie-chart__slice"
           @mousemove="onHover($event, arcs[0])"
+          @click="onSelect(arcs[0])"
         />
         <template v-else>
           <path
@@ -27,6 +28,7 @@
               'pie-chart__slice--dim': hovered && hovered.label !== arc.label
             }"
             @mousemove="onHover($event, arc)"
+            @click="onSelect(arc)"
           />
         </template>
       </svg>
@@ -56,6 +58,7 @@
         class="pie-chart__legend-item"
         @mouseenter="hovered = arc"
         @mouseleave="hovered = null"
+        @click="onSelect(arc)"
       >
         <span
           class="pie-chart__swatch"
@@ -78,6 +81,10 @@ const props = defineProps({
   slices: { type: Array, required: true },
   ariaLabel: { type: String, default: 'Pie chart' }
 })
+
+// Emits the original slice object when a slice or legend item is clicked.
+// The folded "Other" slice has no single source slice, so it isn't emitted.
+const emit = defineEmits(['select'])
 
 // Fixed categorical order — slice N always gets hue N, never cycled.
 // A 9th+ slice is folded into "Other" rather than given a generated hue.
@@ -127,6 +134,7 @@ const arcs = computed(() => {
     const y2 = center + radius * Math.sin(end)
     const largeArc = sweep > Math.PI ? 1 : 0
     return {
+      slice,
       label: slice.label,
       value: slice.value,
       percent: ((slice.value / total) * 100).toFixed(1),
@@ -143,6 +151,10 @@ function onHover(event, arc) {
     y: event.clientY - box.top + 12
   }
   hovered.value = arc
+}
+
+function onSelect(arc) {
+  if (props.slices.includes(arc.slice)) emit('select', arc.slice)
 }
 </script>
 
@@ -215,6 +227,7 @@ function onHover(event, arc) {
   gap: 8px;
   font-size: 12px;
   color: #374151;
+  cursor: pointer;
 }
 
 .pie-chart__swatch {

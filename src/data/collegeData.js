@@ -114,3 +114,9 @@ export const getCollegeSlug = college => college.label.toLowerCase()
 
 export const getCollegeBySlug = slug =>
   colleges.find(college => getCollegeSlug(college) === slug)
+
+export const getDepartmentSlug = department =>
+  department.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+export const getDepartmentBySlug = (college, slug) =>
+  college?.departments.find(dept => getDepartmentSlug(dept) === slug)
