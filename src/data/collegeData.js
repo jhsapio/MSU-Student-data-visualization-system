@@ -139,6 +139,7 @@ const rawColleges = [
   },
   {
     label: 'CHTM',
+    name: 'College of Hospitality and Tourism Management',
     color: '#f97316',
     male: 170,
     previousValue: 380,
