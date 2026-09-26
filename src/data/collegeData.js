@@ -67,6 +67,7 @@ const rawColleges = [
   },
   {
     label: 'CBAA',
+    name: 'College of Business Administration and Accountancy',
     color: '#d4a017',
     male: 410,
     previousValue: 920,
