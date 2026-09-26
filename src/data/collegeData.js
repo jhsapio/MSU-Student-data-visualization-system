@@ -123,6 +123,7 @@ const rawColleges = [
   },
   {
     label: 'COA',
+    name: 'College of Agriculture',
     color: '#22c55e',
     male: 330,
     previousValue: 585,
