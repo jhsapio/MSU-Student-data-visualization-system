@@ -121,7 +121,11 @@ const rawColleges = [
     color: '#1a7a4c',
     male: 240,
     previousValue: 470,
-    departments: departments(['Department 1', 250], ['Department 2', 200])
+    departments: departments(
+      ['Department of Envinronmental Studies', 250],
+      ['Department of Forestry', 200],
+      ['Department of Graduate Studies', 200]
+    )
   },
   {
     label: 'CSSH',
