@@ -153,9 +153,9 @@ const rawColleges = [
     male: 250,
     previousValue: 770,
     departments: departments(
-      ['Department 1', 350],
-      ['Department 2', 250],
-      ['Department 3', 200]
+      ['Nursing Department', 350],
+      ['Midwifery Department', 250],
+      ['Graduate Studies Department', 200]
     )
   },
   {
