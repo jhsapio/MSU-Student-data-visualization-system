@@ -1,8 +1,8 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
     <!-- HEADER -->
-    <div class="row items-center justify-between q-mb-lg header-container">
-      <div>
+    <div class="row no-wrap items-center justify-between q-mb-lg header-container">
+      <div class="col">
         <div class="row items-center q-gutter-sm">
           <q-icon name="location_on" size="32px" class="text-maroon" />
           <h1 class="text-h4 text-weight-bold q-my-none text-grey-9 page-title">
@@ -15,7 +15,7 @@
         </div>
       </div>
 
-      <q-badge color="maroon" text-color="white" class="total-badge">
+      <q-badge color="maroon" text-color="white" class="total-badge col-auto q-ml-md">
         Total: {{ formattedTotal }} students
       </q-badge>
     </div>
