@@ -10,6 +10,20 @@
         @click="$emit('toggle-sidebar')"
       />
 
+      <q-btn
+        v-if="route.name !== 'dashboard'"
+        flat
+        dense
+        round
+        icon="arrow_back"
+        color="grey-7"
+        aria-label="Go back"
+        class="q-ml-xs"
+        @click="goBack"
+      >
+        <q-tooltip>Back</q-tooltip>
+      </q-btn>
+
       <q-space />
 
       <q-btn flat no-caps dense class="profile-btn">
@@ -71,12 +85,24 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { logoutUser } from '../../services/authService'
 
 const authStore = useAuthStore()
 const router = useRouter()
+const route = useRoute()
+
+// Vue Router records the previous in-app path in history.state.back.
+// It's null when the page was opened directly (typed URL, refresh, new tab),
+// so fall back to the dashboard instead of leaving the app.
+function goBack() {
+  if (router.options.history.state.back) {
+    router.back()
+  } else {
+    router.push({ name: 'dashboard' })
+  }
+}
 
 const roleLabels = {
   admin: 'Admin',
