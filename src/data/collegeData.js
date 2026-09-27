@@ -215,7 +215,18 @@ const rawColleges = [
     color: '#c084fc',
     male: 390,
     previousValue: 720,
-    departments: departments(['Juris Doctor Department 1', 450])
+    departments: departments(['Juris Doctor Department', 450])
+  },
+  {
+    label: 'CICS',
+    name: 'College of Informations and Computing Sciences',
+    color: 'blue',
+    male: 390,
+    previousValue: 720,
+    departments: departments(
+      ['Department of Information Sciences', 400],
+      ['Department of Computing Sciences', 90]
+    )
   }
 ]
 
