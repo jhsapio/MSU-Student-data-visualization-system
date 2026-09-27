@@ -97,7 +97,10 @@ const rawColleges = [
     color: '#38bdf8',
     male: 170,
     previousValue: 340,
-    departments: departments(['Department 1', 200], ['Department 2', 150])
+    departments: departments(
+      ['Fisheries Science Department', 200],
+      ['Technology Department', 150]
+    )
   },
   {
     label: 'KFCIAAS',
