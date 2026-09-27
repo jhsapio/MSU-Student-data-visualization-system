@@ -226,16 +226,21 @@
       </div>
 
       <div class="col-12 col-md-6">
-        <q-card class="dashboard-card blank-card">
-          <q-card-section>
+        <q-card
+          class="dashboard-card age-card card--clickable"
+          clickable
+          v-ripple
+          @click="goToAgeDistribution"
+        >
+          <q-card-section class="age-card__section">
             <div class="card-menu">
-              <q-btn flat round dense icon="more_vert" size="sm">
+              <q-btn flat round dense icon="more_vert" size="sm" @click.stop>
                 <q-menu anchor="bottom right" self="top right">
                   <q-list>
                     <q-item
                       clickable
                       v-close-popup
-                      @click="downloadSummaryReport('Age Distribution')"
+                      @click.stop="downloadSummaryReport('Age Distribution')"
                     >
                       <q-item-section>Download Summary Report</q-item-section>
                     </q-item>
@@ -246,29 +251,22 @@
 
             <div class="card-title">Age Distribution</div>
 
-            <div class="age-chart">
-              <div class="age-chart__bars">
-                <div
-                  v-for="age in ageGroups"
-                  :key="age.label"
-                  class="age-bar-wrap"
-                >
-                  <span class="age-bar-value">
-                    {{ formatNumber(age.value) }}
-                  </span>
-                  <div
-                    class="age-bar"
-                    :style="{ height: (age.value / ageMax) * 100 + '%' }"
-                  ></div>
-                </div>
-              </div>
-              <div class="age-chart__labels">
-                <span v-for="age in ageGroups" :key="age.label">
-                  {{ age.label }}
-                </span>
-              </div>
-              <div class="age-chart__axis-title">Age</div>
+            <div class="age-summary">
+              <span>
+                Median age <strong>{{ ageStats.median }}</strong>
+              </span>
+              <span class="age-summary__dot">·</span>
+              <span>
+                Most common <strong>{{ ageStats.mode }}</strong>
+              </span>
+              <span class="age-summary__dot">·</span>
+              <span>
+                <strong>{{ ageStats.coreShare.toFixed(0) }}%</strong>
+                are {{ CORE_AGE_RANGE[0] }}–{{ CORE_AGE_RANGE[1] }}
+              </span>
             </div>
+
+            <AgeHistogram :groups="ageGroups" class="age-card__chart" />
           </q-card-section>
         </q-card>
       </div>
@@ -280,8 +278,18 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { colleges as collegeData } from '../data/collegeData'
+import {
+  ageGroups as ageData,
+  CORE_AGE_RANGE,
+  getAgeStats
+} from '../data/ageData'
+import AgeHistogram from '../components/charts/AgeHistogram.vue'
 
 const router = useRouter()
+
+function goToAgeDistribution() {
+  router.push('/age-distribution')
+}
 
 function goToAddress() {
   router.push('/address')
@@ -331,27 +339,9 @@ const yearLevelBars = computed(() => {
   }))
 })
 
-// Age distribution histogram — replace with real values from your API
-const ageGroups = ref([
-  { label: '≤16', value: 120 },
-  { label: '17', value: 680 },
-  { label: '18', value: 2650 },
-  { label: '19', value: 3180 },
-  { label: '20', value: 3350 },
-  { label: '21', value: 3020 },
-  { label: '22', value: 2310 },
-  { label: '23', value: 1260 },
-  { label: '24', value: 690 },
-  { label: '25', value: 420 },
-  { label: '26', value: 280 },
-  { label: '27', value: 190 },
-  { label: '28', value: 140 },
-  { label: '29', value: 105 },
-  { label: '≥30', value: 80 }
-])
-const ageMax = computed(
-  () => Math.max(...ageGroups.value.map(a => a.value)) * 1.15
-)
+// Age distribution by gender — see src/data/ageData.js
+const ageGroups = ref(ageData)
+const ageStats = computed(() => getAgeStats(ageGroups.value))
 
 // Called when "Download Summary Report" is clicked from a card's menu.
 // Wire this up to your actual export/report-generation logic.
@@ -663,74 +653,40 @@ function downloadSummaryReport(cardName) {
   }
 }
 
-/* Age distribution histogram */
-.age-chart {
-  margin-top: 4px;
-  background: #f7f7f8;
-  border-radius: 12px;
-  padding: 16px 12px 8px;
-}
-
-.age-chart__bars {
-  display: flex;
-  align-items: flex-end;
-  height: 220px;
-  gap: 2px;
-}
-
-.age-bar-wrap {
-  flex: 1;
+/* Age distribution — card stretches to match the Year Level card */
+.age-card {
   height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
 }
 
-.age-bar-value {
-  font-size: 10px;
-  color: #6b7280;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-@media (max-width: 599px) {
-  .age-bar-value {
-    display: none;
-  }
-}
-
-.age-bar {
-  width: 100%;
-  background: #312e81;
-  border-radius: 3px 3px 0 0;
-  transition: height 0.3s;
-}
-
-.age-chart__labels {
-  display: flex;
-  gap: 2px;
-  margin-top: 6px;
-}
-
-.age-chart__labels span {
+.age-card__section {
   flex: 1;
-  text-align: center;
-  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+}
+
+.age-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
   color: #6b7280;
-  font-weight: 600;
 }
 
-.age-chart__axis-title {
-  text-align: center;
-  font-size: 11px;
-  color: #9ca3af;
-  margin-top: 2px;
+.age-summary strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f3c88;
 }
 
-/* Blank card */
-.blank-card {
-  min-height: 260px;
-  height: 100%;
+.age-summary__dot {
+  color: #d1d5db;
+}
+
+.age-card__chart {
+  margin-top: auto;
 }
 </style>

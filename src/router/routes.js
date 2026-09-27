@@ -70,6 +70,12 @@ const routes = [
         meta: { requiresAuth: true }
       },
       {
+        path: 'age-distribution',
+        name: 'age-distribution',
+        component: () => import('../pages/AgeDistributionPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
         path: 'upload',
         name: 'upload',
         component: () => import('../pages/UploadPage.vue'),
