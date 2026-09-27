@@ -1,1 +1,170 @@
 // app global css
+
+:root {
+  --msu-maroon: #800000;
+  --msu-gold: #c9a227;
+  --color-male: #2563eb;
+  --color-female: #ec4899;
+  --color-up: #16a34a;
+  --color-down: #dc2626;
+  --text-strong: #1f2937;
+  --text-body: #374151;
+  --text-muted: #6b7280;
+  --text-faint: #9ca3af;
+  --border-subtle: #e8eaee;
+  --border-divider: #f0f1f4;
+  --track-bg: #f0f1f4;
+}
+
+// Brand color classes, so `color="maroon"` / `class="text-maroon"` work
+// anywhere (Quasar only generates classes for its own palette).
+.text-maroon {
+  color: var(--msu-maroon) !important;
+}
+
+.bg-maroon {
+  background: var(--msu-maroon) !important;
+}
+
+// ---- Shared dashboard card ----
+// Used by the main dashboard and the College Dashboard so every card has
+// the same shape, title style, hover-only menu and "view details" footer.
+
+.dash-card {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  outline: none;
+}
+
+.dash-card--clickable {
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-2px);
+    border-color: #d5d9e0;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.08);
+  }
+}
+
+.dash-card__menu {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  z-index: 1;
+  transition: opacity 0.15s;
+}
+
+// On mouse devices, show the menu only when the card is hovered/focused
+@media (hover: hover) {
+  .dash-card__menu {
+    opacity: 0;
+  }
+
+  .dash-card:hover .dash-card__menu,
+  .dash-card:focus-within .dash-card__menu {
+    opacity: 1;
+  }
+}
+
+.dash-card__header {
+  padding-right: 28px;
+  margin-bottom: 12px;
+}
+
+.dash-card__title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-strong);
+}
+
+.dash-card__subtitle {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.dash-card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-divider);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.dash-card__cta {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: color 0.15s;
+
+  .q-icon {
+    transition: transform 0.15s;
+  }
+}
+
+.dash-card--clickable:hover .dash-card__cta,
+.dash-card--clickable:focus-visible .dash-card__cta {
+  color: var(--msu-maroon);
+
+  .q-icon {
+    transform: translateX(3px);
+  }
+}
+
+// Small label above a stat tile's value
+.dash-card__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+// +/- change chip, e.g. "▲ 120"
+.delta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: #f3f4f6;
+}
+
+.delta-chip--good {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.delta-chip--bad {
+  color: #b91c1c;
+  background: #fee2e2;
+}

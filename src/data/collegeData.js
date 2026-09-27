@@ -326,6 +326,10 @@ const semesterLabel = stepsBack => {
   return `${term === 1 ? '1st' : '2nd'} Sem ${startYear}–${startYear + 1}`
 }
 
+// Returns the last `count` semester labels, newest first
+export const getSemesterLabels = count =>
+  Array.from({ length: count }, (_, stepsBack) => semesterLabel(stepsBack))
+
 // Returns the last `count` semesters, oldest first: [{ label, value }]
 export const getProgramHistory = (program, count) => {
   const values = [program.value, program.previousValue]

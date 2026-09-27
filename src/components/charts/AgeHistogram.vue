@@ -140,9 +140,6 @@ const bars = computed(() => {
 <style scoped>
 .age-histogram {
   --y-axis-width: 32px;
-  background: #f7f7f8;
-  border-radius: 12px;
-  padding: 12px 12px 8px;
 }
 
 .age-legend {
@@ -262,11 +259,11 @@ const bars = computed(() => {
 }
 
 .age-seg--male {
-  background: #2563eb;
+  background: var(--color-male);
 }
 
 .age-seg--female {
-  background: #ec4899;
+  background: var(--color-female);
 }
 
 .age-x-labels {
