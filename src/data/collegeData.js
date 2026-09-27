@@ -134,10 +134,16 @@ const rawColleges = [
     male: 360,
     previousValue: 820,
     departments: departments(
-      ['Department 1', 250],
-      ['Department 2', 220],
-      ['Department 3', 200],
-      ['Department 4', 180]
+      ['PhilosophyDepartment', 250],
+      ['History Department', 220],
+      ['Psychology Department', 200],
+      ['English Department', 180],
+      ['Political Studies Department', 250],
+      ['Filipino Department', 220],
+      ['Library and Information Science Department', 200],
+      ['Communication and Media Studies Department', 180],
+      ['Sociology Department', 250],
+      ['Graduate Studies Department', 220]
     )
   },
   {
