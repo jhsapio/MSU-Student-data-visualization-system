@@ -89,6 +89,9 @@
                   :key="college.label"
                   class="college-bar-wrap"
                 >
+                  <span class="college-bar-value">
+                    {{ formatNumber(college.value) }}
+                  </span>
                   <div
                     class="college-bar"
                     :style="{
@@ -487,8 +490,17 @@ function downloadSummaryReport(cardName) {
   flex: 1;
   height: 100%;
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.college-bar-value {
+  font-size: 11px;
+  color: #374151;
+  font-weight: 700;
+  margin-bottom: 4px;
+  white-space: nowrap;
 }
 
 .college-bar {
