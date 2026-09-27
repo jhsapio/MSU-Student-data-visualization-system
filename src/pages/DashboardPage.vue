@@ -169,17 +169,6 @@
 
             <div class="card-title">Students by Year Level</div>
 
-            <div class="year-legend">
-              <span class="year-legend__item">
-                <span class="year-legend__swatch year-seg--male"></span>
-                Male
-              </span>
-              <span class="year-legend__item">
-                <span class="year-legend__swatch year-seg--female"></span>
-                Female
-              </span>
-            </div>
-
             <div class="year-bars">
               <div
                 v-for="year in yearLevelBars"
@@ -220,6 +209,17 @@
                   {{ formatNumber(year.total) }}
                 </span>
               </div>
+            </div>
+
+            <div class="year-legend">
+              <span class="year-legend__item">
+                <span class="year-legend__swatch year-seg--male"></span>
+                Male
+              </span>
+              <span class="year-legend__item">
+                <span class="year-legend__swatch year-seg--female"></span>
+                Female
+              </span>
             </div>
           </q-card-section>
         </q-card>
@@ -723,7 +723,11 @@ function downloadSummaryReport(cardName) {
 
 .year-legend {
   display: flex;
+  justify-content: center;
   gap: 16px;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid #eceef2;
   font-size: 12px;
   color: #6b7280;
   font-weight: 600;

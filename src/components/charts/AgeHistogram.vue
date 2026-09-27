@@ -1,19 +1,5 @@
 <template>
   <div class="age-histogram">
-    <div class="age-legend">
-      <span class="age-legend__item">
-        <span class="age-legend__swatch age-seg--male"></span>
-        Male
-      </span>
-      <span class="age-legend__item">
-        <span class="age-legend__swatch age-seg--female"></span>
-        Female
-      </span>
-      <span class="age-legend__item age-legend__item--note">
-        Ages {{ coreRange[0] }}–{{ coreRange[1] }} highlighted
-      </span>
-    </div>
-
     <div class="age-plot">
       <div class="age-plot__y-axis" :style="{ height: height + 'px' }">
         <span
@@ -81,6 +67,20 @@
       <span v-for="bar in bars" :key="bar.label">{{ bar.label }}</span>
     </div>
     <div class="age-axis-title">Age</div>
+
+    <div class="age-legend">
+      <span class="age-legend__item">
+        <span class="age-legend__swatch age-seg--male"></span>
+        Male
+      </span>
+      <span class="age-legend__item">
+        <span class="age-legend__swatch age-seg--female"></span>
+        Female
+      </span>
+      <span class="age-legend__item age-legend__item--note">
+        Ages {{ coreRange[0] }}–{{ coreRange[1] }} highlighted
+      </span>
+    </div>
   </div>
 </template>
 
@@ -148,8 +148,11 @@ const bars = computed(() => {
 .age-legend {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 4px 16px;
-  margin-bottom: 12px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e4e9;
   font-size: 12px;
   color: #6b7280;
   font-weight: 600;
@@ -162,7 +165,6 @@ const bars = computed(() => {
 }
 
 .age-legend__item--note {
-  margin-left: auto;
   font-weight: 500;
   color: #9ca3af;
 }
@@ -298,10 +300,6 @@ const bars = computed(() => {
 
   .age-x-labels span {
     font-size: 9px;
-  }
-
-  .age-legend__item--note {
-    margin-left: 0;
   }
 }
 </style>
