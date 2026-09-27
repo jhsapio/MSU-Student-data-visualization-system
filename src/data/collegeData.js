@@ -177,9 +177,12 @@ const rawColleges = [
     male: 330,
     previousValue: 585,
     departments: departments(
-      ['Department 1', 300],
-      ['Department 2', 180],
-      ['Department 3', 120]
+      ['Agribusiness Management', 300],
+      ['Agricultural Education and Extension Management Department', 180],
+      ['Animal Science Department', 120],
+      ['Plant Science Department', 120],
+      ['Soil Science Department', 120],
+      ['Graduate Studies Program', 120]
     )
   },
   {
