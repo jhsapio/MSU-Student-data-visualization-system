@@ -215,7 +215,7 @@ const rawColleges = [
     color: '#c084fc',
     male: 390,
     previousValue: 720,
-    departments: departments(['Department 1', 450], ['Department 2', 300])
+    departments: departments(['Juris Doctor Department 1', 450])
   }
 ]
 
