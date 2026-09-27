@@ -34,14 +34,15 @@ const programs = (total, split) => {
   })
 }
 
-const departments = (...counts) =>
-  counts.map((value, i) => {
+// Each entry is [department name, student count].
+const departments = (...entries) =>
+  entries.map(([label, value], i) => {
     const deptPrograms = programs(
       value,
       PROGRAM_SPLITS[i % PROGRAM_SPLITS.length]
     )
     return {
-      label: `Department ${i + 1}`,
+      label,
       value,
       previousValue: deptPrograms.reduce((s, p) => s + p.previousValue, 0),
       programs: deptPrograms
@@ -55,7 +56,14 @@ const rawColleges = [
     color: '#ef4444',
     male: 560,
     previousValue: 760,
-    departments: departments(250, 200, 180, 170)
+    departments: departments(
+      ['Agriculture and Biosystem Engineering', 290],
+      ['Civil Engineering', 190],
+      ['Chemical Engineering', 230],
+      ['Mechanical Engineering', 245],
+      ['Electrical and Electronics Engineering', 120],
+      ['Division of Engineering Technology', 236]
+    )
   },
   {
     label: 'CED',
@@ -63,7 +71,12 @@ const rawColleges = [
     color: '#1e1b8f',
     male: 420,
     previousValue: 1150,
-    departments: departments(400, 350, 250, 200)
+    departments: departments(
+      ['Department 1', 400],
+      ['Department 2', 350],
+      ['Department 3', 250],
+      ['Department 4', 200]
+    )
   },
   {
     label: 'CBAA',
@@ -71,7 +84,11 @@ const rawColleges = [
     color: '#d4a017',
     male: 410,
     previousValue: 920,
-    departments: departments(380, 320, 250)
+    departments: departments(
+      ['Department 1', 380],
+      ['Department 2', 320],
+      ['Department 3', 250]
+    )
   },
   {
     label: 'CFAS',
@@ -79,7 +96,7 @@ const rawColleges = [
     color: '#38bdf8',
     male: 170,
     previousValue: 340,
-    departments: departments(200, 150)
+    departments: departments(['Department 1', 200], ['Department 2', 150])
   },
   {
     label: 'KFCIAAS',
@@ -87,7 +104,11 @@ const rawColleges = [
     color: '#0f3d3e',
     male: 330,
     previousValue: 610,
-    departments: departments(250, 220, 180)
+    departments: departments(
+      ['Department 1', 250],
+      ['Department 2', 220],
+      ['Department 3', 180]
+    )
   },
   {
     label: 'CFES',
@@ -95,7 +116,7 @@ const rawColleges = [
     color: '#1a7a4c',
     male: 240,
     previousValue: 470,
-    departments: departments(250, 200)
+    departments: departments(['Department 1', 250], ['Department 2', 200])
   },
   {
     label: 'CSSH',
@@ -103,7 +124,12 @@ const rawColleges = [
     color: '#fde047',
     male: 360,
     previousValue: 820,
-    departments: departments(250, 220, 200, 180)
+    departments: departments(
+      ['Department 1', 250],
+      ['Department 2', 220],
+      ['Department 3', 200],
+      ['Department 4', 180]
+    )
   },
   {
     label: 'CHS',
@@ -111,7 +137,11 @@ const rawColleges = [
     color: '#2dd4bf',
     male: 250,
     previousValue: 770,
-    departments: departments(350, 250, 200)
+    departments: departments(
+      ['Department 1', 350],
+      ['Department 2', 250],
+      ['Department 3', 200]
+    )
   },
   {
     label: 'CSPEAR',
@@ -119,7 +149,7 @@ const rawColleges = [
     color: '#7f1d1d',
     male: 95,
     previousValue: 140,
-    departments: departments(90, 60)
+    departments: departments(['Department 1', 90], ['Department 2', 60])
   },
   {
     label: 'COA',
@@ -127,7 +157,11 @@ const rawColleges = [
     color: '#22c55e',
     male: 330,
     previousValue: 585,
-    departments: departments(300, 180, 120)
+    departments: departments(
+      ['Department 1', 300],
+      ['Department 2', 180],
+      ['Department 3', 120]
+    )
   },
   {
     label: 'CPA',
@@ -135,7 +169,11 @@ const rawColleges = [
     color: '#1d4ed8',
     male: 520,
     previousValue: 870,
-    departments: departments(400, 300, 200)
+    departments: departments(
+      ['Department 1', 400],
+      ['Department 2', 300],
+      ['Department 3', 200]
+    )
   },
   {
     label: 'CHTM',
@@ -143,7 +181,7 @@ const rawColleges = [
     color: '#f97316',
     male: 170,
     previousValue: 380,
-    departments: departments(250, 150)
+    departments: departments(['Department 1', 250], ['Department 2', 150])
   },
   {
     label: 'COL',
@@ -151,7 +189,7 @@ const rawColleges = [
     color: '#c084fc',
     male: 390,
     previousValue: 720,
-    departments: departments(450, 300)
+    departments: departments(['Department 1', 450], ['Department 2', 300])
   }
 ]
 
