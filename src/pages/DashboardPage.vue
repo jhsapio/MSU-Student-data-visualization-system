@@ -273,59 +273,49 @@
     </div>
 
     <div class="row q-col-gutter-md q-mt-lg">
-      <div class="col-12">
+      <div class="col-12 col-sm-6 col-md-4">
         <q-card class="dashboard-card">
+          <div class="card-menu">
+            <q-btn flat round dense icon="more_vert" size="sm">
+              <q-menu anchor="bottom right" self="top right">
+                <q-list>
+                  <q-item
+                    clickable
+                    v-close-popup
+                    @click="downloadSummaryReport('Student Status')"
+                  >
+                    <q-item-section>Download Summary Report</q-item-section>
+                  </q-item>
+                </q-list>
+              </q-menu>
+            </q-btn>
+          </div>
+
           <q-card-section>
-            <div class="card-menu">
-              <q-btn flat round dense icon="more_vert" size="sm">
-                <q-menu anchor="bottom right" self="top right">
-                  <q-list>
-                    <q-item
-                      clickable
-                      v-close-popup
-                      @click="downloadSummaryReport('Student Status')"
-                    >
-                      <q-item-section>Download Summary Report</q-item-section>
-                    </q-item>
-                  </q-list>
-                </q-menu>
-              </q-btn>
-            </div>
+            <div class="text-caption text-grey-7">Student Status</div>
 
-            <div class="card-title">Student Status Distribution</div>
-
-            <div class="row q-col-gutter-md">
+            <div class="status-grid">
               <div
                 v-for="status in statusTiles"
                 :key="status.key"
-                class="col-6 col-md-3"
+                class="status-item"
               >
-                <div
-                  class="status-tile"
-                  :style="{ borderLeftColor: status.color }"
-                >
-                  <div class="status-tile__header">
-                    <q-icon
-                      :name="status.icon"
-                      size="18px"
-                      :style="{ color: status.color }"
-                    />
-                    <span>{{ status.label }}</span>
-                  </div>
-                  <div class="status-tile__value">
-                    {{ formatNumber(status.value) }}
-                  </div>
-                  <div class="status-tile__sub">
-                    <template v-if="status.key === 'enrolled'">
-                      incl. {{ formatNumber(shifteeCount) }} shiftees
-                    </template>
-                    <template v-else>
-                      {{ status.delta >= 0 ? '+' : '−'
-                      }}{{ formatNumber(Math.abs(status.delta)) }} vs. last sem
-                    </template>
-                  </div>
-                  <q-tooltip>{{ status.description }}</q-tooltip>
-                </div>
+                <span
+                  class="status-item__dot"
+                  :style="{ background: status.color }"
+                ></span>
+                <span class="status-item__label">{{ status.label }}</span>
+                <strong>{{ formatNumber(status.value) }}</strong>
+                <q-tooltip>
+                  {{ status.description }}<br />
+                  <template v-if="status.key === 'enrolled'">
+                    Includes {{ formatNumber(shifteeCount) }} shiftees
+                  </template>
+                  <template v-else>
+                    {{ status.delta >= 0 ? '+' : '−'
+                    }}{{ formatNumber(Math.abs(status.delta)) }} vs. last sem
+                  </template>
+                </q-tooltip>
               </div>
             </div>
           </q-card-section>
@@ -522,36 +512,36 @@ function downloadSummaryReport(cardName) {
   margin-top: 4px;
 }
 
-.status-tile {
-  height: 100%;
-  padding: 12px 14px;
-  border-left: 4px solid;
-  border-radius: 10px;
-  background: #f9fafb;
+.status-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin-top: 8px;
 }
 
-.status-tile__header {
+.status-item {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 0.8rem;
-  font-weight: 600;
-  color: #4b5563;
+  color: #6b7280;
+  cursor: default;
 }
 
-.status-tile__value {
-  font-size: 1.75rem;
+.status-item__label {
+  flex: 1;
+}
+
+.status-item strong {
+  font-size: 0.95rem;
   font-weight: 700;
   color: #1f2937;
-  line-height: 1.2;
-  margin-top: 6px;
 }
 
-.status-tile__sub {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #6b7280;
-  margin-top: 2px;
+.status-item__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 .chart-placeholder {
