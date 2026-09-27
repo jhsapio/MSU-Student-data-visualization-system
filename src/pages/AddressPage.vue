@@ -20,6 +20,58 @@
       </q-badge>
     </div>
 
+    <!-- SEARCH -->
+    <q-select
+      v-model="searchSelection"
+      :options="searchOptions"
+      option-value="code"
+      option-label="name"
+      use-input
+      hide-selected
+      hide-dropdown-icon
+      input-debounce="200"
+      outlined
+      bg-color="white"
+      label="Search a region, province, city, or municipality"
+      :loading="searchLoading"
+      class="q-mb-lg search-box"
+      @filter="onSearch"
+      @update:model-value="goToResult"
+    >
+      <template #prepend>
+        <q-icon name="search" />
+      </template>
+
+      <template #option="scope">
+        <q-item v-bind="scope.itemProps">
+          <q-item-section avatar>
+            <q-icon :name="ICONS[scope.opt.type]" color="maroon" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label class="text-weight-medium">{{
+              scope.opt.name
+            }}</q-item-label>
+            <q-item-label caption>
+              {{ TYPE_LABELS[scope.opt.type] }}
+              <span v-if="scope.opt.context"> · {{ scope.opt.context }}</span>
+            </q-item-label>
+          </q-item-section>
+          <q-item-section side class="text-weight-bold text-grey-8">
+            {{ formatNumber(scope.opt.studentCount) }}
+            {{ scope.opt.studentCount === 1 ? 'student' : 'students' }}
+          </q-item-section>
+        </q-item>
+      </template>
+
+      <template #no-option>
+        <q-item>
+          <q-item-section class="text-grey-6">
+            No matching place found.
+          </q-item-section>
+        </q-item>
+      </template>
+    </q-select>
+
     <!-- REGIONS TABLE -->
     <q-card class="shadow-1 report-card border-radius-12">
       <q-card-section>
@@ -108,7 +160,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { getRegions } from '../data/psgc.js'
+import { getRegions, getSearchIndex } from '../data/psgc.js'
 
 const router = useRouter()
 
@@ -157,6 +209,90 @@ const regionRows = computed(() =>
 
 function goToProvinces(code) {
   router.push({ name: 'address-provinces', params: { region: code } })
+}
+
+// ---- Search ----
+const MAX_RESULTS = 15
+const TYPE_LABELS = {
+  region: 'Region',
+  province: 'Province',
+  'independent-city': 'Independent City',
+  city: 'City',
+  municipality: 'Municipality',
+  district: 'District'
+}
+const ICONS = {
+  region: 'public',
+  province: 'map',
+  'independent-city': 'location_city',
+  city: 'location_city',
+  municipality: 'holiday_village',
+  district: 'holiday_village'
+}
+
+const searchSelection = ref(null)
+const searchOptions = ref([])
+const searchLoading = ref(false)
+
+// "City of Pagadian" should rank as a strong match for "pagadian".
+const normalize = name =>
+  name
+    .toLowerCase()
+    .replace(/^city of /, '')
+    .trim()
+
+async function onSearch(value, update) {
+  const query = value.trim().toLowerCase()
+  if (query.length < 2) {
+    update(() => {
+      searchOptions.value = []
+    })
+    return
+  }
+
+  searchLoading.value = true
+  const index = await getSearchIndex()
+  searchLoading.value = false
+
+  const matches = index
+    .filter(entry => entry.name.toLowerCase().includes(query))
+    .map(entry => ({
+      entry,
+      rank: normalize(entry.name).startsWith(query) ? 0 : 1
+    }))
+    .sort(
+      (a, b) =>
+        a.rank - b.rank || a.entry.name.length - b.entry.name.length
+    )
+    .slice(0, MAX_RESULTS)
+    .map(match => match.entry)
+
+  update(() => {
+    searchOptions.value = matches
+  })
+}
+
+function goToResult(entry) {
+  searchSelection.value = null
+  if (!entry) return
+
+  if (entry.cityCode) {
+    router.push({
+      name: 'address-barangays',
+      params: {
+        region: entry.regionCode,
+        division: entry.divisionCode,
+        city: entry.cityCode
+      }
+    })
+  } else if (entry.divisionCode) {
+    router.push({
+      name: 'address-division',
+      params: { region: entry.regionCode, division: entry.divisionCode }
+    })
+  } else {
+    goToProvinces(entry.regionCode)
+  }
 }
 </script>
 

@@ -175,3 +175,68 @@ export async function getBarangays(regionCode, provinceCode, code) {
   }
   return splitCount(parent.studentCount, barangays)
 }
+
+// ---- Search ----
+// Flat list of every region, province/independent city, and
+// city/municipality/district, with the codes needed to navigate to it.
+// Barangays are excluded: they are split across ~1,650 files, so searching
+// them would mean downloading all of them.
+let searchIndexPromise = null
+
+export function getSearchIndex() {
+  if (!searchIndexPromise) {
+    searchIndexPromise = buildSearchIndex()
+    searchIndexPromise.catch(() => {
+      searchIndexPromise = null
+    })
+  }
+  return searchIndexPromise
+}
+
+async function buildSearchIndex() {
+  const index = []
+  const regions = await getRegions()
+
+  for (const region of regions) {
+    index.push({
+      code: region.code,
+      name: region.name,
+      type: 'region',
+      context: '',
+      studentCount: region.studentCount,
+      regionCode: region.code,
+      divisionCode: null,
+      cityCode: null
+    })
+
+    const children = await getRegionChildren(region.code)
+    for (const child of children) {
+      index.push({
+        code: child.code,
+        name: child.name,
+        type: child.type,
+        context: region.name,
+        studentCount: child.studentCount,
+        regionCode: region.code,
+        divisionCode: child.code,
+        cityCode: null
+      })
+
+      if (!child.hasSubdivisions) continue
+      const subdivisions = await getProvinceChildren(region.code, child.code)
+      for (const sub of subdivisions) {
+        index.push({
+          code: sub.code,
+          name: sub.name,
+          type: sub.type,
+          context: `${child.name}, ${region.name}`,
+          studentCount: sub.studentCount,
+          regionCode: region.code,
+          divisionCode: child.code,
+          cityCode: sub.code
+        })
+      }
+    }
+  }
+  return index
+}
