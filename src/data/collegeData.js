@@ -204,7 +204,10 @@ const rawColleges = [
     color: '#f97316',
     male: 170,
     previousValue: 380,
-    departments: departments(['Department 1', 250], ['Department 2', 150])
+    departments: departments(
+      ['Hospitality Management Department', 250],
+      ['Tourism Management Department 2', 150]
+    )
   },
   {
     label: 'COL',
