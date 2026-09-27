@@ -63,19 +63,6 @@
   top: 10px;
   right: 8px;
   z-index: 1;
-  transition: opacity 0.15s;
-}
-
-// On mouse devices, show the menu only when the card is hovered/focused
-@media (hover: hover) {
-  .dash-card__menu {
-    opacity: 0;
-  }
-
-  .dash-card:hover .dash-card__menu,
-  .dash-card:focus-within .dash-card__menu {
-    opacity: 1;
-  }
 }
 
 .dash-card__header {
