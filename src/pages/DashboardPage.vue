@@ -271,6 +271,67 @@
         </q-card>
       </div>
     </div>
+
+    <div class="row q-col-gutter-md q-mt-lg">
+      <div class="col-12">
+        <q-card class="dashboard-card">
+          <q-card-section>
+            <div class="card-menu">
+              <q-btn flat round dense icon="more_vert" size="sm">
+                <q-menu anchor="bottom right" self="top right">
+                  <q-list>
+                    <q-item
+                      clickable
+                      v-close-popup
+                      @click="downloadSummaryReport('Student Status')"
+                    >
+                      <q-item-section>Download Summary Report</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
+            </div>
+
+            <div class="card-title">Student Status Distribution</div>
+
+            <div class="row q-col-gutter-md">
+              <div
+                v-for="status in statusTiles"
+                :key="status.key"
+                class="col-6 col-md-3"
+              >
+                <div
+                  class="status-tile"
+                  :style="{ borderLeftColor: status.color }"
+                >
+                  <div class="status-tile__header">
+                    <q-icon
+                      :name="status.icon"
+                      size="18px"
+                      :style="{ color: status.color }"
+                    />
+                    <span>{{ status.label }}</span>
+                  </div>
+                  <div class="status-tile__value">
+                    {{ formatNumber(status.value) }}
+                  </div>
+                  <div class="status-tile__sub">
+                    <template v-if="status.key === 'enrolled'">
+                      incl. {{ formatNumber(shifteeCount) }} shiftees
+                    </template>
+                    <template v-else>
+                      {{ status.delta >= 0 ? '+' : '−'
+                      }}{{ formatNumber(Math.abs(status.delta)) }} vs. last sem
+                    </template>
+                  </div>
+                  <q-tooltip>{{ status.description }}</q-tooltip>
+                </div>
+              </div>
+            </div>
+          </q-card-section>
+        </q-card>
+      </div>
+    </div>
   </q-page>
 </template>
 
@@ -278,6 +339,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { colleges as collegeData } from '../data/collegeData'
+import { studentStatus } from '../data/statusData'
 import {
   ageGroups as ageData,
   CORE_AGE_RANGE,
@@ -311,6 +373,16 @@ const formatNumber = n => n.toLocaleString('en-US')
 const formattedTotal = computed(() => formatNumber(total.value))
 const formattedMale = computed(() => formatNumber(male.value))
 const formattedFemale = computed(() => formatNumber(female.value))
+
+// Student status for this term — see src/data/statusData.js.
+// Shiftees are a subset of Enrolled, so the tiles don't sum to a total.
+const statuses = ref(studentStatus)
+const statusTiles = computed(() =>
+  statuses.value.map(s => ({ ...s, delta: s.value - s.previous }))
+)
+const shifteeCount = computed(
+  () => statuses.value.find(s => s.key === 'shiftee')?.value ?? 0
+)
 
 // Colleges bar chart data — see src/data/collegeData.js
 const colleges = ref(collegeData)
@@ -448,6 +520,38 @@ function downloadSummaryReport(cardName) {
   color: #6b7280;
   text-align: center;
   margin-top: 4px;
+}
+
+.status-tile {
+  height: 100%;
+  padding: 12px 14px;
+  border-left: 4px solid;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
+.status-tile__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.status-tile__value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1f2937;
+  line-height: 1.2;
+  margin-top: 6px;
+}
+
+.status-tile__sub {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #6b7280;
+  margin-top: 2px;
 }
 
 .chart-placeholder {
