@@ -171,14 +171,22 @@ const columns = [
   { name: 'action', label: '', field: 'action', align: 'right' }
 ]
 
+// Real provinces first, then independent cities/municipalities; each group
+// ordered by student count (highest first).
 const rows = computed(() => {
   const total = region.value?.studentCount || 0
-  return children.value.map(child => ({
-    ...child,
-    percentage: total
-      ? ((child.studentCount / total) * 100).toFixed(1)
-      : '0.0'
-  }))
+  const groupOf = child => (child.type === 'province' ? 0 : 1)
+  return [...children.value]
+    .sort(
+      (a, b) =>
+        groupOf(a) - groupOf(b) || b.studentCount - a.studentCount
+    )
+    .map(child => ({
+      ...child,
+      percentage: total
+        ? ((child.studentCount / total) * 100).toFixed(1)
+        : '0.0'
+    }))
 })
 
 function goToDivision(code) {
