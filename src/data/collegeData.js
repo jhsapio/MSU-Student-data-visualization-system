@@ -164,7 +164,11 @@ const rawColleges = [
     color: '#7f1d1d',
     male: 95,
     previousValue: 140,
-    departments: departments(['Department 1', 90], ['Department 2', 60])
+    departments: departments(
+      ['Athletics Department', 90],
+      ['Service Physical Education Department', 60],
+      ['Professional Studies Department', 60]
+    )
   },
   {
     label: 'COA',
