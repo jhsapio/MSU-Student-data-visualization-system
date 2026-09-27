@@ -166,9 +166,20 @@
 
             <div class="card-title">Students by Year Level</div>
 
+            <div class="year-legend">
+              <span class="year-legend__item">
+                <span class="year-legend__swatch year-seg--male"></span>
+                Male
+              </span>
+              <span class="year-legend__item">
+                <span class="year-legend__swatch year-seg--female"></span>
+                Female
+              </span>
+            </div>
+
             <div class="year-bars">
               <div
-                v-for="year in yearLevels"
+                v-for="year in yearLevelBars"
                 :key="year.label"
                 class="year-bar-row"
               >
@@ -176,9 +187,35 @@
                 <div class="year-bar-track">
                   <div
                     class="year-bar-fill"
-                    :style="{ width: year.percent + '%' }"
-                  ></div>
+                    :style="{ width: year.widthPercent + '%' }"
+                  >
+                    <div
+                      class="year-seg year-seg--male"
+                      :style="{ width: year.malePercent + '%' }"
+                    >
+                      {{ formatNumber(year.male) }}
+                      <q-tooltip>
+                        {{ year.label }} · Male:
+                        {{ formatNumber(year.male) }}
+                        ({{ year.malePercent.toFixed(1) }}%)
+                      </q-tooltip>
+                    </div>
+                    <div
+                      class="year-seg year-seg--female"
+                      :style="{ width: 100 - year.malePercent + '%' }"
+                    >
+                      {{ formatNumber(year.female) }}
+                      <q-tooltip>
+                        {{ year.label }} · Female:
+                        {{ formatNumber(year.female) }}
+                        ({{ (100 - year.malePercent).toFixed(1) }}%)
+                      </q-tooltip>
+                    </div>
+                  </div>
                 </div>
+                <span class="year-bar-total">
+                  {{ formatNumber(year.total) }}
+                </span>
               </div>
             </div>
           </q-card-section>
@@ -270,14 +307,26 @@ const collegesMax = computed(
   () => Math.max(...colleges.value.map(c => c.value)) * 1.2
 )
 
-// Year level distribution — replace with real values from your API
+// Year level distribution by gender — replace with real values from your API
 const yearLevels = ref([
-  { label: 'above', percent: 28 },
-  { label: '4th Year', percent: 55 },
-  { label: '3rd Year', percent: 68 },
-  { label: '2nd Year', percent: 62 },
-  { label: '1st Year', percent: 82 }
+  { label: 'above', male: 1087, female: 667 },
+  { label: '4th Year', male: 2066, female: 1378 },
+  { label: '3rd Year', male: 2470, female: 1789 },
+  { label: '2nd Year', male: 2291, female: 1592 },
+  { label: '1st Year', male: 2978, female: 2157 }
 ])
+
+// Bar length is scaled to the largest year level; segments split it by gender
+const yearLevelBars = computed(() => {
+  const totals = yearLevels.value.map(y => y.male + y.female)
+  const max = Math.max(...totals)
+  return yearLevels.value.map((year, i) => ({
+    ...year,
+    total: totals[i],
+    widthPercent: (totals[i] / max) * 100,
+    malePercent: totals[i] ? (year.male / totals[i]) * 100 : 0
+  }))
+})
 
 // Age distribution histogram — replace with real values from your API
 const ageGroups = ref([
@@ -536,10 +585,70 @@ function downloadSummaryReport(cardName) {
 }
 
 .year-bar-fill {
+  display: flex;
   height: 100%;
-  background: #312e81;
   border-radius: 6px;
+  overflow: hidden;
   transition: width 0.3s;
+}
+
+.year-seg {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  transition: width 0.3s;
+}
+
+.year-seg + .year-seg {
+  border-left: 2px solid #ffffff;
+}
+
+.year-seg--male {
+  background: #2563eb;
+}
+
+.year-seg--female {
+  background: #ec4899;
+}
+
+.year-bar-total {
+  width: 48px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.year-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+.year-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.year-legend__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+@media (max-width: 599px) {
+  .year-seg {
+    font-size: 0;
+  }
 }
 
 /* Age distribution histogram */
