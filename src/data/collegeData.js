@@ -227,6 +227,14 @@ const rawColleges = [
       ['Department of Information Sciences', 400],
       ['Department of Computing Sciences', 90]
     )
+  },
+  {
+    label: 'COM',
+    name: 'College of Medicine',
+    color: 'Red',
+    male: 290,
+    previousValue: 720,
+    departments: departments(['Department', 400])
   }
 ]
 
