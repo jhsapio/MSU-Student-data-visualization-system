@@ -1,128 +1,130 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md">
-    <div class="row items-center justify-between q-mb-lg">
+    <div class="page-header">
       <div>
-        <div class="text-h5 text-weight-bold">
-          Student Population Dashboard
-        </div>
-
+        <div class="text-h5 text-weight-bold">Student Population Dashboard</div>
         <div class="text-subtitle2 text-grey-7">
           Mindanao State University Student Data Visualization System
         </div>
       </div>
+
+      <div class="page-header__controls">
+        <q-select
+          v-model="selectedTerm"
+          :options="termOptions"
+          dense
+          outlined
+          options-dense
+          bg-color="white"
+          class="term-select"
+          aria-label="Academic term"
+        >
+          <template #prepend>
+            <q-icon name="event" size="18px" />
+          </template>
+        </q-select>
+        <div class="page-header__as-of">As of {{ asOfLabel }}</div>
+      </div>
     </div>
 
+    <!-- Summary tiles -->
     <div class="row q-col-gutter-md">
-      <div class="col-12 col-sm-6 col-md-4">
-        <q-card class="dashboard-card stat-card full-width-card">
-          <q-card-section>
-            <div class="text-caption text-grey-7">Total Students</div>
-            <div class="stat-value stat-value--total">
-              {{ formattedTotal }}
-            </div>
-          </q-card-section>
+      <div class="col-12 col-sm-6 col-md-3">
+        <q-card class="dash-card stat-tile">
+          <div class="stat-tile__head">
+            <span class="dash-card__eyebrow">Total Students</span>
+            <q-icon name="groups" size="20px" class="stat-tile__icon" />
+          </div>
+          <div class="stat-tile__value">{{ formatNumber(total) }}</div>
+          <div class="stat-tile__sub">enrolled this term</div>
         </q-card>
       </div>
 
-      <div class="col-12 col-sm-6 col-md-4">
-        <q-card class="dashboard-card stat-card full-width-card">
-          <q-card-section>
-            <div class="text-caption text-grey-7">Gender</div>
-            <div class="row items-center justify-center gender-row">
-              <span class="stat-value stat-value--male">
-                {{ formattedMale }}
+      <div class="col-12 col-sm-6 col-md-3">
+        <q-card class="dash-card stat-tile">
+          <div class="stat-tile__head">
+            <span class="dash-card__eyebrow">Gender</span>
+            <q-icon name="wc" size="20px" class="stat-tile__icon" />
+          </div>
+          <div class="gender-split">
+            <div class="gender-split__item">
+              <span class="gender-split__label">
+                <span class="swatch swatch--male"></span>
+                Male
               </span>
-              <q-separator vertical class="gender-divider" />
-              <span class="stat-value stat-value--female">
-                {{ formattedFemale }}
+              <span class="gender-split__value">{{ formatNumber(male) }}</span>
+              <span class="gender-split__percent">
+                {{ malePercent.toFixed(0) }}%
               </span>
             </div>
-          </q-card-section>
+            <div class="gender-split__item gender-split__item--end">
+              <span class="gender-split__label">
+                Female
+                <span class="swatch swatch--female"></span>
+              </span>
+              <span class="gender-split__value">
+                {{ formatNumber(female) }}
+              </span>
+              <span class="gender-split__percent">
+                {{ (100 - malePercent).toFixed(0) }}%
+              </span>
+            </div>
+          </div>
+          <div class="gender-bar" role="img" :aria-label="genderAriaLabel">
+            <div
+              class="gender-bar__seg swatch--male"
+              :style="{ width: malePercent + '%' }"
+            ></div>
+            <div class="gender-bar__seg swatch--female"></div>
+          </div>
         </q-card>
       </div>
 
-      <div class="col-12 col-sm-6 col-md-4">
-        <q-card class="dashboard-card stat-card full-width-card">
-          <q-card-section>
-            <div class="text-caption text-grey-7">Population Progress</div>
-            <div class="progress-value">
-              <q-icon name="arrow_upward" size="22px" />
-              {{ progressPercent }}% ({{ progressCount }})
-            </div>
-            <div class="progress-sub">from previous semester</div>
-          </q-card-section>
-        </q-card>
-      </div>
-    </div>
-
-    <div class="row q-col-gutter-md q-mt-lg">
-      <div class="col-12 col-md-8">
-        <q-card
-          class="dashboard-card card--clickable"
-          clickable
-          v-ripple
-          @click="goToCollegeDashboard"
-        >
-          <q-card-section>
-            <div class="card-menu">
-              <q-btn flat round dense icon="more_vert" size="sm" @click.stop>
-                <q-menu anchor="bottom right" self="top right">
-                  <q-list>
-                    <q-item
-                      clickable
-                      v-close-popup
-                      @click.stop="downloadSummaryReport('Colleges')"
-                    >
-                      <q-item-section>Download Summary Report</q-item-section>
-                    </q-item>
-                  </q-list>
-                </q-menu>
-              </q-btn>
-            </div>
-
-            <div class="card-title text-center">Colleges</div>
-
-            <div class="colleges-chart">
-              <div class="colleges-chart__bars">
-                <div
-                  v-for="college in colleges"
-                  :key="college.label"
-                  class="college-bar-wrap"
-                >
-                  <div
-                    class="college-bar"
-                    :style="{
-                      height: (college.value / collegesMax) * 100 + '%',
-                      background: college.color
-                    }"
-                  ></div>
-                </div>
-              </div>
-              <div class="colleges-chart__labels">
-                <span v-for="college in colleges" :key="college.label">
-                  {{ college.label }}
-                </span>
-              </div>
-            </div>
-          </q-card-section>
+      <div class="col-12 col-sm-6 col-md-3">
+        <q-card class="dash-card stat-tile">
+          <div class="stat-tile__head">
+            <span class="dash-card__eyebrow">Population Change</span>
+            <q-icon
+              :name="change >= 0 ? 'trending_up' : 'trending_down'"
+              size="20px"
+              class="stat-tile__icon"
+            />
+          </div>
+          <div
+            class="stat-tile__value change-value"
+            :class="change >= 0 ? 'change-value--up' : 'change-value--down'"
+          >
+            <q-icon
+              :name="change >= 0 ? 'arrow_upward' : 'arrow_downward'"
+              size="24px"
+            />
+            {{ change >= 0 ? '+' : '−' }}{{ formatNumber(Math.abs(change)) }}
+          </div>
+          <div class="stat-tile__sub">
+            {{ change >= 0 ? '+' : '−'
+            }}{{ Math.abs(changePercent).toFixed(1) }}% from previous semester
+          </div>
         </q-card>
       </div>
 
-      <div class="col-12 col-md-4">
-        <q-card
-          class="dashboard-card map-card card--clickable"
-          clickable
-          v-ripple
-          @click="goToAddress"
-        >
-          <div class="card-menu">
-            <q-btn flat round dense icon="more_vert" size="sm" @click.stop>
+      <div class="col-12 col-sm-6 col-md-3">
+        <q-card class="dash-card stat-tile">
+          <div class="dash-card__menu">
+            <q-btn
+              flat
+              round
+              dense
+              icon="more_vert"
+              size="sm"
+              color="grey-7"
+              aria-label="More actions"
+            >
               <q-menu anchor="bottom right" self="top right">
                 <q-list>
                   <q-item
                     clickable
                     v-close-popup
-                    @click.stop="downloadSummaryReport('Population Map')"
+                    @click="downloadSummaryReport('Student Status')"
                   >
                     <q-item-section>Download Summary Report</q-item-section>
                   </q-item>
@@ -131,105 +133,315 @@
             </q-btn>
           </div>
 
-          <q-card-section>
-            <div class="card-title text-center">Address</div>
+          <div class="stat-tile__head">
+            <span class="dash-card__eyebrow">Student Status</span>
+          </div>
+          <div class="status-list">
+            <div
+              v-for="status in statusTiles"
+              :key="status.key"
+              class="status-item"
+            >
+              <span
+                class="status-item__dot"
+                :style="{ background: status.color }"
+              ></span>
+              <span class="status-item__label">{{ status.label }}</span>
+              <strong>{{ formatNumber(status.value) }}</strong>
+              <span class="delta-chip" :class="deltaClass(status)">
+                {{ status.delta >= 0 ? '▲' : '▼' }}
+                {{ formatNumber(Math.abs(status.delta)) }}
+              </span>
+              <q-tooltip>
+                {{ status.description }}<br />
+                <template v-if="status.key === 'enrolled'">
+                  Includes {{ formatNumber(shifteeCount) }} shiftees<br />
+                </template>
+                {{ status.delta >= 0 ? '+' : '−'
+                }}{{ formatNumber(Math.abs(status.delta)) }} vs. last sem
+              </q-tooltip>
+            </div>
+          </div>
+        </q-card>
+      </div>
+    </div>
 
+    <!-- Colleges + Address -->
+    <div class="row q-col-gutter-md q-mt-xs">
+      <div class="col-12 col-md-8">
+        <q-card
+          class="dash-card dash-card--clickable"
+          tabindex="0"
+          @click="goToCollegeDashboard"
+          @keydown.enter.self="goToCollegeDashboard"
+        >
+          <div class="dash-card__menu">
+            <q-btn
+              flat
+              round
+              dense
+              icon="more_vert"
+              size="sm"
+              color="grey-7"
+              aria-label="More actions"
+              @click.stop
+            >
+              <q-menu anchor="bottom right" self="top right">
+                <q-list>
+                  <q-item
+                    clickable
+                    v-close-popup
+                    @click.stop="downloadSummaryReport('Colleges')"
+                  >
+                    <q-item-section>Download Summary Report</q-item-section>
+                  </q-item>
+                </q-list>
+              </q-menu>
+            </q-btn>
+          </div>
+
+          <div class="dash-card__header">
+            <div class="dash-card__title">Students by College</div>
+            <div class="dash-card__subtitle">
+              {{ colleges.length }} colleges, largest first
+            </div>
+          </div>
+
+          <div class="dash-card__body hbars">
+            <div
+              v-for="college in collegeBars"
+              :key="college.label"
+              class="hbar-row"
+            >
+              <span class="hbar-row__label">{{ college.label }}</span>
+              <div class="hbar-row__track">
+                <div
+                  class="hbar-row__fill"
+                  :style="{ width: college.widthPercent + '%' }"
+                ></div>
+              </div>
+              <span class="hbar-row__value">
+                {{ formatNumber(college.value) }}
+              </span>
+              <q-tooltip>
+                <div class="text-weight-bold">{{ college.name }}</div>
+                {{ formatNumber(college.value) }} students ·
+                {{ college.sharePercent.toFixed(1) }}%
+              </q-tooltip>
+            </div>
+          </div>
+
+          <div class="dash-card__footer">
+            <span class="dash-card__cta">
+              View college breakdown
+              <q-icon name="chevron_right" size="18px" />
+            </span>
+          </div>
+        </q-card>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <q-card
+          class="dash-card dash-card--clickable"
+          tabindex="0"
+          @click="goToAddress"
+          @keydown.enter.self="goToAddress"
+        >
+          <div class="dash-card__menu">
+            <q-btn
+              flat
+              round
+              dense
+              icon="more_vert"
+              size="sm"
+              color="grey-7"
+              aria-label="More actions"
+              @click.stop
+            >
+              <q-menu anchor="bottom right" self="top right">
+                <q-list>
+                  <q-item
+                    clickable
+                    v-close-popup
+                    @click.stop="downloadSummaryReport('Address')"
+                  >
+                    <q-item-section>Download Summary Report</q-item-section>
+                  </q-item>
+                </q-list>
+              </q-menu>
+            </q-btn>
+          </div>
+
+          <div class="dash-card__header">
+            <div class="dash-card__title">Home Address</div>
+          </div>
+
+          <div class="dash-card__body map-body">
             <img
               src="@/assets/ph-map.png"
               alt="Philippines map by region"
               class="ph-map"
             />
-          </q-card-section>
+          </div>
+
+          <div class="dash-card__footer">
+            <span class="dash-card__cta">
+              View all regions
+              <q-icon name="chevron_right" size="18px" />
+            </span>
+          </div>
         </q-card>
       </div>
     </div>
 
-    <div class="row q-col-gutter-md q-mt-lg">
+    <!-- Year level + Age -->
+    <div class="row q-col-gutter-md q-mt-xs">
       <div class="col-12 col-md-6">
-        <q-card class="dashboard-card year-card">
-          <q-card-section class="year-card__section">
-            <div class="card-menu">
-              <q-btn flat round dense icon="more_vert" size="sm">
-                <q-menu anchor="bottom right" self="top right">
-                  <q-list>
-                    <q-item
-                      clickable
-                      v-close-popup
-                      @click="downloadSummaryReport('Year Level')"
-                    >
-                      <q-item-section>Download Summary Report</q-item-section>
-                    </q-item>
-                  </q-list>
-                </q-menu>
-              </q-btn>
-            </div>
+        <q-card class="dash-card">
+          <div class="dash-card__menu">
+            <q-btn
+              flat
+              round
+              dense
+              icon="more_vert"
+              size="sm"
+              color="grey-7"
+              aria-label="More actions"
+            >
+              <q-menu anchor="bottom right" self="top right">
+                <q-list>
+                  <q-item
+                    clickable
+                    v-close-popup
+                    @click="downloadSummaryReport('Year Level')"
+                  >
+                    <q-item-section>Download Summary Report</q-item-section>
+                  </q-item>
+                </q-list>
+              </q-menu>
+            </q-btn>
+          </div>
 
-            <div class="card-title">Students by Year Level</div>
+          <div class="dash-card__header">
+            <div class="dash-card__title">Students by Year Level</div>
+            <div class="dash-card__subtitle">Split by gender</div>
+          </div>
 
-            <div class="year-bars">
-              <div
-                v-for="year in yearLevels"
-                :key="year.label"
-                class="year-bar-row"
-              >
-                <span class="year-bar-label">{{ year.label }}</span>
-                <div class="year-bar-track">
+          <div class="dash-card__body year-bars">
+            <div
+              v-for="year in yearLevelBars"
+              :key="year.label"
+              class="year-bar-row"
+            >
+              <span class="year-bar-label">{{ year.label }}</span>
+              <div class="year-bar-track">
+                <div
+                  class="year-bar-fill"
+                  :style="{ width: year.widthPercent + '%' }"
+                >
                   <div
-                    class="year-bar-fill"
-                    :style="{ width: year.percent + '%' }"
-                  ></div>
+                    class="year-seg swatch--male"
+                    :style="{ width: year.malePercent + '%' }"
+                  >
+                    {{ formatNumber(year.male) }}
+                    <q-tooltip>
+                      {{ year.label }} · Male:
+                      {{ formatNumber(year.male) }}
+                      ({{ year.malePercent.toFixed(1) }}%)
+                    </q-tooltip>
+                  </div>
+                  <div
+                    class="year-seg swatch--female"
+                    :style="{ width: 100 - year.malePercent + '%' }"
+                  >
+                    {{ formatNumber(year.female) }}
+                    <q-tooltip>
+                      {{ year.label }} · Female:
+                      {{ formatNumber(year.female) }}
+                      ({{ (100 - year.malePercent).toFixed(1) }}%)
+                    </q-tooltip>
+                  </div>
                 </div>
               </div>
+              <span class="year-bar-total">
+                {{ formatNumber(year.total) }}
+              </span>
             </div>
-          </q-card-section>
+          </div>
+
+          <div class="dash-card__footer legend">
+            <span class="legend__item">
+              <span class="swatch swatch--male"></span>
+              Male
+            </span>
+            <span class="legend__item">
+              <span class="swatch swatch--female"></span>
+              Female
+            </span>
+          </div>
         </q-card>
       </div>
 
       <div class="col-12 col-md-6">
-        <q-card class="dashboard-card blank-card">
-          <q-card-section>
-            <div class="card-menu">
-              <q-btn flat round dense icon="more_vert" size="sm">
-                <q-menu anchor="bottom right" self="top right">
-                  <q-list>
-                    <q-item
-                      clickable
-                      v-close-popup
-                      @click="downloadSummaryReport('Age Distribution')"
-                    >
-                      <q-item-section>Download Summary Report</q-item-section>
-                    </q-item>
-                  </q-list>
-                </q-menu>
-              </q-btn>
-            </div>
+        <q-card
+          class="dash-card dash-card--clickable"
+          tabindex="0"
+          @click="goToAgeDistribution"
+          @keydown.enter.self="goToAgeDistribution"
+        >
+          <div class="dash-card__menu">
+            <q-btn
+              flat
+              round
+              dense
+              icon="more_vert"
+              size="sm"
+              color="grey-7"
+              aria-label="More actions"
+              @click.stop
+            >
+              <q-menu anchor="bottom right" self="top right">
+                <q-list>
+                  <q-item
+                    clickable
+                    v-close-popup
+                    @click.stop="downloadSummaryReport('Age Distribution')"
+                  >
+                    <q-item-section>Download Summary Report</q-item-section>
+                  </q-item>
+                </q-list>
+              </q-menu>
+            </q-btn>
+          </div>
 
-            <div class="card-title">Age Distribution</div>
-
-            <div class="age-chart">
-              <div class="age-chart__bars">
-                <div
-                  v-for="age in ageGroups"
-                  :key="age.label"
-                  class="age-bar-wrap"
-                >
-                  <span class="age-bar-value">
-                    {{ formatNumber(age.value) }}
-                  </span>
-                  <div
-                    class="age-bar"
-                    :style="{ height: (age.value / ageMax) * 100 + '%' }"
-                  ></div>
-                </div>
-              </div>
-              <div class="age-chart__labels">
-                <span v-for="age in ageGroups" :key="age.label">
-                  {{ age.label }}
-                </span>
-              </div>
-              <div class="age-chart__axis-title">Age</div>
+          <div class="dash-card__header">
+            <div class="dash-card__title">Age Distribution</div>
+            <div class="age-summary">
+              <span>
+                Median age <strong>{{ ageStats.median }}</strong>
+              </span>
+              <span class="age-summary__dot">·</span>
+              <span>
+                Most common <strong>{{ ageStats.mode }}</strong>
+              </span>
+              <span class="age-summary__dot">·</span>
+              <span>
+                <strong>{{ ageStats.coreShare.toFixed(0) }}%</strong>
+                are {{ CORE_AGE_RANGE[0] }}–{{ CORE_AGE_RANGE[1] }}
+              </span>
             </div>
-          </q-card-section>
+          </div>
+
+          <div class="dash-card__body">
+            <AgeHistogram :groups="ageGroups" class="age-card__chart" />
+          </div>
+
+          <div class="dash-card__footer">
+            <span class="dash-card__cta">
+              View age details
+              <q-icon name="chevron_right" size="18px" />
+            </span>
+          </div>
         </q-card>
       </div>
     </div>
@@ -239,9 +451,20 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { colleges as collegeData } from '../data/collegeData'
+import { colleges as collegeData, getSemesterLabels } from '../data/collegeData'
+import { studentStatus } from '../data/statusData'
+import {
+  ageGroups as ageData,
+  CORE_AGE_RANGE,
+  getAgeStats
+} from '../data/ageData'
+import AgeHistogram from '../components/charts/AgeHistogram.vue'
 
 const router = useRouter()
+
+function goToAgeDistribution() {
+  router.push('/age-distribution')
+}
 
 function goToAddress() {
   router.push('/address')
@@ -251,55 +474,97 @@ function goToCollegeDashboard() {
   router.push('/college-dashboard')
 }
 
-// Replace these with real values from your API / store
-const total = ref(18475)
-const male = ref(10892)
-const female = ref(7583)
-const progressPercent = ref(5.0)
-const progressCount = ref(120)
-
 const formatNumber = n => n.toLocaleString('en-US')
 
-const formattedTotal = computed(() => formatNumber(total.value))
-const formattedMale = computed(() => formatNumber(male.value))
-const formattedFemale = computed(() => formatNumber(female.value))
+// Term selector — the data below is a single mock term, so switching terms
+// doesn't change anything yet. Wire this to term-filtered queries once
+// student records exist.
+const termOptions = getSemesterLabels(6)
+const selectedTerm = ref(termOptions[0])
 
-// Colleges bar chart data — see src/data/collegeData.js
+// Replace with the timestamp of the latest data upload
+const asOfLabel = new Date().toLocaleDateString('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric'
+})
+
+// Student status for this term — see src/data/statusData.js.
+// Shiftees are a subset of Enrolled, so the tiles don't sum to a total.
+const statuses = ref(studentStatus)
+const statusTiles = computed(() =>
+  statuses.value.map(s => ({ ...s, delta: s.value - s.previous }))
+)
+const shifteeCount = computed(
+  () => statuses.value.find(s => s.key === 'shiftee')?.value ?? 0
+)
+const enrolled = computed(() => statuses.value.find(s => s.key === 'enrolled'))
+
+// Colors a change chip green/red depending on whether its direction is good
+const deltaClass = status => {
+  const direction = Math.sign(status.delta) * status.goodDirection
+  if (direction > 0) return 'delta-chip--good'
+  if (direction < 0) return 'delta-chip--bad'
+  return ''
+}
+
+// Replace these with real values from your API / store
+const total = computed(() => enrolled.value.value)
+const male = ref(10892)
+const female = computed(() => total.value - male.value)
+const malePercent = computed(() =>
+  total.value ? (male.value / total.value) * 100 : 0
+)
+const genderAriaLabel = computed(
+  () =>
+    `Male ${malePercent.value.toFixed(0)}%, ` +
+    `female ${(100 - malePercent.value).toFixed(0)}%`
+)
+
+const change = computed(() => total.value - enrolled.value.previous)
+const changePercent = computed(() =>
+  enrolled.value.previous ? (change.value / enrolled.value.previous) * 100 : 0
+)
+
+// Colleges bar chart — sorted largest first, bars scaled to the largest.
+// See src/data/collegeData.js.
 const colleges = ref(collegeData)
-const collegesMax = computed(
-  () => Math.max(...colleges.value.map(c => c.value)) * 1.2
-)
+const collegeBars = computed(() => {
+  const sum = colleges.value.reduce((s, c) => s + c.value, 0)
+  const max = Math.max(...colleges.value.map(c => c.value))
+  return [...colleges.value]
+    .sort((a, b) => b.value - a.value)
+    .map(c => ({
+      ...c,
+      widthPercent: (c.value / max) * 100,
+      sharePercent: sum ? (c.value / sum) * 100 : 0
+    }))
+})
 
-// Year level distribution — replace with real values from your API
+// Year level distribution by gender — replace with real values from your API
 const yearLevels = ref([
-  { label: 'above', percent: 28 },
-  { label: '4th Year', percent: 55 },
-  { label: '3rd Year', percent: 68 },
-  { label: '2nd Year', percent: 62 },
-  { label: '1st Year', percent: 82 }
+  { label: '1st Year', male: 2978, female: 2157 },
+  { label: '2nd Year', male: 2291, female: 1592 },
+  { label: '3rd Year', male: 2470, female: 1789 },
+  { label: '4th Year', male: 2066, female: 1378 },
+  { label: '5th Year+', male: 1087, female: 667 }
 ])
 
-// Age distribution histogram — replace with real values from your API
-const ageGroups = ref([
-  { label: '≤16', value: 120 },
-  { label: '17', value: 680 },
-  { label: '18', value: 2650 },
-  { label: '19', value: 3180 },
-  { label: '20', value: 3350 },
-  { label: '21', value: 3020 },
-  { label: '22', value: 2310 },
-  { label: '23', value: 1260 },
-  { label: '24', value: 690 },
-  { label: '25', value: 420 },
-  { label: '26', value: 280 },
-  { label: '27', value: 190 },
-  { label: '28', value: 140 },
-  { label: '29', value: 105 },
-  { label: '≥30', value: 80 }
-])
-const ageMax = computed(
-  () => Math.max(...ageGroups.value.map(a => a.value)) * 1.15
-)
+// Bar length is scaled to the largest year level; segments split it by gender
+const yearLevelBars = computed(() => {
+  const totals = yearLevels.value.map(y => y.male + y.female)
+  const max = Math.max(...totals)
+  return yearLevels.value.map((year, i) => ({
+    ...year,
+    total: totals[i],
+    widthPercent: (totals[i] / max) * 100,
+    malePercent: totals[i] ? (year.male / totals[i]) * 100 : 0
+  }))
+})
+
+// Age distribution by gender — see src/data/ageData.js
+const ageGroups = ref(ageData)
+const ageStats = computed(() => getAgeStats(ageGroups.value))
 
 // Called when "Download Summary Report" is clicked from a card's menu.
 // Wire this up to your actual export/report-generation logic.
@@ -309,177 +574,256 @@ function downloadSummaryReport(cardName) {
 </script>
 
 <style scoped>
-.dashboard-card {
-  position: relative;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-}
-
-.card-menu {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 1;
-}
-
-.card-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #374151;
-  margin-bottom: 8px;
-}
-
-.stat-card {
+/* Page header */
+.page-header {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
-.stat-card > .q-card__section {
-  width: 100%;
-}
-
-.full-width-card {
-  min-height: 112px;
-}
-
-.stat-content {
+.page-header__controls {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 4px;
 }
 
-.stat-value {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #1f3c88;
-  line-height: 1;
-  text-align: center;
-  margin-top: 8px;
-}
-
-.stat-value--total {
-  color: #16a34a;
-}
-
-.gender-row {
-  gap: 16px;
-}
-
-.stat-value--male {
-  font-size: 1.75rem;
-  color: #2563eb;
-}
-
-.stat-value--female {
-  font-size: 1.75rem;
-  color: #ec4899;
-}
-
-.gender-row .stat-value {
-  margin-top: 0;
-}
-
-.gender-row {
-  margin-top: 8px;
-}
-
-.gender-divider {
-  height: 28px;
-}
-
-.progress-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #16a34a;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  margin-top: 8px;
-}
-
-.progress-sub {
+.page-header__as-of {
   font-size: 0.75rem;
-  font-weight: 500;
-  color: #6b7280;
-  text-align: center;
-  margin-top: 4px;
+  color: var(--text-faint);
 }
 
-.chart-placeholder {
-  height: 320px;
-  display: flex;
-  align-items: center;
+.term-select {
+  min-width: 220px;
+}
+
+@media (max-width: 599px) {
+  .page-header__controls {
+    align-items: stretch;
+    width: 100%;
+  }
+}
+
+/* Shared swatches / legend */
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.swatch--male {
+  background: var(--color-male);
+}
+
+.swatch--female {
+  background: var(--color-female);
+}
+
+.legend {
   justify-content: center;
-  background: #f5f5f5;
-  border-radius: 12px;
-  color: #999;
-  font-size: 18px;
-}
-
-/* Colleges bar chart */
-.colleges-chart {
-  margin: 12px 12px 4px;
-  background: #f7f7f8;
-  border-radius: 12px;
-  padding: 16px 12px 8px;
-}
-
-.colleges-chart__bars {
-  display: flex;
-  align-items: flex-end;
-  height: 220px;
-  gap: 10px;
-}
-
-.college-bar-wrap {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.college-bar {
-  width: 70%;
-  border-radius: 4px 4px 0 0;
-  transition: height 0.3s;
-}
-
-.colleges-chart__labels {
-  display: flex;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-.colleges-chart__labels span {
-  flex: 1;
-  text-align: center;
-  font-size: 11px;
-  color: #6b7280;
+  gap: 16px;
   font-weight: 600;
 }
 
-/* Philippines map (illustrative placeholder) */
-.map-card {
-  min-height: 100%;
+.legend__item {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
 }
 
-.card--clickable {
-  cursor: pointer;
+/* Summary tiles */
+.stat-tile__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-right: 24px;
+}
+
+.stat-tile__icon {
+  color: var(--text-faint);
+}
+
+.stat-tile__value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-tile__sub {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.change-value {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.change-value--up {
+  color: var(--color-up);
+}
+
+.change-value--down {
+  color: var(--color-down);
+}
+
+/* Gender tile */
+.gender-split {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gender-split__item {
+  display: flex;
+  flex-direction: column;
+}
+
+.gender-split__item--end {
+  align-items: flex-end;
+}
+
+.gender-split__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.gender-split__value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.gender-split__percent {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gender-bar {
+  display: flex;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.gender-bar__seg {
+  height: 100%;
+  transition: width 0.3s;
+}
+
+.gender-bar__seg:last-child {
+  flex: 1;
+  border-left: 2px solid #ffffff;
+}
+
+/* Student status tile */
+.status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.status-item__label {
+  flex: 1;
+}
+
+.status-item strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.status-item .delta-chip {
+  min-width: 52px;
+  justify-content: flex-end;
+}
+
+.status-item__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Horizontal bars (Colleges) */
+.hbars {
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hbar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hbar-row__label {
+  width: 64px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.hbar-row__track {
+  flex: 1;
+  height: 16px;
+}
+
+.hbar-row__fill {
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--msu-maroon);
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+    width 0.3s,
+    opacity 0.15s;
 }
 
-.card--clickable:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+.hbar-row:hover .hbar-row__fill {
+  opacity: 0.8;
+}
+
+.hbar-row__value {
+  width: 48px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Address card */
+.map-body {
+  align-items: center;
+  justify-content: center;
 }
 
 .ph-map {
@@ -490,26 +834,10 @@ function downloadSummaryReport(cardName) {
   margin: 0 auto;
 }
 
-/* Year level horizontal bars — card stretches to match its row neighbor */
-.year-card {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.year-card__section {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
+/* Year level horizontal bars */
 .year-bars {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
   justify-content: space-around;
   gap: 14px;
-  margin-top: 8px;
 }
 
 .year-bar-row {
@@ -522,94 +850,81 @@ function downloadSummaryReport(cardName) {
   width: 70px;
   flex-shrink: 0;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-muted);
   font-weight: 600;
   text-align: right;
 }
 
 .year-bar-track {
   flex: 1;
-  background: #f0f0f2;
+  background: var(--track-bg);
   border-radius: 6px;
   overflow: hidden;
   height: 22px;
 }
 
 .year-bar-fill {
+  display: flex;
   height: 100%;
-  background: #312e81;
   border-radius: 6px;
+  overflow: hidden;
   transition: width 0.3s;
 }
 
-/* Age distribution histogram */
-.age-chart {
-  margin-top: 4px;
-  background: #f7f7f8;
-  border-radius: 12px;
-  padding: 16px 12px 8px;
-}
-
-.age-chart__bars {
-  display: flex;
-  align-items: flex-end;
-  height: 220px;
-  gap: 2px;
-}
-
-.age-bar-wrap {
-  flex: 1;
+.year-seg {
   height: 100%;
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
   align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  transition: width 0.3s;
 }
 
-.age-bar-value {
-  font-size: 10px;
-  color: #6b7280;
+.year-seg + .year-seg {
+  border-left: 2px solid #ffffff;
+}
+
+.year-bar-total {
+  width: 48px;
+  flex-shrink: 0;
+  font-size: 12px;
   font-weight: 600;
-  margin-bottom: 4px;
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 599px) {
-  .age-bar-value {
-    display: none;
+  .year-seg {
+    font-size: 0;
   }
 }
 
-.age-bar {
-  width: 100%;
-  background: #312e81;
-  border-radius: 3px 3px 0 0;
-  transition: height 0.3s;
-}
-
-.age-chart__labels {
+/* Age distribution */
+.age-summary {
   display: flex;
-  gap: 2px;
-  margin-top: 6px;
-}
-
-.age-chart__labels span {
-  flex: 1;
-  text-align: center;
-  font-size: 11px;
-  color: #6b7280;
-  font-weight: 600;
-}
-
-.age-chart__axis-title {
-  text-align: center;
-  font-size: 11px;
-  color: #9ca3af;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
   margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
-/* Blank card */
-.blank-card {
-  min-height: 260px;
-  height: 100%;
+.age-summary strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.age-summary__dot {
+  color: #d1d5db;
+}
+
+.age-card__chart {
+  margin-top: auto;
 }
 </style>

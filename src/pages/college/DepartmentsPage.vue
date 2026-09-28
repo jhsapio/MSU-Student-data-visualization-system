@@ -97,6 +97,7 @@
             <div class="card-title">Students by Department</div>
             <PieChart
               :slices="departments"
+              :color="college.color"
               :aria-label="`${college.label} students by department`"
               @select="goToDepartment"
             />

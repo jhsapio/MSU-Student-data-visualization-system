@@ -7,78 +7,103 @@
 
     <div class="text-h5 text-weight-bold">College Dashboard</div>
     <div class="text-subtitle2 text-grey-7">
-      Student population breakdown by college
+      Student population breakdown by college ·
+      {{ formatNumber(totalStudents) }} students across
+      {{ colleges.length }} colleges
     </div>
 
-    <div class="row q-col-gutter-md q-mt-lg">
+    <div class="row q-col-gutter-md q-mt-md">
       <div
         v-for="college in colleges"
         :key="college.label"
-        class="col-12 col-sm-6 col-md-4 col-lg-3"
+        class="col-12 col-sm-6 col-md-4 col-xl-3"
       >
         <q-card
-          class="dashboard-card college-card card--clickable"
-          :style="{ borderTopColor: college.color }"
+          class="dash-card dash-card--clickable"
+          tabindex="0"
           @click="goToDepartments(college)"
+          @keydown.enter.self="goToDepartments(college)"
         >
-          <q-card-section class="college-card__section">
-            <div class="card-menu">
-              <q-btn flat round dense icon="more_vert" size="sm" @click.stop>
-                <q-menu anchor="bottom right" self="top right">
-                  <q-list>
-                    <q-item
-                      clickable
-                      v-close-popup
-                      @click.stop="downloadSummaryReport(college.label)"
-                    >
-                      <q-item-section>Download Summary Report</q-item-section>
-                    </q-item>
-                  </q-list>
-                </q-menu>
-              </q-btn>
-            </div>
+          <div class="dash-card__menu">
+            <q-btn
+              flat
+              round
+              dense
+              icon="more_vert"
+              size="sm"
+              color="grey-7"
+              aria-label="More actions"
+              @click.stop
+            >
+              <q-menu anchor="bottom right" self="top right">
+                <q-list>
+                  <q-item
+                    clickable
+                    v-close-popup
+                    @click.stop="downloadSummaryReport(college.label)"
+                  >
+                    <q-item-section>Download Summary Report</q-item-section>
+                  </q-item>
+                </q-list>
+              </q-menu>
+            </q-btn>
+          </div>
 
-            <div class="row items-center no-wrap college-card__header">
+          <div class="college-card__header">
+            <span
+              class="college-badge"
+              :style="{ background: college.color + '1f' }"
+            >
               <span
-                class="college-dot"
+                class="college-badge__dot"
                 :style="{ background: college.color }"
               ></span>
-              <div>
-                <div class="card-title">{{ college.label }}</div>
-                <div v-if="college.name" class="college-name">
-                  {{ college.name }}
-                </div>
-              </div>
+              {{ college.label }}
+            </span>
+            <div class="college-name" :title="college.name">
+              {{ college.name }}
             </div>
+          </div>
 
-            <div class="text-caption text-grey-7">Total Students</div>
-            <div class="college-value">{{ formatNumber(college.value) }}</div>
-
-            <div class="college-share">
-              <div class="college-share__track">
-                <div
-                  class="college-share__fill"
-                  :style="{
-                    width: sharePercent(college.value) + '%',
-                    background: college.color
-                  }"
-                ></div>
-              </div>
-              <span class="college-share__label">
-                {{ sharePercent(college.value) }}% of all students
+          <div class="college-share">
+            <div class="college-share__meta">
+              <span>Share of all students</span>
+              <span class="college-share__percent">
+                {{ sharePercent(college.value) }}%
               </span>
             </div>
-
-            <q-separator class="q-my-md" />
-
-            <div class="text-caption text-grey-7 q-mb-sm">
-              Students by Department
+            <div class="college-share__track">
+              <div
+                class="college-share__fill"
+                :style="{
+                  width: sharePercent(college.value) + '%',
+                  background: college.color
+                }"
+              ></div>
             </div>
+          </div>
+
+          <div class="college-card__body">
+            <div class="section-label">Students by Department</div>
             <PieChart
               :slices="college.departments"
+              :color="college.color"
               :aria-label="`${college.label} students by department`"
             />
-          </q-card-section>
+          </div>
+
+          <div class="dash-card__footer">
+            <span>
+              {{ college.departments.length }}
+              {{
+                college.departments.length === 1 ? 'department' : 'departments'
+              }}
+            </span>
+            <span class="dash-card__cta">
+              View departments
+              <q-icon name="chevron_right" size="18px" />
+            </span>
+          </div>
         </q-card>
       </div>
     </div>
@@ -116,95 +141,88 @@ function downloadSummaryReport(collegeName) {
 </script>
 
 <style scoped>
-.dashboard-card {
-  position: relative;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-}
-
-.card--clickable {
-  cursor: pointer;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.card--clickable:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
-}
-
-.college-card {
-  height: 100%;
-  border-top: 4px solid transparent;
-}
-
-.college-card__section {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.card-menu {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 1;
-}
-
 .college-card__header {
-  gap: 8px;
-  margin-bottom: 4px;
+  padding-right: 28px;
 }
 
-.college-dot {
-  width: 12px;
-  height: 12px;
+/* Dark text on a light tint of the college color keeps contrast readable
+   for every college color (yellow/lime text on white would not be). */
+.college-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-strong);
+}
+
+.college-badge__dot {
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.card-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #374151;
 }
 
 .college-name {
-  font-size: 0.75rem;
-  color: #6b7280;
-  line-height: 1.2;
-}
-
-.college-value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #1f3c88;
-  line-height: 1;
+  margin-top: 8px;
+  min-height: 2.5em;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text-body);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .college-share {
   margin-top: 12px;
 }
 
+.college-share__meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.college-share__percent {
+  font-weight: 600;
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
 .college-share__track {
-  background: #f0f0f2;
-  border-radius: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track-bg);
   overflow: hidden;
-  height: 8px;
 }
 
 .college-share__fill {
   height: 100%;
-  border-radius: 6px;
+  border-radius: 999px;
   transition: width 0.3s;
 }
 
-.college-share__label {
-  display: block;
-  margin-top: 4px;
+.college-card__body {
+  flex: 1;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-divider);
+}
+
+.section-label {
+  margin-bottom: 12px;
   font-size: 0.75rem;
-  color: #6b7280;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 </style>

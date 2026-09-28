@@ -34,14 +34,15 @@ const programs = (total, split) => {
   })
 }
 
-const departments = (...counts) =>
-  counts.map((value, i) => {
+// Each entry is [department name, student count].
+const departments = (...entries) =>
+  entries.map(([label, value], i) => {
     const deptPrograms = programs(
       value,
       PROGRAM_SPLITS[i % PROGRAM_SPLITS.length]
     )
     return {
-      label: `Department ${i + 1}`,
+      label,
       value,
       previousValue: deptPrograms.reduce((s, p) => s + p.previousValue, 0),
       programs: deptPrograms
@@ -52,10 +53,17 @@ const rawColleges = [
   {
     label: 'COE',
     name: 'College of Engineering',
-    color: '#ef4444',
+    color: '#dc2626',
     male: 560,
     previousValue: 760,
-    departments: departments(250, 200, 180, 170)
+    departments: departments(
+      ['Agriculture and Biosystem Engineering', 290],
+      ['Civil Engineering', 190],
+      ['Chemical Engineering', 230],
+      ['Mechanical Engineering', 245],
+      ['Electrical and Electronics Engineering', 120],
+      ['Division of Engineering Technology', 236]
+    )
   },
   {
     label: 'CED',
@@ -63,23 +71,36 @@ const rawColleges = [
     color: '#1e1b8f',
     male: 420,
     previousValue: 1150,
-    departments: departments(400, 350, 250, 200)
+    departments: departments(
+      ['Department of Elementary Teaching', 400],
+      ['Department of Secondary Teaching', 350],
+      ['Department of Home Economics', 250],
+      ['Department of Graduate Education', 200]
+    )
   },
   {
     label: 'CBAA',
     name: 'College of Business Administration and Accountancy',
-    color: '#d4a017',
+    color: '#b45309',
     male: 410,
     previousValue: 920,
-    departments: departments(380, 320, 250)
+    departments: departments(
+      ['Accountancy Department', 380],
+      ['Economics Department', 320],
+      ['Management Department', 250],
+      ['Marketing Department', 250]
+    )
   },
   {
     label: 'CFAS',
     name: 'College of Fisheries and Aquatic Sciences',
-    color: '#38bdf8',
+    color: '#0284c7',
     male: 170,
     previousValue: 340,
-    departments: departments(200, 150)
+    departments: departments(
+      ['Fisheries Science Department', 200],
+      ['Technology Department', 150]
+    )
   },
   {
     label: 'KFCIAAS',
@@ -87,31 +108,55 @@ const rawColleges = [
     color: '#0f3d3e',
     male: 330,
     previousValue: 610,
-    departments: departments(250, 220, 180)
+    departments: departments(
+      ['Islamic Studies Department', 250],
+      ['International Relations Department', 220],
+      ['Islamic Banking and Finance Department', 180],
+      ['Graduate Program Department', 220]
+    )
   },
   {
     label: 'CFES',
     name: 'College of Forestry and Environmental Sciences',
-    color: '#1a7a4c',
+    color: '#15803d',
     male: 240,
     previousValue: 470,
-    departments: departments(250, 200)
+    departments: departments(
+      ['Department of Envinronmental Studies', 250],
+      ['Department of Forestry', 200],
+      ['Department of Graduate Studies', 200]
+    )
   },
   {
     label: 'CSSH',
     name: 'College of Social Sciences and Humanities',
-    color: '#fde047',
+    color: '#ca8a04',
     male: 360,
     previousValue: 820,
-    departments: departments(250, 220, 200, 180)
+    departments: departments(
+      ['PhilosophyDepartment', 250],
+      ['History Department', 220],
+      ['Psychology Department', 200],
+      ['English Department', 180],
+      ['Political Studies Department', 250],
+      ['Filipino Department', 220],
+      ['Library and Information Science Department', 200],
+      ['Communication and Media Studies Department', 180],
+      ['Sociology Department', 250],
+      ['Graduate Studies Department', 220]
+    )
   },
   {
     label: 'CHS',
     name: 'College of Health Sciences',
-    color: '#2dd4bf',
+    color: '#0d9488',
     male: 250,
     previousValue: 770,
-    departments: departments(350, 250, 200)
+    departments: departments(
+      ['Nursing Department', 350],
+      ['Midwifery Department', 250],
+      ['Graduate Studies Department', 200]
+    )
   },
   {
     label: 'CSPEAR',
@@ -119,15 +164,26 @@ const rawColleges = [
     color: '#7f1d1d',
     male: 95,
     previousValue: 140,
-    departments: departments(90, 60)
+    departments: departments(
+      ['Athletics Department', 90],
+      ['Service Physical Education Department', 60],
+      ['Professional Studies Department', 60]
+    )
   },
   {
     label: 'COA',
     name: 'College of Agriculture',
-    color: '#22c55e',
+    color: '#65a30d',
     male: 330,
     previousValue: 585,
-    departments: departments(300, 180, 120)
+    departments: departments(
+      ['Agribusiness Management', 300],
+      ['Agricultural Education and Extension Management Department', 180],
+      ['Animal Science Department', 120],
+      ['Plant Science Department', 120],
+      ['Soil Science Department', 120],
+      ['Graduate Studies Program', 120]
+    )
   },
   {
     label: 'CPA',
@@ -135,23 +191,50 @@ const rawColleges = [
     color: '#1d4ed8',
     male: 520,
     previousValue: 870,
-    departments: departments(400, 300, 200)
+    departments: departments(
+      ['Department of Public Administration', 400],
+      ['Department of Social Work', 300],
+      ['Department of Sustainable Community Development', 200],
+      ['Department of Graduate Studies', 300]
+    )
   },
   {
     label: 'CHTM',
     name: 'College of Hospitality and Tourism Management',
-    color: '#f97316',
+    color: '#ea580c',
     male: 170,
     previousValue: 380,
-    departments: departments(250, 150)
+    departments: departments(
+      ['Hospitality Management Department', 250],
+      ['Tourism Management Department 2', 150]
+    )
   },
   {
     label: 'COL',
     name: 'College of Law',
-    color: '#c084fc',
+    color: '#9333ea',
     male: 390,
     previousValue: 720,
-    departments: departments(450, 300)
+    departments: departments(['Juris Doctor Department', 450])
+  },
+  {
+    label: 'CICS',
+    name: 'College of Informations and Computing Sciences',
+    color: '#4f46e5',
+    male: 390,
+    previousValue: 720,
+    departments: departments(
+      ['Department of Information Sciences', 400],
+      ['Department of Computing Sciences', 90]
+    )
+  },
+  {
+    label: 'COM',
+    name: 'College of Medicine',
+    color: '#be123c',
+    male: 290,
+    previousValue: 720,
+    departments: departments(['Department', 400])
   }
 ]
 
@@ -242,6 +325,10 @@ const semesterLabel = stepsBack => {
   }
   return `${term === 1 ? '1st' : '2nd'} Sem ${startYear}–${startYear + 1}`
 }
+
+// Returns the last `count` semester labels, newest first
+export const getSemesterLabels = count =>
+  Array.from({ length: count }, (_, stepsBack) => semesterLabel(stepsBack))
 
 // Returns the last `count` semesters, oldest first: [{ label, value }]
 export const getProgramHistory = (program, count) => {
