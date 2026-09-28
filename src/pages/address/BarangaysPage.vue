@@ -8,7 +8,7 @@
             <q-icon name="chevron_right" color="grey-5" size="18px" />
           </template>
           <q-breadcrumbs-el
-            label="Address"
+            label="Regions"
             icon="location_on"
             :to="{ name: 'address' }"
             class="text-maroon"
