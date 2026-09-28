@@ -1,14 +1,14 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
     <!-- HEADER -->
-    <div class="row items-center justify-between q-mb-lg header-container">
-      <div>
+    <div class="row no-wrap items-center justify-between q-mb-lg header-container">
+      <div class="col">
         <q-breadcrumbs class="q-mb-sm breadcrumbs">
           <template #separator>
             <q-icon name="chevron_right" color="grey-5" size="18px" />
           </template>
           <q-breadcrumbs-el
-            label="Address"
+            label="Regions"
             icon="location_on"
             :to="{ name: 'address' }"
             class="text-maroon"
@@ -51,7 +51,7 @@
         v-if="city"
         color="maroon"
         text-color="white"
-        class="total-badge"
+        class="total-badge col-auto q-ml-md"
       >
         Total: {{ formatNumber(city.studentCount) }} students
       </q-badge>

@@ -1,14 +1,14 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
     <!-- HEADER -->
-    <div class="row items-center justify-between q-mb-lg header-container">
-      <div>
+    <div class="row no-wrap items-center justify-between q-mb-lg header-container">
+      <div class="col">
         <q-breadcrumbs class="q-mb-sm breadcrumbs">
           <template #separator>
             <q-icon name="chevron_right" color="grey-5" size="18px" />
           </template>
           <q-breadcrumbs-el
-            label="Address"
+            label="Regions"
             icon="location_on"
             :to="{ name: 'address' }"
             class="text-maroon"
@@ -28,7 +28,7 @@
         </div>
       </div>
 
-      <q-badge v-if="region" color="maroon" text-color="white" class="total-badge">
+      <q-badge v-if="region" color="maroon" text-color="white" class="total-badge col-auto q-ml-md">
         Total: {{ formatNumber(region.studentCount) }} students
       </q-badge>
     </div>
@@ -84,11 +84,7 @@
               <q-td key="name" :props="props">
                 <div class="row items-center no-wrap">
                   <q-icon
-                    :name="
-                      props.row.type === 'independent-city'
-                        ? 'location_city'
-                        : 'map'
-                    "
+                    :name="ROW_ICONS[props.row.type]"
                     size="16px"
                     color="maroon"
                     class="q-mr-xs"
@@ -97,12 +93,12 @@
                     props.row.name
                   }}</span>
                   <q-badge
-                    v-if="props.row.type === 'independent-city'"
+                    v-if="ROW_BADGES[props.row.type]"
                     outline
                     color="grey-7"
                     class="q-ml-sm text-caption"
                   >
-                    Independent City
+                    {{ ROW_BADGES[props.row.type] }}
                   </q-badge>
                 </div>
               </q-td>
@@ -146,6 +142,17 @@ const router = useRouter()
 
 const formatNumber = n => n.toLocaleString('en-US')
 
+const ROW_ICONS = {
+  province: 'map',
+  'independent-city': 'location_city',
+  municipality: 'holiday_village'
+}
+// Provinces need no badge; everything else sits directly under the region.
+const ROW_BADGES = {
+  'independent-city': 'Independent City',
+  municipality: 'Municipality'
+}
+
 const loading = ref(true)
 const region = ref(null)
 const children = ref([])
@@ -171,14 +178,22 @@ const columns = [
   { name: 'action', label: '', field: 'action', align: 'right' }
 ]
 
+// Real provinces first, then independent cities/municipalities; each group
+// ordered by student count (highest first).
 const rows = computed(() => {
   const total = region.value?.studentCount || 0
-  return children.value.map(child => ({
-    ...child,
-    percentage: total
-      ? ((child.studentCount / total) * 100).toFixed(1)
-      : '0.0'
-  }))
+  const groupOf = child => (child.type === 'province' ? 0 : 1)
+  return [...children.value]
+    .sort(
+      (a, b) =>
+        groupOf(a) - groupOf(b) || b.studentCount - a.studentCount
+    )
+    .map(child => ({
+      ...child,
+      percentage: total
+        ? ((child.studentCount / total) * 100).toFixed(1)
+        : '0.0'
+    }))
 })
 
 function goToDivision(code) {
