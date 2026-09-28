@@ -100,6 +100,17 @@
                   >
                     {{ ROW_BADGES[props.row.type] }}
                   </q-badge>
+                  <q-icon
+                    v-if="ROW_BADGES[props.row.type]"
+                    name="info_outline"
+                    size="14px"
+                    color="grey-5"
+                    class="q-ml-xs"
+                  >
+                    <q-tooltip anchor="top middle" self="bottom middle">
+                      No province — sits directly under the region.
+                    </q-tooltip>
+                  </q-icon>
                 </div>
               </q-td>
               <q-td key="studentCount" :props="props" class="text-weight-bold">
