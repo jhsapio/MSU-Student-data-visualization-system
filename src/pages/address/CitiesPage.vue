@@ -63,10 +63,23 @@
         <q-card class="shadow-1 report-card border-radius-12 full-height">
           <q-card-section>
             <div
-              class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
+              class="row items-center justify-between q-gutter-xs q-mb-md"
             >
-              <q-icon name="bar_chart" class="text-maroon" size="22px" />
-              <span>{{ childLabel }}</span>
+              <div class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9">
+                <q-icon name="bar_chart" class="text-maroon" size="22px" />
+                <span>{{ childLabel }}</span>
+              </div>
+
+              <div v-if="childLabel !== 'Districts'" class="row items-center q-gutter-md chart-legend">
+                <div class="row items-center q-gutter-xs">
+                  <div class="legend-dot" :style="{ backgroundColor: CITY_COLOR }"></div>
+                  <span class="text-caption text-grey-7">City</span>
+                </div>
+                <div class="row items-center q-gutter-xs">
+                  <div class="legend-dot" :style="{ backgroundColor: MUNICIPALITY_COLOR }"></div>
+                  <span class="text-caption text-grey-7">Municipality</span>
+                </div>
+              </div>
             </div>
 
             <div class="bar-scroll">
@@ -101,7 +114,15 @@
                 @click="goToBarangays(child.code)"
               >
                 <q-item-section avatar>
-                  <div class="rank-badge">{{ index + 1 }}</div>
+                  <div
+                    class="rank-badge"
+                    :style="{
+                      color: barColor(child),
+                      backgroundColor: barColor(child) + '1a'
+                    }"
+                  >
+                    {{ index + 1 }}
+                  </div>
                 </q-item-section>
                 <q-item-section>
                   <div class="text-weight-medium text-grey-9">{{
@@ -165,6 +186,8 @@ import {
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
 const BAR_HEIGHT = 28
+const CITY_COLOR = '#800000'
+const MUNICIPALITY_COLOR = '#0891b2'
 const TYPE_LABELS = {
   city: 'City',
   municipality: 'Municipality',
@@ -237,13 +260,20 @@ const chartHeight = computed(() =>
   Math.max(240, sortedChildren.value.length * BAR_HEIGHT + 40)
 )
 
+// City/district vs. municipality, in colors distinguishable under all
+// forms of color blindness (not a red/green pairing).
+const barColor = child =>
+  child.type === 'municipality' ? MUNICIPALITY_COLOR : CITY_COLOR
+
 const chartData = computed(() => ({
   labels: sortedChildren.value.map(child => child.name),
   datasets: [
     {
       data: sortedChildren.value.map(child => child.studentCount),
-      backgroundColor: '#800000',
-      hoverBackgroundColor: '#a52a2a',
+      backgroundColor: sortedChildren.value.map(barColor),
+      hoverBackgroundColor: sortedChildren.value.map(child =>
+        child.type === 'municipality' ? '#0e7490' : '#a52a2a'
+      ),
       borderRadius: 4,
       barThickness: 18
     }
@@ -324,6 +354,12 @@ function goToBarangays(cityCode) {
 .child-list {
   max-height: 480px;
   overflow-y: auto;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 
 .rank-badge {
