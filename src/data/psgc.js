@@ -83,11 +83,12 @@ export async function getRegion(regionCode) {
   return regions.find(region => region.code === regionCode) || null
 }
 
-// Everything directly under a region: provinces and independent cities.
+// Everything directly under a region: provinces, plus cities and
+// municipalities that have no province (independent cities, Pateros, and
+// BARMM's Special Geographic Area municipalities).
 // `hasSubdivisions` says whether the next level is cities/municipalities
 // (a province, or the City of Manila with its districts) or barangays
-// directly (an independent city, or Pateros — a municipality that PSGC
-// lists at the province level).
+// directly.
 export async function getRegionChildren(regionCode) {
   const [region, provinces, independentCities, citiesMunicipalities] =
     await Promise.all([
@@ -116,7 +117,7 @@ export async function getRegionChildren(regionCode) {
       .map(c => ({
         ...c,
         hasSubdivisions: parentCodes.has(c.code),
-        type: 'independent-city'
+        type: c.isCity === false ? 'municipality' : 'independent-city'
       }))
   ].sort((a, b) => a.name.localeCompare(b.name))
 

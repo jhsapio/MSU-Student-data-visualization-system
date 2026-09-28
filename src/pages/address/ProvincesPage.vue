@@ -84,11 +84,7 @@
               <q-td key="name" :props="props">
                 <div class="row items-center no-wrap">
                   <q-icon
-                    :name="
-                      props.row.type === 'independent-city'
-                        ? 'location_city'
-                        : 'map'
-                    "
+                    :name="ROW_ICONS[props.row.type]"
                     size="16px"
                     color="maroon"
                     class="q-mr-xs"
@@ -97,12 +93,12 @@
                     props.row.name
                   }}</span>
                   <q-badge
-                    v-if="props.row.type === 'independent-city'"
+                    v-if="ROW_BADGES[props.row.type]"
                     outline
                     color="grey-7"
                     class="q-ml-sm text-caption"
                   >
-                    Independent City
+                    {{ ROW_BADGES[props.row.type] }}
                   </q-badge>
                 </div>
               </q-td>
@@ -145,6 +141,17 @@ const route = useRoute()
 const router = useRouter()
 
 const formatNumber = n => n.toLocaleString('en-US')
+
+const ROW_ICONS = {
+  province: 'map',
+  'independent-city': 'location_city',
+  municipality: 'holiday_village'
+}
+// Provinces need no badge; everything else sits directly under the region.
+const ROW_BADGES = {
+  'independent-city': 'Independent City',
+  municipality: 'Municipality'
+}
 
 const loading = ref(true)
 const region = ref(null)
