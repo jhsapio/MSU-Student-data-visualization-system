@@ -53,7 +53,7 @@ const rawColleges = [
   {
     label: 'COE',
     name: 'College of Engineering',
-    color: '#ef4444',
+    color: '#dc2626',
     male: 560,
     previousValue: 760,
     departments: departments(
@@ -81,7 +81,7 @@ const rawColleges = [
   {
     label: 'CBAA',
     name: 'College of Business Administration and Accountancy',
-    color: '#d4a017',
+    color: '#b45309',
     male: 410,
     previousValue: 920,
     departments: departments(
@@ -94,7 +94,7 @@ const rawColleges = [
   {
     label: 'CFAS',
     name: 'College of Fisheries and Aquatic Sciences',
-    color: '#38bdf8',
+    color: '#0284c7',
     male: 170,
     previousValue: 340,
     departments: departments(
@@ -118,7 +118,7 @@ const rawColleges = [
   {
     label: 'CFES',
     name: 'College of Forestry and Environmental Sciences',
-    color: '#1a7a4c',
+    color: '#15803d',
     male: 240,
     previousValue: 470,
     departments: departments(
@@ -130,7 +130,7 @@ const rawColleges = [
   {
     label: 'CSSH',
     name: 'College of Social Sciences and Humanities',
-    color: '#fde047',
+    color: '#ca8a04',
     male: 360,
     previousValue: 820,
     departments: departments(
@@ -149,7 +149,7 @@ const rawColleges = [
   {
     label: 'CHS',
     name: 'College of Health Sciences',
-    color: '#2dd4bf',
+    color: '#0d9488',
     male: 250,
     previousValue: 770,
     departments: departments(
@@ -173,7 +173,7 @@ const rawColleges = [
   {
     label: 'COA',
     name: 'College of Agriculture',
-    color: '#22c55e',
+    color: '#65a30d',
     male: 330,
     previousValue: 585,
     departments: departments(
@@ -201,7 +201,7 @@ const rawColleges = [
   {
     label: 'CHTM',
     name: 'College of Hospitality and Tourism Management',
-    color: '#f97316',
+    color: '#ea580c',
     male: 170,
     previousValue: 380,
     departments: departments(
@@ -212,7 +212,7 @@ const rawColleges = [
   {
     label: 'COL',
     name: 'College of Law',
-    color: '#c084fc',
+    color: '#9333ea',
     male: 390,
     previousValue: 720,
     departments: departments(['Juris Doctor Department', 450])
@@ -220,7 +220,7 @@ const rawColleges = [
   {
     label: 'CICS',
     name: 'College of Informations and Computing Sciences',
-    color: 'blue',
+    color: '#4f46e5',
     male: 390,
     previousValue: 720,
     departments: departments(
@@ -231,7 +231,7 @@ const rawColleges = [
   {
     label: 'COM',
     name: 'College of Medicine',
-    color: 'Red',
+    color: '#be123c',
     male: 290,
     previousValue: 720,
     departments: departments(['Department', 400])
@@ -325,6 +325,10 @@ const semesterLabel = stepsBack => {
   }
   return `${term === 1 ? '1st' : '2nd'} Sem ${startYear}–${startYear + 1}`
 }
+
+// Returns the last `count` semester labels, newest first
+export const getSemesterLabels = count =>
+  Array.from({ length: count }, (_, stepsBack) => semesterLabel(stepsBack))
 
 // Returns the last `count` semesters, oldest first: [{ label, value }]
 export const getProgramHistory = (program, count) => {
