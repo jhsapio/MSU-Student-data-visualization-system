@@ -22,10 +22,6 @@
           Student population breakdown by department
         </div>
       </div>
-
-      <q-badge v-if="college" color="primary" class="total-badge">
-        Total: {{ formatNumber(college.value) }} students
-      </q-badge>
     </div>
 
     <div v-if="!college" class="text-center text-grey-6 q-pa-xl">
@@ -210,11 +206,6 @@ const departmentRows = computed(() => {
   height: 14px;
   border-radius: 50%;
   flex-shrink: 0;
-}
-
-.total-badge {
-  font-size: 0.85rem;
-  padding: 6px 14px;
 }
 
 .stat-card {
