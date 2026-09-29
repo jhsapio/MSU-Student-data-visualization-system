@@ -51,6 +51,7 @@
         <div class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md">
           <q-icon name="account_balance" class="text-maroon" size="22px" />
           <span>Provinces &amp; Independent Cities</span>
+          <span class="text-caption text-grey-6 q-ml-sm">{{ summary }}</span>
         </div>
 
         <q-table
@@ -153,6 +154,20 @@ const route = useRoute()
 const router = useRouter()
 
 const formatNumber = n => n.toLocaleString('en-US')
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+
+// e.g. "6 provinces · 8 municipalities"
+const summary = computed(() => {
+  const count = type => children.value.filter(c => c.type === type).length
+  return [
+    plural(count('province'), 'province', 'provinces'),
+    plural(count('independent-city'), 'independent city', 'independent cities'),
+    plural(count('municipality'), 'municipality', 'municipalities')
+  ]
+    .filter(part => !part.startsWith('0 '))
+    .join(' · ')
+})
 
 const ROW_ICONS = {
   province: 'map',

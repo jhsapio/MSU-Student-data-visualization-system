@@ -104,6 +104,9 @@
                 size="22px"
               />
               <span>{{ childLabel }} Breakdown</span>
+              <span class="text-caption text-grey-6 q-ml-sm">{{
+                childSummary
+              }}</span>
             </div>
 
             <q-list separator class="child-list">
@@ -154,6 +157,9 @@
         >
           <q-icon name="holiday_village" class="text-maroon" size="22px" />
           <span>Barangays</span>
+          <span class="text-caption text-grey-6 q-ml-sm">{{
+            plural(barangays.length, 'barangay', 'barangays')
+          }}</span>
         </div>
 
         <BarangayTable
@@ -199,6 +205,20 @@ const route = useRoute()
 const router = useRouter()
 
 const formatNumber = n => n.toLocaleString('en-US')
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+
+// e.g. "1 city · 39 municipalities", or "14 districts" for Manila
+const childSummary = computed(() => {
+  const count = type => children.value.filter(c => c.type === type).length
+  return [
+    plural(count('city'), 'city', 'cities'),
+    plural(count('district'), 'district', 'districts'),
+    plural(count('municipality'), 'municipality', 'municipalities')
+  ]
+    .filter(part => !part.startsWith('0 '))
+    .join(' · ')
+})
 
 const loading = ref(true)
 const region = ref(null)

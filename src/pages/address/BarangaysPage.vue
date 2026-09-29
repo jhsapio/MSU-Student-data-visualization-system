@@ -73,6 +73,9 @@
         >
           <q-icon name="holiday_village" class="text-maroon" size="22px" />
           <span>Barangays</span>
+          <span class="text-caption text-grey-6 q-ml-sm">{{
+            barangays.length === 1 ? '1 barangay' : `${barangays.length} barangays`
+          }}</span>
         </div>
 
         <BarangayTable :barangays="barangays" :total="city.studentCount" />
