@@ -92,6 +92,14 @@ const rawColleges = [
     )
   },
   {
+    label: 'CNSM',
+    name: 'College of Natural Sciences and Mathematics',
+    color: '#bc2b27',
+    male: 290,
+    previousValue: 720,
+    departments: departments(['Department', 400])
+  },
+  {
     label: 'CFAS',
     name: 'College of Fisheries and Aquatic Sciences',
     color: '#0197F6',
