@@ -100,83 +100,89 @@
       </div>
     </div>
 
-    <q-card v-if="college && departments.length" class="dashboard-card">
-      <q-card-section class="q-pa-lg">
-        <div class="card-title q-mb-md">Students by Department</div>
-        <PieChart
-          layout="side"
-          show-change
-          :slices="departmentSlices"
-          :color="college.color"
-          :center-value="departments.length"
-          :center-label="
-            departments.length === 1 ? 'department' : 'departments'
-          "
-          :aria-label="`${college.label} students by department`"
-          @select="slice => goToDepartment(slice.dept)"
-        />
-      </q-card-section>
-    </q-card>
+    <div v-if="college && departments.length" class="row q-col-gutter-md">
+      <div class="col-12 col-md-7">
+        <q-card class="dashboard-card full-height">
+          <q-card-section class="q-pa-lg">
+            <div class="card-title q-mb-md">Students by Department</div>
+            <PieChart
+              layout="side"
+              show-change
+              :slices="departmentSlices"
+              :color="college.color"
+              :center-value="departments.length"
+              :center-label="
+                departments.length === 1 ? 'department' : 'departments'
+              "
+              :aria-label="`${college.label} students by department`"
+              @select="slice => goToDepartment(slice.dept)"
+            />
+          </q-card-section>
+        </q-card>
+      </div>
 
-    <q-card v-if="college && departments.length" class="dashboard-card q-mt-md">
-      <q-card-section class="q-pa-lg">
-        <div class="card-title">Students by Year Level</div>
-        <div class="text-caption text-grey-7 q-mb-md">Split by gender</div>
+      <div class="col-12 col-md-5">
+        <q-card class="dashboard-card full-height">
+          <q-card-section class="q-pa-lg">
+            <div class="card-title">Students by Year Level</div>
+            <div class="text-caption text-grey-7 q-mb-md">Split by gender</div>
 
-        <div class="year-bars">
-          <div
-            v-for="year in yearLevelBars"
-            :key="year.label"
-            class="year-bar-row"
-          >
-            <span class="year-bar-label">{{ year.label }}</span>
-            <div class="year-bar-track">
+            <div class="year-bars">
               <div
-                class="year-bar-fill"
-                :style="{ width: year.widthPercent + '%' }"
+                v-for="year in yearLevelBars"
+                :key="year.label"
+                class="year-bar-row"
               >
-                <div
-                  class="year-seg year-seg--male"
-                  :style="{ width: year.malePercent + '%' }"
-                >
-                  {{ formatNumber(year.male) }}
-                  <q-tooltip>
-                    {{ year.label }} · Male:
-                    {{ formatNumber(year.male) }}
-                    ({{ year.malePercent.toFixed(1) }}%)
-                  </q-tooltip>
+                <span class="year-bar-label">{{ year.label }}</span>
+                <div class="year-bar-track">
+                  <div
+                    class="year-bar-fill"
+                    :style="{ width: year.widthPercent + '%' }"
+                  >
+                    <div
+                      class="year-seg year-seg--male"
+                      :style="{ width: year.malePercent + '%' }"
+                    >
+                      {{ formatNumber(year.male) }}
+                      <q-tooltip>
+                        {{ year.label }} · Male:
+                        {{ formatNumber(year.male) }}
+                        ({{ year.malePercent.toFixed(1) }}%)
+                      </q-tooltip>
+                    </div>
+                    <div
+                      class="year-seg year-seg--female"
+                      :style="{ width: 100 - year.malePercent + '%' }"
+                    >
+                      {{ formatNumber(year.female) }}
+                      <q-tooltip>
+                        {{ year.label }} · Female:
+                        {{ formatNumber(year.female) }}
+                        ({{ (100 - year.malePercent).toFixed(1) }}%)
+                      </q-tooltip>
+                    </div>
+                  </div>
                 </div>
-                <div
-                  class="year-seg year-seg--female"
-                  :style="{ width: 100 - year.malePercent + '%' }"
-                >
-                  {{ formatNumber(year.female) }}
-                  <q-tooltip>
-                    {{ year.label }} · Female:
-                    {{ formatNumber(year.female) }}
-                    ({{ (100 - year.malePercent).toFixed(1) }}%)
-                  </q-tooltip>
-                </div>
+                <span class="year-bar-total">
+                  {{ formatNumber(year.total) }}
+                </span>
               </div>
             </div>
-            <span class="year-bar-total">
-              {{ formatNumber(year.total) }}
-            </span>
-          </div>
-        </div>
 
-        <div class="row justify-center legend q-mt-md">
-          <span class="legend__item">
-            <span class="swatch year-seg--male"></span>
-            Male
-          </span>
-          <span class="legend__item">
-            <span class="swatch year-seg--female"></span>
-            Female
-          </span>
-        </div>
-      </q-card-section>
-    </q-card>
+            <div class="row justify-center legend q-mt-md">
+              <span class="legend__item">
+                <span class="swatch year-seg--male"></span>
+                Male
+              </span>
+              <span class="legend__item">
+                <span class="swatch year-seg--female"></span>
+                Female
+              </span>
+            </div>
+          </q-card-section>
+        </q-card>
+      </div>
+    </div>
   </q-page>
 </template>
 
@@ -362,6 +368,10 @@ const departmentSlices = computed(() =>
 .gender-bar__female {
   flex: 1;
   background: #ec4899;
+}
+
+.full-height {
+  height: 100%;
 }
 
 .card-title {
