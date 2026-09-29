@@ -49,8 +49,9 @@
       </q-badge>
     </div>
 
-    <div v-if="loading" class="text-center text-grey-6 q-pa-xl">
-      Loading...
+    <div v-if="loading" class="column items-center text-grey-6 q-pa-xl">
+      <q-spinner color="maroon" size="40px" />
+      <div class="text-caption q-mt-sm">Loading...</div>
     </div>
 
     <div v-else-if="!division" class="text-center text-grey-6 q-pa-xl">
