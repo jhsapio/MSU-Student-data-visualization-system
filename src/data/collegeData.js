@@ -68,7 +68,7 @@ const rawColleges = [
   {
     label: 'CED',
     name: 'College of Education',
-    color: '#1e1b8f',
+    color: '#1d4ed8',
     male: 420,
     previousValue: 1150,
     departments: departments(
@@ -188,7 +188,7 @@ const rawColleges = [
   {
     label: 'CPA',
     name: 'College of Public Affairs',
-    color: '#1d4ed8',
+    color: '#1e1b8f',
     male: 520,
     previousValue: 870,
     departments: departments(
