@@ -220,7 +220,7 @@ const rawColleges = [
   {
     label: 'CICS',
     name: 'College of Informations and Computing Sciences',
-    color: '#4f46e5',
+    color: '#006DBB',
     male: 390,
     previousValue: 720,
     departments: departments(
