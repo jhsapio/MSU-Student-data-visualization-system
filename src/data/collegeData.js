@@ -97,7 +97,12 @@ const rawColleges = [
     color: '#bc2b27',
     male: 290,
     previousValue: 720,
-    departments: departments(['Department', 400])
+    departments: departments(
+      ['Department of Biology', 160],
+      ['Department of Mathematics', 70],
+      ['Department of Chemistry', 50],
+      ['Department of Physics', 60]
+    )
   },
   {
     label: 'CFAS',
