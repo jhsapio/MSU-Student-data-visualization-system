@@ -5,16 +5,48 @@
       <q-breadcrumbs-el label="Colleges" />
     </q-breadcrumbs>
 
-    <div class="text-h5 text-weight-bold">College Dashboard</div>
-    <div class="text-subtitle2 text-grey-7">
-      Student population breakdown by college ·
-      {{ formatNumber(totalStudents) }} students across
-      {{ colleges.length }} colleges
+    <div class="college-header">
+      <div>
+        <div class="text-h5 text-weight-bold">College Dashboard</div>
+        <div class="text-subtitle2 text-grey-7">
+          Student population breakdown by college
+        </div>
+      </div>
+
+      <q-input
+        v-model="search"
+        class="college-search"
+        outlined
+        dense
+        clearable
+        debounce="150"
+        bg-color="white"
+        placeholder="Search colleges"
+        aria-label="Search colleges by name or acronym"
+      >
+        <template #prepend>
+          <q-icon name="search" />
+        </template>
+      </q-input>
+    </div>
+
+    <div v-if="query && !filteredColleges.length" class="college-empty">
+      <q-icon name="search_off" size="40px" color="grey-5" />
+      <div class="q-mt-sm">No colleges match “{{ search }}”</div>
+      <q-btn
+        flat
+        dense
+        no-caps
+        color="primary"
+        label="Clear search"
+        class="q-mt-xs"
+        @click="search = ''"
+      />
     </div>
 
     <div class="row q-col-gutter-md q-mt-md">
       <div
-        v-for="college in colleges"
+        v-for="college in filteredColleges"
         :key="college.label"
         class="col-12 col-sm-6 col-md-4 col-xl-3"
       >
@@ -111,12 +143,33 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { colleges, getCollegeSlug } from '../data/collegeData'
 import PieChart from '../components/charts/PieChart.vue'
 
+const route = useRoute()
 const router = useRouter()
+
+// Search term is mirrored to ?q= so it survives navigating into a college
+// and pressing back.
+const search = ref(route.query.q ?? '')
+
+watch(search, value => {
+  router.replace({ query: { ...route.query, q: value || undefined } })
+})
+
+const query = computed(() => (search.value ?? '').trim().toLowerCase())
+
+const filteredColleges = computed(() =>
+  query.value
+    ? colleges.filter(
+        c =>
+          c.label.toLowerCase().includes(query.value) ||
+          c.name.toLowerCase().includes(query.value)
+      )
+    : colleges
+)
 
 function goToDepartments(college) {
   router.push({
@@ -124,8 +177,6 @@ function goToDepartments(college) {
     params: { college: getCollegeSlug(college) }
   })
 }
-
-const formatNumber = n => n.toLocaleString('en-US')
 
 const totalStudents = computed(() =>
   colleges.reduce((sum, c) => sum + c.value, 0)
@@ -141,6 +192,34 @@ function downloadSummaryReport(collegeName) {
 </script>
 
 <style scoped>
+.college-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.college-search {
+  width: 100%;
+  max-width: 300px;
+}
+
+/* On narrow screens the search wraps under the title at full width. */
+@media (max-width: 599px) {
+  .college-search {
+    max-width: none;
+  }
+}
+
+.college-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 16px;
+  color: var(--text-muted);
+}
+
 .college-card__header {
   padding-right: 28px;
 }

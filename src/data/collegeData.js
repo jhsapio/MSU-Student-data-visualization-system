@@ -68,7 +68,7 @@ const rawColleges = [
   {
     label: 'CED',
     name: 'College of Education',
-    color: '#1e1b8f',
+    color: '#1d4ed8',
     male: 420,
     previousValue: 1150,
     departments: departments(
@@ -81,7 +81,7 @@ const rawColleges = [
   {
     label: 'CBAA',
     name: 'College of Business Administration and Accountancy',
-    color: '#b45309',
+    color: '#EE9B00',
     male: 410,
     previousValue: 920,
     departments: departments(
@@ -92,9 +92,22 @@ const rawColleges = [
     )
   },
   {
+    label: 'CNSM',
+    name: 'College of Natural Sciences and Mathematics',
+    color: '#bc2b27',
+    male: 290,
+    previousValue: 720,
+    departments: departments(
+      ['Department of Biology', 160],
+      ['Department of Mathematics', 70],
+      ['Department of Chemistry', 50],
+      ['Department of Physics', 60]
+    )
+  },
+  {
     label: 'CFAS',
     name: 'College of Fisheries and Aquatic Sciences',
-    color: '#0284c7',
+    color: '#0197F6',
     male: 170,
     previousValue: 340,
     departments: departments(
@@ -105,7 +118,7 @@ const rawColleges = [
   {
     label: 'KFCIAAS',
     name: 'King Faisal Center for Islamic Arabic and Asian Studies',
-    color: '#0f3d3e',
+    color: '#006b62',
     male: 330,
     previousValue: 610,
     departments: departments(
@@ -161,7 +174,7 @@ const rawColleges = [
   {
     label: 'CSPEAR',
     name: 'College of Sports, Physical Education, and Recreation',
-    color: '#7f1d1d',
+    color: '#8D1000',
     male: 95,
     previousValue: 140,
     departments: departments(
@@ -188,7 +201,7 @@ const rawColleges = [
   {
     label: 'CPA',
     name: 'College of Public Affairs',
-    color: '#1d4ed8',
+    color: '#1e1b8f',
     male: 520,
     previousValue: 870,
     departments: departments(
@@ -220,7 +233,7 @@ const rawColleges = [
   {
     label: 'CICS',
     name: 'College of Informations and Computing Sciences',
-    color: '#4f46e5',
+    color: '#006DBB',
     male: 390,
     previousValue: 720,
     departments: departments(
@@ -305,6 +318,22 @@ export const getProgramBreakdown = (college, program) => {
     }
   })
 }
+
+// A whole college's year-level/gender split: the sum of its programs'
+// breakdowns, so it agrees with the per-program pages.
+export const getCollegeYearLevels = college =>
+  YEAR_LEVELS.map((label, i) => {
+    let male = 0
+    let female = 0
+    college.departments.forEach(dept =>
+      dept.programs.forEach(program => {
+        const year = getProgramBreakdown(college, program)[i]
+        male += year.male
+        female += year.female
+      })
+    )
+    return { label, male, female }
+  })
 
 // Mock semester history. The current semester is 1st Sem AY 2026–2027;
 // the two most recent points are a program's `value` and `previousValue`,
