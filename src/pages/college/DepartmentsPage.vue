@@ -117,13 +117,77 @@
         />
       </q-card-section>
     </q-card>
+
+    <q-card v-if="college && departments.length" class="dashboard-card q-mt-md">
+      <q-card-section class="q-pa-lg">
+        <div class="card-title">Students by Year Level</div>
+        <div class="text-caption text-grey-7 q-mb-md">Split by gender</div>
+
+        <div class="year-bars">
+          <div
+            v-for="year in yearLevelBars"
+            :key="year.label"
+            class="year-bar-row"
+          >
+            <span class="year-bar-label">{{ year.label }}</span>
+            <div class="year-bar-track">
+              <div
+                class="year-bar-fill"
+                :style="{ width: year.widthPercent + '%' }"
+              >
+                <div
+                  class="year-seg year-seg--male"
+                  :style="{ width: year.malePercent + '%' }"
+                >
+                  {{ formatNumber(year.male) }}
+                  <q-tooltip>
+                    {{ year.label }} · Male:
+                    {{ formatNumber(year.male) }}
+                    ({{ year.malePercent.toFixed(1) }}%)
+                  </q-tooltip>
+                </div>
+                <div
+                  class="year-seg year-seg--female"
+                  :style="{ width: 100 - year.malePercent + '%' }"
+                >
+                  {{ formatNumber(year.female) }}
+                  <q-tooltip>
+                    {{ year.label }} · Female:
+                    {{ formatNumber(year.female) }}
+                    ({{ (100 - year.malePercent).toFixed(1) }}%)
+                  </q-tooltip>
+                </div>
+              </div>
+            </div>
+            <span class="year-bar-total">
+              {{ formatNumber(year.total) }}
+            </span>
+          </div>
+        </div>
+
+        <div class="row justify-center legend q-mt-md">
+          <span class="legend__item">
+            <span class="swatch year-seg--male"></span>
+            Male
+          </span>
+          <span class="legend__item">
+            <span class="swatch year-seg--female"></span>
+            Female
+          </span>
+        </div>
+      </q-card-section>
+    </q-card>
   </q-page>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getCollegeBySlug, getDepartmentSlug } from '../../data/collegeData'
+import {
+  getCollegeBySlug,
+  getCollegeYearLevels,
+  getDepartmentSlug
+} from '../../data/collegeData'
 import PieChart from '../../components/charts/PieChart.vue'
 
 const route = useRoute()
@@ -160,6 +224,20 @@ const genderPercent = computed(() => {
   const { value = 0, male = 0 } = college.value || {}
   const malePct = value ? Math.round((male / value) * 100) : 0
   return { male: malePct, female: value ? 100 - malePct : 0 }
+})
+
+// Bar length is scaled to the largest year level; segments split it by gender
+const yearLevelBars = computed(() => {
+  if (!college.value) return []
+  const years = getCollegeYearLevels(college.value)
+  const totals = years.map(y => y.male + y.female)
+  const max = Math.max(...totals)
+  return years.map((year, i) => ({
+    ...year,
+    total: totals[i],
+    widthPercent: max ? (totals[i] / max) * 100 : 0,
+    malePercent: totals[i] ? (year.male / totals[i]) * 100 : 0
+  }))
 })
 
 // "Department of Biology" / "Biology Department" -> "Biology"; the page
@@ -291,5 +369,103 @@ const departmentSlices = computed(() =>
   font-weight: 600;
   color: #374151;
   margin-bottom: 8px;
+}
+
+/* Year level horizontal bars (same look as the main dashboard's) */
+.year-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.year-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.year-bar-label {
+  width: 70px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.year-bar-track {
+  flex: 1;
+  height: 22px;
+  background: var(--track-bg);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.year-bar-fill {
+  display: flex;
+  height: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  transition: width 0.3s;
+}
+
+.year-seg {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  transition: width 0.3s;
+}
+
+.year-seg + .year-seg {
+  border-left: 2px solid #ffffff;
+}
+
+.year-seg--male {
+  background: var(--color-male);
+}
+
+.year-seg--female {
+  background: var(--color-female);
+}
+
+.year-bar-total {
+  width: 48px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  gap: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+@media (max-width: 599px) {
+  .year-seg {
+    font-size: 0;
+  }
 }
 </style>

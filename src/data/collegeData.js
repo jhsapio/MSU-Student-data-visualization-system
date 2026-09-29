@@ -319,6 +319,22 @@ export const getProgramBreakdown = (college, program) => {
   })
 }
 
+// A whole college's year-level/gender split: the sum of its programs'
+// breakdowns, so it agrees with the per-program pages.
+export const getCollegeYearLevels = college =>
+  YEAR_LEVELS.map((label, i) => {
+    let male = 0
+    let female = 0
+    college.departments.forEach(dept =>
+      dept.programs.forEach(program => {
+        const year = getProgramBreakdown(college, program)[i]
+        male += year.male
+        female += year.female
+      })
+    )
+    return { label, male, female }
+  })
+
 // Mock semester history. The current semester is 1st Sem AY 2026–2027;
 // the two most recent points are a program's `value` and `previousValue`,
 // and older semesters are derived from fixed ratios so they stay stable.
