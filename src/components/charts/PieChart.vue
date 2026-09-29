@@ -421,12 +421,13 @@ function onSelect(arc) {
 /* Side layout: donut on the left, legend as a table of rows on the right */
 .pie-chart--side {
   flex-direction: row;
-  gap: 24px;
+  gap: 40px;
 }
 
 .pie-chart--side .pie-chart__plot {
   max-width: 180px;
   flex-shrink: 0;
+  margin: 12px 0 12px 16px;
 }
 
 .pie-chart--side .pie-chart__center-value {
@@ -473,6 +474,7 @@ function onSelect(arc) {
 
   .pie-chart--side .pie-chart__plot {
     max-width: 180px;
+    margin: 8px 0;
   }
 
   .pie-chart--side .pie-chart__legend-item {
