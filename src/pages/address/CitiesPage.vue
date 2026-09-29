@@ -289,7 +289,12 @@ const chartOptions = {
     legend: { display: false },
     tooltip: {
       callbacks: {
-        label: context => `${formatNumber(context.parsed.x)} students`
+        label: context => {
+          const child = sortedChildren.value[context.dataIndex]
+          const count = context.parsed.x
+          const noun = count === 1 ? 'student' : 'students'
+          return `${TYPE_LABELS[child.type]} · ${formatNumber(count)} ${noun}`
+        }
       }
     }
   },
