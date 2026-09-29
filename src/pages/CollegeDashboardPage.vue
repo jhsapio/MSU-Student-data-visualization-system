@@ -10,9 +10,6 @@
         <div class="text-h5 text-weight-bold">College Dashboard</div>
         <div class="text-subtitle2 text-grey-7">
           Student population breakdown by college
-          <template v-if="query">
-            · showing {{ filteredColleges.length }} of {{ colleges.length }}
-          </template>
         </div>
       </div>
 
