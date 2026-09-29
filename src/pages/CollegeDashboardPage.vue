@@ -5,14 +5,19 @@
       <q-breadcrumbs-el label="Colleges" />
     </q-breadcrumbs>
 
-    <div class="text-h5 text-weight-bold">College Dashboard</div>
-    <div class="text-subtitle2 text-grey-7">
-      Student population breakdown by college ·
-      {{ formatNumber(totalStudents) }} students across
-      {{ colleges.length }} colleges
-    </div>
+    <div class="college-header">
+      <div>
+        <div class="text-h5 text-weight-bold">College Dashboard</div>
+        <div class="text-subtitle2 text-grey-7">
+          Student population breakdown by college Â·
+          {{ formatNumber(totalStudents) }} students across
+          {{ colleges.length }} colleges
+          <template v-if="query">
+            Â· showing {{ filteredColleges.length }} of {{ colleges.length }}
+          </template>
+        </div>
+      </div>
 
-    <div class="college-search-row q-mt-md">
       <q-input
         v-model="search"
         class="college-search"
@@ -21,22 +26,18 @@
         clearable
         debounce="150"
         bg-color="white"
-        placeholder="Search college by name or acronym"
-        aria-label="Search colleges"
+        placeholder="Search colleges"
+        aria-label="Search colleges by name or acronym"
       >
         <template #prepend>
           <q-icon name="search" />
         </template>
       </q-input>
-      <div v-if="query" class="text-caption text-grey-7">
-        Showing {{ filteredColleges.length }} of {{ colleges.length }}
-        colleges
-      </div>
     </div>
 
     <div v-if="query && !filteredColleges.length" class="college-empty">
       <q-icon name="search_off" size="40px" color="grey-5" />
-      <div class="q-mt-sm">No colleges match “{{ search }}”</div>
+      <div class="q-mt-sm">No colleges match â€œ{{ search }}â€</div>
       <q-btn
         flat
         dense
@@ -48,7 +49,7 @@
       />
     </div>
 
-    <div class="row q-col-gutter-md q-mt-xs">
+    <div class="row q-col-gutter-md q-mt-md">
       <div
         v-for="college in filteredColleges"
         :key="college.label"
@@ -198,16 +199,24 @@ function downloadSummaryReport(collegeName) {
 </script>
 
 <style scoped>
-.college-search-row {
+.college-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
 }
 
 .college-search {
   width: 100%;
-  max-width: 360px;
+  max-width: 300px;
+}
+
+/* On narrow screens the search wraps under the title at full width. */
+@media (max-width: 599px) {
+  .college-search {
+    max-width: none;
+  }
 }
 
 .college-empty {
