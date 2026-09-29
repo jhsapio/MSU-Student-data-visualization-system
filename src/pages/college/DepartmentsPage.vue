@@ -287,7 +287,9 @@ const departmentSlices = computed(() =>
   flex-shrink: 0;
 }
 
+/* Every stat card stretches to the tallest one (Gender) in its row */
 .stat-card {
+  height: 100%;
   min-height: 112px;
 }
 
