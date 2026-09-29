@@ -9,11 +9,9 @@
       <div>
         <div class="text-h5 text-weight-bold">College Dashboard</div>
         <div class="text-subtitle2 text-grey-7">
-          Student population breakdown by college Â·
-          {{ formatNumber(totalStudents) }} students across
-          {{ colleges.length }} colleges
+          Student population breakdown by college
           <template v-if="query">
-            Â· showing {{ filteredColleges.length }} of {{ colleges.length }}
+            · showing {{ filteredColleges.length }} of {{ colleges.length }}
           </template>
         </div>
       </div>
@@ -37,7 +35,7 @@
 
     <div v-if="query && !filteredColleges.length" class="college-empty">
       <q-icon name="search_off" size="40px" color="grey-5" />
-      <div class="q-mt-sm">No colleges match â€œ{{ search }}â€</div>
+      <div class="q-mt-sm">No colleges match “{{ search }}”</div>
       <q-btn
         flat
         dense
@@ -182,8 +180,6 @@ function goToDepartments(college) {
     params: { college: getCollegeSlug(college) }
   })
 }
-
-const formatNumber = n => n.toLocaleString('en-US')
 
 const totalStudents = computed(() =>
   colleges.reduce((sum, c) => sum + c.value, 0)
