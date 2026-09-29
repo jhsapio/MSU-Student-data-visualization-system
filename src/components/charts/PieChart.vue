@@ -1,5 +1,5 @@
 <template>
-  <div class="pie-chart">
+  <div class="pie-chart" :class="`pie-chart--${layout}`">
     <div ref="plotEl" class="pie-chart__plot" @mouseleave="hovered = null">
       <svg
         :viewBox="`0 0 ${size} ${size}`"
@@ -36,7 +36,9 @@
       </svg>
 
       <div class="pie-chart__center">
-        <div class="pie-chart__center-value">{{ formatNumber(total) }}</div>
+        <div class="pie-chart__center-value">
+          {{ centerValue ?? formatNumber(total) }}
+        </div>
         <div class="pie-chart__center-label">{{ centerLabel }}</div>
       </div>
 
@@ -66,7 +68,7 @@
         :class="{
           'pie-chart__legend-item--dim': hovered && hovered.label !== arc.label
         }"
-        :title="arc.label"
+        :title="arc.slice.fullLabel || arc.label"
         @mouseenter="hovered = arc"
         @mouseleave="hovered = null"
         @click="onSelect(arc)"
@@ -79,6 +81,17 @@
         <span class="pie-chart__legend-value">
           {{ formatNumber(arc.value) }}
           <span class="pie-chart__legend-percent">{{ arc.percent }}%</span>
+        </span>
+        <span
+          v-if="showChange && arc.change"
+          class="pie-chart__legend-change"
+          :class="{ 'pie-chart__legend-change--down': arc.change.diff < 0 }"
+          title="Change from previous semester"
+        >
+          {{ arc.change.diff < 0 ? '▼' : '▲' }} {{ arc.change.percent }}%
+        </span>
+        <span v-if="layout === 'side'" class="pie-chart__legend-chevron">
+          ›
         </span>
       </li>
     </ul>
@@ -95,7 +108,14 @@ const props = defineProps({
   // Optional hex base color. When set, slices are shades of this color
   // (darkest first) instead of the categorical palette.
   color: { type: String, default: null },
-  centerLabel: { type: String, default: 'students' }
+  centerLabel: { type: String, default: 'students' },
+  // Overrides the number in the donut's center (defaults to the total).
+  centerValue: { type: [String, Number], default: null },
+  // 'stacked' puts the legend under the donut; 'side' puts it beside it
+  // as a table of clickable rows (stacks again on narrow screens).
+  layout: { type: String, default: 'stacked' },
+  // Show each slice's change vs. its `previousValue` in the legend.
+  showChange: { type: Boolean, default: false }
 })
 
 // Emits the original slice object when a slice or legend item is clicked.
@@ -103,7 +123,8 @@ const props = defineProps({
 const emit = defineEmits(['select'])
 
 // Fixed categorical order — slice N always gets hue N, never cycled.
-// A 9th+ slice is folded into "Other" rather than given a generated hue.
+// In palette mode a 9th+ slice is folded into "Other" rather than given a
+// generated hue; single-color mode shows every slice as its own shade.
 const PALETTE = [
   '#2a78d6',
   '#eb6834',
@@ -155,7 +176,7 @@ const tint = (rgb, amount) =>
     .join('')
 
 const foldedSlices = computed(() => {
-  if (props.slices.length <= PALETTE.length) return props.slices
+  if (props.color || props.slices.length <= PALETTE.length) return props.slices
   const kept = props.slices.slice(0, PALETTE.length - 1)
   const rest = props.slices.slice(PALETTE.length - 1)
   return [
@@ -197,12 +218,19 @@ const arcs = computed(() => {
     const [x3, y3] = point(innerRadius, end)
     const [x4, y4] = point(innerRadius, start)
     const largeArc = sweep > Math.PI ? 1 : 0
+    const prev = slice.previousValue
     return {
       slice,
       label: slice.label,
       value: slice.value,
       percent: ((slice.value / sum) * 100).toFixed(1),
       color: colors.value[i],
+      change: prev
+        ? {
+            diff: slice.value - prev,
+            percent: Math.abs(((slice.value - prev) / prev) * 100).toFixed(1)
+          }
+        : null,
       path:
         `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} ` +
         `L ${x3} ${y3} ` +
@@ -367,5 +395,89 @@ function onSelect(arc) {
   text-align: right;
   font-weight: 400;
   color: #9ca3af;
+}
+
+.pie-chart__legend-change {
+  flex-shrink: 0;
+  min-width: 4.2em;
+  text-align: right;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: #16a34a;
+  font-variant-numeric: tabular-nums;
+}
+
+.pie-chart__legend-change--down {
+  color: #dc2626;
+}
+
+.pie-chart__legend-chevron {
+  flex-shrink: 0;
+  font-size: 1.25em;
+  line-height: 1;
+  color: #9ca3af;
+}
+
+/* Side layout: donut on the left, legend as a table of rows on the right */
+.pie-chart--side {
+  flex-direction: row;
+  gap: 40px;
+}
+
+.pie-chart--side .pie-chart__plot {
+  max-width: 220px;
+  flex-shrink: 0;
+}
+
+.pie-chart--side .pie-chart__center-value {
+  font-size: 1.75rem;
+}
+
+.pie-chart--side .pie-chart__legend {
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+
+.pie-chart--side .pie-chart__legend-item {
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+
+.pie-chart--side .pie-chart__legend-item:hover {
+  background: #f3f4f6;
+}
+
+.pie-chart--side .pie-chart__legend-item .pie-chart__swatch {
+  width: 12px;
+  height: 12px;
+  margin-top: 0;
+}
+
+.pie-chart--side .pie-chart__legend-label {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+@media (max-width: 599px) {
+  .pie-chart--side {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pie-chart--side .pie-chart__plot {
+    max-width: 180px;
+  }
+
+  .pie-chart--side .pie-chart__legend-item {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
 }
 </style>

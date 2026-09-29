@@ -35,7 +35,7 @@
       No department data available yet for this college.
     </div>
 
-    <div v-if="college" class="row q-col-gutter-md q-mb-lg">
+    <div v-if="college" class="row q-col-gutter-md q-mb-md">
       <div class="col-12 col-sm-6 col-md-4">
         <q-card class="dashboard-card stat-card">
           <q-card-section>
@@ -51,14 +51,28 @@
         <q-card class="dashboard-card stat-card">
           <q-card-section>
             <div class="text-caption text-grey-7">Gender</div>
-            <div class="row items-center justify-center gender-row">
-              <span class="stat-value stat-value--male">
-                {{ formatNumber(college.male) }}
-              </span>
-              <q-separator vertical class="gender-divider" />
-              <span class="stat-value stat-value--female">
-                {{ formatNumber(college.female) }}
-              </span>
+            <div class="row justify-between gender-row">
+              <div>
+                <div class="gender-label">Male</div>
+                <span class="stat-value stat-value--male">
+                  {{ formatNumber(college.male) }}
+                </span>
+                <span class="gender-percent">{{ genderPercent.male }}%</span>
+              </div>
+              <div class="text-right">
+                <div class="gender-label">Female</div>
+                <span class="stat-value stat-value--female">
+                  {{ formatNumber(college.female) }}
+                </span>
+                <span class="gender-percent">{{ genderPercent.female }}%</span>
+              </div>
+            </div>
+            <div class="gender-bar">
+              <div
+                class="gender-bar__male"
+                :style="{ width: genderPercent.male + '%' }"
+              ></div>
+              <div class="gender-bar__female"></div>
             </div>
           </q-card-section>
         </q-card>
@@ -86,57 +100,23 @@
       </div>
     </div>
 
-    <div v-if="college && departments.length" class="row q-col-gutter-md">
-      <div class="col-12 col-md-4">
-        <q-card class="dashboard-card full-height">
-          <q-card-section>
-            <div class="card-title">Students by Department</div>
-            <PieChart
-              :slices="departments"
-              :color="college.color"
-              :aria-label="`${college.label} students by department`"
-              @select="goToDepartment"
-            />
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-md-8">
-        <div class="row q-col-gutter-md">
-          <div
-            v-for="dept in departmentRows"
-            :key="dept.label"
-            class="col-12 col-sm-6"
-          >
-            <q-card
-              class="dashboard-card dept-card card--clickable"
-              @click="goToDepartment(dept)"
-            >
-              <q-card-section>
-                <div class="card-title">{{ dept.label }}</div>
-                <div class="text-caption text-grey-7">Total Students</div>
-                <div class="dept-value">{{ formatNumber(dept.value) }}</div>
-
-                <div class="dept-share">
-                  <div class="dept-share__track">
-                    <div
-                      class="dept-share__fill"
-                      :style="{
-                        width: dept.percent + '%',
-                        background: college.color
-                      }"
-                    ></div>
-                  </div>
-                  <span class="dept-share__label">
-                    {{ dept.percent }}% of {{ college.label }} students
-                  </span>
-                </div>
-              </q-card-section>
-            </q-card>
-          </div>
-        </div>
-      </div>
-    </div>
+    <q-card v-if="college && departments.length" class="dashboard-card">
+      <q-card-section class="q-pa-lg">
+        <div class="card-title q-mb-md">Students by Department</div>
+        <PieChart
+          layout="side"
+          show-change
+          :slices="departmentSlices"
+          :color="college.color"
+          :center-value="departments.length"
+          :center-label="
+            departments.length === 1 ? 'department' : 'departments'
+          "
+          :aria-label="`${college.label} students by department`"
+          @select="slice => goToDepartment(slice.dept)"
+        />
+      </q-card-section>
+    </q-card>
   </q-page>
 </template>
 
@@ -176,13 +156,32 @@ const progress = computed(() => {
   }
 })
 
-const departmentRows = computed(() => {
-  const total = college.value?.value || 0
-  return departments.value.map(dept => ({
-    ...dept,
-    percent: total ? ((dept.value / total) * 100).toFixed(1) : '0.0'
-  }))
+const genderPercent = computed(() => {
+  const { value = 0, male = 0 } = college.value || {}
+  const malePct = value ? Math.round((male / value) * 100) : 0
+  return { male: malePct, female: value ? 100 - malePct : 0 }
 })
+
+// "Department of Biology" / "Biology Department" -> "Biology"; the page
+// title already says these are departments.
+const shortName = label =>
+  label
+    .replace(/^Department of\s+/i, '')
+    .replace(/\s*Department$/i, '')
+    .trim() || label
+
+// Largest first, so the shades run dark to light down the legend
+const departmentSlices = computed(() =>
+  [...departments.value]
+    .sort((a, b) => b.value - a.value)
+    .map(dept => ({
+      label: shortName(dept.label),
+      fullLabel: dept.label,
+      value: dept.value,
+      previousValue: dept.previousValue,
+      dept
+    }))
+)
 </script>
 
 <style scoped>
@@ -191,10 +190,6 @@ const departmentRows = computed(() => {
   border-radius: 16px;
   background: #ffffff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-}
-
-.full-height {
-  height: 100%;
 }
 
 .page-title {
@@ -210,59 +205,29 @@ const departmentRows = computed(() => {
 
 .stat-card {
   min-height: 112px;
-  display: flex;
-  align-items: center;
-}
-
-.stat-card > .q-card__section {
-  width: 100%;
 }
 
 .stat-value {
   font-size: 2rem;
   font-weight: 700;
   line-height: 1;
-  text-align: center;
   margin-top: 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-value--total {
   color: #16a34a;
 }
 
-.gender-row {
-  gap: 16px;
-  margin-top: 8px;
-}
-
-.gender-row .stat-value {
-  margin-top: 0;
-}
-
-.stat-value--male {
-  font-size: 1.75rem;
-  color: #2563eb;
-}
-
-.stat-value--female {
-  font-size: 1.75rem;
-  color: #ec4899;
-}
-
-.gender-divider {
-  height: 28px;
-}
-
 .progress-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #16a34a;
-  line-height: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 2px;
   margin-top: 8px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #16a34a;
 }
 
 .progress-value--down {
@@ -270,11 +235,55 @@ const departmentRows = computed(() => {
 }
 
 .progress-sub {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #6b7280;
-  text-align: center;
   margin-top: 4px;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.gender-row {
+  margin-top: 4px;
+}
+
+.gender-label {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.gender-row .stat-value {
+  margin-top: 2px;
+  font-size: 1.75rem;
+}
+
+.stat-value--male {
+  color: #2563eb;
+}
+
+.stat-value--female {
+  color: #ec4899;
+}
+
+.gender-percent {
+  margin-left: 6px;
+  font-size: 0.875rem;
+  color: #9ca3af;
+}
+
+.gender-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.gender-bar__male {
+  background: #2563eb;
+}
+
+.gender-bar__female {
+  flex: 1;
+  background: #ec4899;
 }
 
 .card-title {
@@ -282,52 +291,5 @@ const departmentRows = computed(() => {
   font-weight: 600;
   color: #374151;
   margin-bottom: 8px;
-}
-
-.dept-card {
-  height: 100%;
-}
-
-.card--clickable {
-  cursor: pointer;
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
-}
-
-.card--clickable:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
-}
-
-.dept-value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #1f3c88;
-  line-height: 1;
-}
-
-.dept-share {
-  margin-top: 12px;
-}
-
-.dept-share__track {
-  background: #f0f0f2;
-  border-radius: 6px;
-  overflow: hidden;
-  height: 8px;
-}
-
-.dept-share__fill {
-  height: 100%;
-  border-radius: 6px;
-  transition: width 0.3s;
-}
-
-.dept-share__label {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.75rem;
-  color: #6b7280;
 }
 </style>
