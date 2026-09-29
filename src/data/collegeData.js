@@ -105,7 +105,7 @@ const rawColleges = [
   {
     label: 'KFCIAAS',
     name: 'King Faisal Center for Islamic Arabic and Asian Studies',
-    color: '#0f3d3e',
+    color: '#006b62',
     male: 330,
     previousValue: 610,
     departments: departments(
