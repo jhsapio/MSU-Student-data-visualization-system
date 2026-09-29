@@ -12,9 +12,45 @@
       {{ colleges.length }} colleges
     </div>
 
-    <div class="row q-col-gutter-md q-mt-md">
+    <div class="college-search-row q-mt-md">
+      <q-input
+        v-model="search"
+        class="college-search"
+        outlined
+        dense
+        clearable
+        debounce="150"
+        bg-color="white"
+        placeholder="Search college by name or acronym"
+        aria-label="Search colleges"
+      >
+        <template #prepend>
+          <q-icon name="search" />
+        </template>
+      </q-input>
+      <div v-if="query" class="text-caption text-grey-7">
+        Showing {{ filteredColleges.length }} of {{ colleges.length }}
+        colleges
+      </div>
+    </div>
+
+    <div v-if="query && !filteredColleges.length" class="college-empty">
+      <q-icon name="search_off" size="40px" color="grey-5" />
+      <div class="q-mt-sm">No colleges match “{{ search }}”</div>
+      <q-btn
+        flat
+        dense
+        no-caps
+        color="primary"
+        label="Clear search"
+        class="q-mt-xs"
+        @click="search = ''"
+      />
+    </div>
+
+    <div class="row q-col-gutter-md q-mt-xs">
       <div
-        v-for="college in colleges"
+        v-for="college in filteredColleges"
         :key="college.label"
         class="col-12 col-sm-6 col-md-4 col-xl-3"
       >
@@ -111,12 +147,33 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { colleges, getCollegeSlug } from '../data/collegeData'
 import PieChart from '../components/charts/PieChart.vue'
 
+const route = useRoute()
 const router = useRouter()
+
+// Search term is mirrored to ?q= so it survives navigating into a college
+// and pressing back.
+const search = ref(route.query.q ?? '')
+
+watch(search, value => {
+  router.replace({ query: { ...route.query, q: value || undefined } })
+})
+
+const query = computed(() => (search.value ?? '').trim().toLowerCase())
+
+const filteredColleges = computed(() =>
+  query.value
+    ? colleges.filter(
+        c =>
+          c.label.toLowerCase().includes(query.value) ||
+          c.name.toLowerCase().includes(query.value)
+      )
+    : colleges
+)
 
 function goToDepartments(college) {
   router.push({
@@ -141,6 +198,26 @@ function downloadSummaryReport(collegeName) {
 </script>
 
 <style scoped>
+.college-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.college-search {
+  width: 100%;
+  max-width: 360px;
+}
+
+.college-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 16px;
+  color: var(--text-muted);
+}
+
 .college-card__header {
   padding-right: 28px;
 }
