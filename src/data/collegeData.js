@@ -370,3 +370,8 @@ export const getProgramHistory = (program, count) => {
     .map((value, stepsBack) => ({ label: semesterLabel(stepsBack), value }))
     .reverse()
 }
+
+// Same derivation from the college's own `value`/`previousValue`, so the
+// latest step matches its Population Progress card.
+export const getCollegeHistory = (college, count) =>
+  getProgramHistory(college, count)
