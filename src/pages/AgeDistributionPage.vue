@@ -98,33 +98,33 @@ const tableRows = computed(() =>
 )
 
 const columns = [
-  { name: 'label', label: 'Age', field: 'label', align: 'left' },
+  { name: 'label', label: 'Age', field: 'label', align: 'center' },
   {
     name: 'male',
     label: 'Male',
     field: 'male',
-    align: 'right',
+    align: 'center',
     format: formatNumber
   },
   {
     name: 'female',
     label: 'Female',
     field: 'female',
-    align: 'right',
+    align: 'center',
     format: formatNumber
   },
   {
     name: 'value',
     label: 'Total',
     field: 'value',
-    align: 'right',
+    align: 'center',
     format: formatNumber
   },
   {
     name: 'share',
     label: '% of Students',
     field: 'share',
-    align: 'right',
+    align: 'center',
     format: formatPercent
   }
 ]
