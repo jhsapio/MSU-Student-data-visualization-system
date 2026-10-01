@@ -278,6 +278,78 @@
           </q-card>
         </div>
       </div>
+
+      <div class="row q-col-gutter-md q-mt-sm">
+        <div class="col-12">
+          <q-card class="dashboard-card">
+            <q-card-section class="q-pa-lg">
+              <div class="row items-center q-col-gutter-sm q-mb-sm">
+                <div class="col">
+                  <div class="card-title">Enrollment Trend</div>
+                  <div class="text-caption text-grey-7">
+                    {{ history[0].label }} → {{ history.at(-1).label }}
+                  </div>
+                </div>
+                <div class="col-auto">
+                  <q-btn-dropdown
+                    outline
+                    dense
+                    no-caps
+                    color="grey-8"
+                    icon="date_range"
+                    :label="selectedSpan.label"
+                  >
+                    <q-list dense>
+                      <q-item
+                        v-for="span in SPAN_OPTIONS"
+                        :key="span.semesters"
+                        v-close-popup
+                        clickable
+                        :active="span.semesters === spanSemesters"
+                        @click="spanSemesters = span.semesters"
+                      >
+                        <q-item-section>{{ span.label }}</q-item-section>
+                      </q-item>
+                    </q-list>
+                  </q-btn-dropdown>
+                </div>
+              </div>
+
+              <div class="row items-center q-mb-md trend-summary">
+                <div
+                  class="progress-value"
+                  :class="{ 'progress-value--down': trendChange.count < 0 }"
+                >
+                  <q-icon
+                    :name="
+                      trendChange.count < 0 ? 'arrow_downward' : 'arrow_upward'
+                    "
+                    size="22px"
+                  />
+                  {{ trendChange.percent }}% ({{
+                    formatNumber(Math.abs(trendChange.count))
+                  }})
+                </div>
+                <div class="text-caption text-grey-7">
+                  {{ formatNumber(history[0].value) }} in
+                  {{ history[0].label }} →
+                  {{ formatNumber(history.at(-1).value) }} in
+                  {{ history.at(-1).label }}
+                </div>
+              </div>
+
+              <div class="chart-box">
+                <Bar
+                  :data="historyChartData"
+                  :options="historyOptions"
+                  :aria-label="`${department.label} enrollment by semester`"
+                  role="img"
+                />
+              </div>
+            </q-card-section>
+          </q-card>
+        </div>
+      </div>
     </template>
   </q-page>
 </template>
@@ -285,19 +357,41 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Bar } from 'vue-chartjs'
+import {
+  Chart as ChartJS,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip
+} from 'chart.js'
 import {
   getCollegeBySlug,
   getDepartmentBySlug,
+  getDepartmentHistory,
   getDepartmentYearLevels,
   getProgramSlug
 } from '../../data/collegeData'
 import PieChart from '../../components/charts/PieChart.vue'
+
+ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
 const route = useRoute()
 const router = useRouter()
 
 const showProgramTable = ref(false)
 const showYearTable = ref(false)
+
+const SPAN_OPTIONS = [
+  { label: 'Current vs previous semester', semesters: 2 },
+  { label: 'Last 2 years', semesters: 4 },
+  { label: 'Last 3 years', semesters: 6 },
+  { label: 'Last 5 years', semesters: 10 }
+]
+const spanSemesters = ref(4)
+const selectedSpan = computed(() =>
+  SPAN_OPTIONS.find(span => span.semesters === spanSemesters.value)
+)
 
 function goToProgram(program) {
   router.push({
@@ -383,6 +477,59 @@ const yearLevelTotals = computed(() =>
     { male: 0, female: 0, total: 0 }
   )
 )
+
+const history = computed(() =>
+  department.value
+    ? getDepartmentHistory(department.value, spanSemesters.value)
+    : []
+)
+
+// Change across the selected span
+const trendChange = computed(() => {
+  const first = history.value[0]?.value || 0
+  const diff = (history.value.at(-1)?.value || 0) - first
+  return {
+    count: diff,
+    percent: first ? Math.abs((diff / first) * 100).toFixed(1) : '0.0'
+  }
+})
+
+const historyChartData = computed(() => ({
+  labels: history.value.map(sem => sem.label),
+  datasets: [
+    {
+      label: 'Students',
+      data: history.value.map(sem => sem.value),
+      backgroundColor: college.value?.color,
+      borderRadius: 4,
+      maxBarThickness: 48
+    }
+  ]
+}))
+
+// Single series: the card title names it, so no legend
+const historyOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { mode: 'index', intersect: false },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: ctx => ` Students: ${formatNumber(ctx.parsed.y)}`
+      }
+    }
+  },
+  scales: {
+    x: { grid: { display: false }, ticks: { color: '#6b7280' } },
+    y: {
+      beginAtZero: true,
+      grid: { color: '#f0f0f2' },
+      border: { display: false },
+      ticks: { color: '#6b7280', precision: 0 }
+    }
+  }
+}
 
 // Change in this department's population (all programs) vs. last semester
 const progress = computed(() => {
@@ -583,6 +730,21 @@ const progress = computed(() => {
   .year-seg {
     font-size: 0;
   }
+}
+
+.chart-box {
+  position: relative;
+  height: 300px;
+}
+
+.trend-summary {
+  gap: 12px;
+}
+
+/* Stat cards center their progress value; the trend summary reads inline */
+.trend-summary .progress-value {
+  margin-top: 0;
+  justify-content: flex-start;
 }
 
 .data-table {

@@ -405,3 +405,8 @@ export const getProgramHistory = (program, count) => {
 // latest step matches its Population Progress card.
 export const getCollegeHistory = (college, count) =>
   getProgramHistory(college, count)
+
+// Same derivation from the department's own `value`/`previousValue` (the sum
+// of its programs'), so the latest step matches its progress card.
+export const getDepartmentHistory = (department, count) =>
+  getProgramHistory(department, count)
