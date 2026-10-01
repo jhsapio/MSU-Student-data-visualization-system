@@ -13,21 +13,30 @@
         </div>
       </div>
 
-      <q-input
-        v-model="search"
-        class="college-search"
-        outlined
-        dense
-        clearable
-        debounce="150"
-        bg-color="white"
-        placeholder="Search colleges"
-        aria-label="Search colleges by name or acronym"
-      >
-        <template #prepend>
-          <q-icon name="search" />
-        </template>
-      </q-input>
+      <form class="college-search" role="search" @submit.prevent="applySearch">
+        <q-input
+          v-model="searchInput"
+          class="college-search__input"
+          outlined
+          dense
+          clearable
+          bg-color="white"
+          placeholder="Search colleges"
+          aria-label="Search colleges by name or acronym"
+          @clear="clearSearch"
+        >
+          <template #prepend>
+            <q-icon name="search" />
+          </template>
+        </q-input>
+        <q-btn
+          type="submit"
+          color="primary"
+          unelevated
+          no-caps
+          label="Search"
+        />
+      </form>
     </div>
 
     <div v-if="query && !filteredColleges.length" class="college-empty">
@@ -40,7 +49,7 @@
         color="primary"
         label="Clear search"
         class="q-mt-xs"
-        @click="search = ''"
+        @click="clearSearch"
       />
     </div>
 
@@ -154,6 +163,17 @@ const router = useRouter()
 // Search term is mirrored to ?q= so it survives navigating into a college
 // and pressing back.
 const search = ref(route.query.q ?? '')
+// What's typed in the box; only applied to `search` on submit.
+const searchInput = ref(search.value)
+
+function applySearch() {
+  search.value = searchInput.value ?? ''
+}
+
+function clearSearch() {
+  searchInput.value = ''
+  search.value = ''
+}
 
 watch(search, value => {
   router.replace({ query: { ...route.query, q: value || undefined } })
@@ -201,8 +221,14 @@ function downloadSummaryReport(collegeName) {
 }
 
 .college-search {
+  display: flex;
+  gap: 8px;
   width: 100%;
-  max-width: 300px;
+  max-width: 380px;
+}
+
+.college-search__input {
+  flex: 1;
 }
 
 /* On narrow screens the search wraps under the title at full width. */
