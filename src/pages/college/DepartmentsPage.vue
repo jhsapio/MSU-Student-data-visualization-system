@@ -487,7 +487,7 @@ const historyChartData = computed(() => ({
     {
       label: 'Students',
       data: history.value.map(sem => sem.value),
-      backgroundColor: college.value?.color,
+      backgroundColor: '#16a34a',
       borderRadius: 4,
       maxBarThickness: 48
     }
