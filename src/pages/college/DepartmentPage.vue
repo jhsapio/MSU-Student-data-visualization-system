@@ -100,25 +100,83 @@
       </div>
 
       <div v-else class="row q-col-gutter-md">
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-7">
           <q-card class="dashboard-card full-height">
-            <q-card-section>
-              <div class="card-title">Students by Program</div>
+            <q-card-section class="q-pa-lg">
+              <div class="row items-center no-wrap q-mb-md">
+                <div class="card-title col">Students by Program</div>
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  size="sm"
+                  color="grey-8"
+                  :icon="showProgramTable ? 'donut_large' : 'table_chart'"
+                  :label="showProgramTable ? 'Chart' : 'Table'"
+                  @click="showProgramTable = !showProgramTable"
+                />
+              </div>
+
+              <table v-if="showProgramTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Program</th>
+                    <th>Students</th>
+                    <th>Share</th>
+                    <th>vs Last Sem</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="row in programTableRows"
+                    :key="row.program.label"
+                    class="data-table__link"
+                    @click="goToProgram(row.program)"
+                  >
+                    <td>{{ row.program.label }}</td>
+                    <td>{{ formatNumber(row.program.value) }}</td>
+                    <td>{{ row.program.percent }}%</td>
+                    <td :class="row.change < 0 ? 'change--down' : 'change--up'">
+                      {{ row.change < 0 ? '−' : '+'
+                      }}{{ formatNumber(Math.abs(row.change)) }} ({{
+                        row.changePercent
+                      }}%)
+                    </td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td>{{ formatNumber(department.value) }}</td>
+                    <td>100%</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+
               <PieChart
-                :slices="department.programs"
+                v-else
+                layout="side"
+                show-change
+                :slices="programSlices"
+                :color="college.color"
+                :center-value="programRows.length"
+                :center-label="
+                  programRows.length === 1 ? 'program' : 'programs'
+                "
                 :aria-label="`${department.label} students by program`"
-                @select="goToProgram"
+                @select="slice => goToProgram(slice.program)"
               />
             </q-card-section>
           </q-card>
         </div>
 
-        <div class="col-12 col-md-8">
+        <div class="col-12 col-md-5">
           <div class="row q-col-gutter-md">
             <div
               v-for="program in programRows"
               :key="program.label"
-              class="col-12 col-sm-6"
+              class="col-12 col-sm-6 col-md-12"
             >
               <q-card
                 class="dashboard-card program-card card--clickable"
@@ -157,7 +215,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   getCollegeBySlug,
@@ -168,6 +226,8 @@ import PieChart from '../../components/charts/PieChart.vue'
 
 const route = useRoute()
 const router = useRouter()
+
+const showProgramTable = ref(false)
 
 function goToProgram(program) {
   router.push({
@@ -200,6 +260,34 @@ const programRows = computed(() => {
     percent: total ? ((program.value / total) * 100).toFixed(1) : '0.0'
   }))
 })
+
+// Largest first, matching the donut's legend order
+const programTableRows = computed(() =>
+  [...programRows.value]
+    .sort((a, b) => b.value - a.value)
+    .map(program => {
+      const change = program.value - program.previousValue
+      return {
+        program,
+        change,
+        changePercent: program.previousValue
+          ? Math.abs((change / program.previousValue) * 100).toFixed(1)
+          : '0.0'
+      }
+    })
+)
+
+// Largest first, so the shades run dark to light down the legend
+const programSlices = computed(() =>
+  [...programRows.value]
+    .sort((a, b) => b.value - a.value)
+    .map(program => ({
+      label: program.label,
+      value: program.value,
+      previousValue: program.previousValue,
+      program
+    }))
+)
 
 // Change in this department's population (all programs) vs. last semester
 const progress = computed(() => {
@@ -332,5 +420,51 @@ const progress = computed(() => {
   height: 100%;
   border-radius: 6px;
   transition: width 0.3s;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  color: #374151;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 6px 8px;
+  text-align: right;
+  border-bottom: 1px solid #f0f0f2;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+  text-align: left;
+}
+
+.data-table th {
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.data-table tfoot td {
+  font-weight: 600;
+  border-bottom: none;
+}
+
+.data-table__link {
+  cursor: pointer;
+}
+
+.data-table__link:hover {
+  background: #f9fafb;
+}
+
+.change--up {
+  color: #16a34a;
+}
+
+.change--down {
+  color: #dc2626;
 }
 </style>
