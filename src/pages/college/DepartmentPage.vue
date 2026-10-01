@@ -100,7 +100,7 @@
       </div>
 
       <div v-else class="row q-col-gutter-md">
-        <div class="col-12 col-md-7">
+        <div class="col-12">
           <q-card class="dashboard-card full-height">
             <q-card-section class="q-pa-lg">
               <div class="row items-center no-wrap q-mb-md">
@@ -169,45 +169,6 @@
               />
             </q-card-section>
           </q-card>
-        </div>
-
-        <div class="col-12 col-md-5">
-          <div class="row q-col-gutter-md">
-            <div
-              v-for="program in programRows"
-              :key="program.label"
-              class="col-12 col-sm-6 col-md-12"
-            >
-              <q-card
-                class="dashboard-card program-card card--clickable"
-                @click="goToProgram(program)"
-              >
-                <q-card-section>
-                  <div class="card-title">{{ program.label }}</div>
-                  <div class="text-caption text-grey-7">Total Students</div>
-                  <div class="program-value">
-                    {{ formatNumber(program.value) }}
-                  </div>
-
-                  <div class="q-mt-md">
-                    <div class="dept-share__track">
-                      <div
-                        class="dept-share__fill"
-                        :style="{
-                          width: program.percent + '%',
-                          background: college.color
-                        }"
-                      ></div>
-                    </div>
-                    <span class="program-share__label">
-                      {{ program.percent }}% of {{ department.label }}
-                      students
-                    </span>
-                  </div>
-                </q-card-section>
-              </q-card>
-            </div>
-          </div>
         </div>
       </div>
     </template>
@@ -319,36 +280,6 @@ const progress = computed(() => {
   font-weight: 600;
   color: #374151;
   margin-bottom: 8px;
-}
-
-.program-card {
-  height: 100%;
-}
-
-.card--clickable {
-  cursor: pointer;
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
-}
-
-.card--clickable:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
-}
-
-.program-value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #1f3c88;
-  line-height: 1;
-}
-
-.program-share__label {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.75rem;
-  color: #6b7280;
 }
 
 .page-title {
