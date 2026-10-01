@@ -387,7 +387,7 @@ const historyChartData = computed(() => ({
     dataset(
       'Students',
       history.value.map(sem => sem.value),
-      college.value.color
+      '#16a34a'
     )
   ]
 }))
