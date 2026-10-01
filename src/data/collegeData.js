@@ -289,15 +289,20 @@ const AGE_SPLIT_BY_YEAR = [
   [0, 0.05, 0.5, 0.33, 0.12]
 ]
 
-// Splits `total` by `shares`; the last bucket absorbs rounding.
+// Splits `total` by `shares` (which sum to 1) into whole numbers that sum to
+// `total`: each bucket gets its rounded-down share, and the leftover goes to
+// the buckets with the largest remainders, so no bucket can go negative.
 const splitTotal = (total, shares) => {
-  let remaining = total
-  return shares.map((share, i) => {
-    const value =
-      i === shares.length - 1 ? remaining : Math.round(total * share)
-    remaining -= value
-    return value
-  })
+  const exact = shares.map(share => total * share)
+  const values = exact.map(Math.floor)
+  let leftover = total - values.reduce((sum, v) => sum + v, 0)
+  exact
+    .map((value, i) => ({ i, remainder: value - values[i] }))
+    .sort((a, b) => b.remainder - a.remainder)
+    .forEach(({ i }) => {
+      if (leftover-- > 0) values[i]++
+    })
+  return values
 }
 
 export const getProgramBreakdown = (college, program) => {
@@ -343,7 +348,7 @@ const OLDER_SEMESTER_RATIOS = [0.97, 1.03, 0.95, 0.99, 0.93, 0.98, 0.9, 0.96]
 
 export const MAX_HISTORY_SEMESTERS = OLDER_SEMESTER_RATIOS.length + 2
 
-const semesterLabel = stepsBack => {
+const semesterAt = stepsBack => {
   let { term, startYear } = CURRENT_SEMESTER
   for (let i = 0; i < stepsBack; i++) {
     if (term === 2) term = 1
@@ -352,12 +357,30 @@ const semesterLabel = stepsBack => {
       startYear -= 1
     }
   }
+  return { term, startYear }
+}
+
+const semesterLabel = stepsBack => {
+  const { term, startYear } = semesterAt(stepsBack)
   return `${term === 1 ? '1st' : '2nd'} Sem ${startYear}–${startYear + 1}`
 }
 
 // Returns the last `count` semester labels, newest first
 export const getSemesterLabels = count =>
   Array.from({ length: count }, (_, stepsBack) => semesterLabel(stepsBack))
+
+// Returns the last `count` semesters, newest first:
+// [{ key: '2026-1', label: '1st Sem 2026–2027', term, startYear }]
+export const getSemesters = count =>
+  Array.from({ length: count }, (_, stepsBack) => {
+    const { term, startYear } = semesterAt(stepsBack)
+    return {
+      key: `${startYear}-${term}`,
+      label: semesterLabel(stepsBack),
+      term,
+      startYear
+    }
+  })
 
 // Returns the last `count` semesters, oldest first: [{ label, value }]
 export const getProgramHistory = (program, count) => {

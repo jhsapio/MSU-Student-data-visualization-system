@@ -58,6 +58,23 @@
   }
 }
 
+// Briefly outlines a card the dashboard search jumped to
+.dash-card--highlight {
+  animation: dash-card-highlight 1.6s ease-out;
+}
+
+@keyframes dash-card-highlight {
+  0%,
+  40% {
+    border-color: var(--msu-maroon);
+    box-shadow: 0 0 0 3px rgba(128, 0, 0, 0.18);
+  }
+  100% {
+    border-color: var(--border-subtle);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  }
+}
+
 .dash-card__menu {
   position: absolute;
   top: 10px;

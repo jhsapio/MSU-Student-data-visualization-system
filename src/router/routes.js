@@ -70,6 +70,12 @@ const routes = [
         meta: { requiresAuth: true }
       },
       {
+        path: 'explore',
+        name: 'explore',
+        component: () => import('../pages/ExplorePage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
         path: 'age-distribution',
         name: 'age-distribution',
         component: () => import('../pages/AgeDistributionPage.vue'),

@@ -241,3 +241,66 @@ async function buildSearchIndex() {
   }
   return index
 }
+
+export const PLACE_TYPE_LABELS = {
+  region: 'Region',
+  province: 'Province',
+  'independent-city': 'Independent City',
+  city: 'City',
+  municipality: 'Municipality',
+  district: 'District'
+}
+
+export const PLACE_TYPE_ICONS = {
+  region: 'public',
+  province: 'map',
+  'independent-city': 'location_city',
+  city: 'location_city',
+  municipality: 'holiday_village',
+  district: 'holiday_village'
+}
+
+// "City of Pagadian" should rank as a strong match for "pagadian".
+const normalizePlaceName = name =>
+  name
+    .toLowerCase()
+    .replace(/^city of /, '')
+    .trim()
+
+// Search-index entries whose name contains `query` (already lowercased),
+// prefix matches first, then shorter names.
+export async function searchPlaces(query, limit) {
+  const index = await getSearchIndex()
+  return index
+    .filter(entry => entry.name.toLowerCase().includes(query))
+    .map(entry => ({
+      entry,
+      rank: normalizePlaceName(entry.name).startsWith(query) ? 0 : 1
+    }))
+    .sort(
+      (a, b) => a.rank - b.rank || a.entry.name.length - b.entry.name.length
+    )
+    .slice(0, limit)
+    .map(match => match.entry)
+}
+
+// Router location of the address page that shows a search-index entry.
+export function getPlaceRoute(entry) {
+  if (entry.cityCode) {
+    return {
+      name: 'address-barangays',
+      params: {
+        region: entry.regionCode,
+        division: entry.divisionCode,
+        city: entry.cityCode
+      }
+    }
+  }
+  if (entry.divisionCode) {
+    return {
+      name: 'address-division',
+      params: { region: entry.regionCode, division: entry.divisionCode }
+    }
+  }
+  return { name: 'address-provinces', params: { region: entry.regionCode } }
+}
