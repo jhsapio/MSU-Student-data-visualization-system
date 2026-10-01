@@ -280,8 +280,8 @@ import {
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 
-// Blue/orange are reserved for male/female across the page
-const GENDER_COLORS = ['#2a78d6', '#eb6834']
+// Same as --color-male / --color-female in app.scss
+const GENDER_COLORS = ['#2563eb', '#ec4899']
 // Age groups are ordered, so a light → dark yellow ramp shows the order
 const AGE_COLORS = ['#fde047', '#facc15', '#eab308', '#d69e05', '#c28704']
 
