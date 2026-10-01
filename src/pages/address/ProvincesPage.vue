@@ -33,8 +33,9 @@
       </q-badge>
     </div>
 
-    <div v-if="loading" class="text-center text-grey-6 q-pa-xl">
-      Loading...
+    <div v-if="loading" class="column items-center text-grey-6 q-pa-xl">
+      <q-spinner color="maroon" size="40px" />
+      <div class="text-caption q-mt-sm">Loading...</div>
     </div>
 
     <div v-else-if="!region" class="text-center text-grey-6 q-pa-xl">
@@ -50,6 +51,7 @@
         <div class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md">
           <q-icon name="account_balance" class="text-maroon" size="22px" />
           <span>Provinces &amp; Independent Cities</span>
+          <span class="text-caption text-grey-6 q-ml-sm">{{ summary }}</span>
         </div>
 
         <q-table
@@ -100,6 +102,17 @@
                   >
                     {{ ROW_BADGES[props.row.type] }}
                   </q-badge>
+                  <q-icon
+                    v-if="ROW_BADGES[props.row.type]"
+                    name="info_outline"
+                    size="14px"
+                    color="grey-5"
+                    class="q-ml-xs"
+                  >
+                    <q-tooltip anchor="top middle" self="bottom middle">
+                      No province — sits directly under the region.
+                    </q-tooltip>
+                  </q-icon>
                 </div>
               </q-td>
               <q-td key="studentCount" :props="props" class="text-weight-bold">
@@ -141,6 +154,20 @@ const route = useRoute()
 const router = useRouter()
 
 const formatNumber = n => n.toLocaleString('en-US')
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+
+// e.g. "6 provinces · 8 municipalities"
+const summary = computed(() => {
+  const count = type => children.value.filter(c => c.type === type).length
+  return [
+    plural(count('province'), 'province', 'provinces'),
+    plural(count('independent-city'), 'independent city', 'independent cities'),
+    plural(count('municipality'), 'municipality', 'municipalities')
+  ]
+    .filter(part => !part.startsWith('0 '))
+    .join(' · ')
+})
 
 const ROW_ICONS = {
   province: 'map',
