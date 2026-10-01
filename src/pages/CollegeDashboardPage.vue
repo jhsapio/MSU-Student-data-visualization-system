@@ -23,11 +23,58 @@
           bg-color="white"
           placeholder="Search colleges"
           aria-label="Search colleges by name or acronym"
+          autocomplete="off"
           @clear="clearSearch"
+          @focus="inputFocused = true"
+          @blur="inputFocused = false"
+          @update:model-value="onType"
+          @keydown.down.prevent="moveSuggestion(1)"
+          @keydown.up.prevent="moveSuggestion(-1)"
+          @keydown.enter="onEnter"
+          @keydown.esc="inputFocused = false"
         >
           <template #prepend>
             <q-icon name="search" />
           </template>
+
+          <q-menu
+            :model-value="showSuggestions"
+            no-parent-event
+            no-focus
+            no-refocus
+            fit
+            anchor="bottom left"
+            self="top left"
+            :offset="[0, 4]"
+          >
+            <q-list dense>
+              <q-item-label header class="q-py-xs">Suggestions</q-item-label>
+              <q-item
+                v-for="(college, i) in suggestions"
+                :key="college.label"
+                clickable
+                :active="i === activeSuggestion"
+                active-class="bg-grey-3"
+                @mousedown.prevent
+                @click="pickSuggestion(college)"
+              >
+                <q-item-section avatar style="min-width: 0">
+                  <span
+                    class="college-badge__dot"
+                    :style="{ background: college.color }"
+                  ></span>
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label class="text-weight-bold">
+                    {{ college.label }}
+                  </q-item-label>
+                  <q-item-label caption lines="1">
+                    {{ college.name }}
+                  </q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
         </q-input>
         <q-btn
           type="submit"
@@ -181,15 +228,57 @@ watch(search, value => {
 
 const query = computed(() => (search.value ?? '').trim().toLowerCase())
 
+const matchesQuery = (college, q) =>
+  college.label.toLowerCase().includes(q) ||
+  college.name.toLowerCase().includes(q)
+
 const filteredColleges = computed(() =>
-  query.value
-    ? colleges.filter(
-        c =>
-          c.label.toLowerCase().includes(query.value) ||
-          c.name.toLowerCase().includes(query.value)
-      )
-    : colleges
+  query.value ? colleges.filter(c => matchesQuery(c, query.value)) : colleges
 )
+
+// Live suggestions for what's being typed, before it's submitted.
+const inputFocused = ref(false)
+const activeSuggestion = ref(-1)
+
+const suggestions = computed(() => {
+  const q = (searchInput.value ?? '').trim().toLowerCase()
+  if (!q) return []
+  return colleges.filter(c => matchesQuery(c, q)).slice(0, 6)
+})
+
+const showSuggestions = computed(
+  () => inputFocused.value && suggestions.value.length > 0
+)
+
+// Typing again after picking/escaping reopens the list.
+function onType() {
+  activeSuggestion.value = -1
+  inputFocused.value = true
+}
+
+function moveSuggestion(step) {
+  if (!showSuggestions.value) return
+  const count = suggestions.value.length
+  activeSuggestion.value = (activeSuggestion.value + step + count) % count
+}
+
+function pickSuggestion(college) {
+  searchInput.value = college.label
+  activeSuggestion.value = -1
+  inputFocused.value = false
+  applySearch()
+}
+
+// Enter on a highlighted suggestion picks it instead of submitting the form.
+function onEnter(event) {
+  const college = suggestions.value[activeSuggestion.value]
+  if (showSuggestions.value && college) {
+    event.preventDefault()
+    pickSuggestion(college)
+  } else {
+    inputFocused.value = false
+  }
+}
 
 function goToDepartments(college) {
   router.push({
