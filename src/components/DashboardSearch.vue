@@ -77,19 +77,20 @@ import {
   PLACE_TYPE_LABELS,
   PLACE_TYPE_ICONS
 } from '../data/psgc'
+import { highlightCard } from '../utils/highlightCard'
 
 const router = useRouter()
 
 const formatNumber = n => n.toLocaleString('en-US')
 
 const GROUP_LABELS = {
-  chart: 'Charts',
+  chart: 'Charts & tools',
   college: 'Colleges',
   department: 'Departments',
   program: 'Programs',
   place: 'Places'
 }
-const MAX_PER_GROUP = { chart: 6, college: 5, department: 5, program: 5 }
+const MAX_PER_GROUP = { chart: 9, college: 5, department: 5, program: 5 }
 const MAX_PLACES = 8
 
 // Every chart the dashboard can show. `card` scrolls to a card on the
@@ -167,6 +168,14 @@ const CHARTS = [
     icon: 'cake',
     keywords: ['age', 'old', 'young', 'median'],
     route: { name: 'age-distribution' }
+  },
+  {
+    title: 'Custom Search',
+    caption: 'Combine filters to find specific students',
+    icon: 'manage_search',
+    keywords: ['custom', 'advanced', 'filter', 'query', 'list', 'export'],
+    card: 'card-custom-search',
+    block: 'start'
   }
 ].map(chart => ({ ...chart, key: `chart:${chart.title}`, group: 'chart' }))
 
@@ -318,26 +327,9 @@ function goToResult(result) {
     return
   }
 
-  const card = document.getElementById(result.card)
-  if (!card) return
-  card.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  card.classList.remove('dash-card--highlight')
-  // Restart the highlight animation if the same card is picked twice
-  void card.offsetWidth
-  card.classList.add('dash-card--highlight')
-  card.addEventListener(
-    'animationend',
-    () => card.classList.remove('dash-card--highlight'),
-    { once: true }
-  )
+  highlightCard(result.card, result.block)
 }
 </script>
-
-<style scoped>
-.dashboard-search {
-  margin-bottom: 16px;
-}
-</style>
 
 <style>
 .dashboard-search__group {

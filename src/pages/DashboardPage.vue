@@ -27,36 +27,18 @@
       </div>
     </div>
 
-    <DashboardSearch />
-
-    <!-- Custom search -->
-    <q-card class="dash-card q-mb-md">
-      <div class="dash-card__header">
-        <div class="dash-card__title">Custom Search</div>
-        <div class="dash-card__subtitle">
-          Combine filters, then see the matching students' charts, trend and
-          list
-        </div>
-      </div>
-      <StudentFilterForm v-model="searchFilters" />
-      <div class="row justify-end q-gutter-sm q-mt-md">
-        <q-btn
-          flat
-          no-caps
-          color="grey-8"
-          label="Reset"
-          @click="searchFilters = createFilters()"
-        />
-        <q-btn
-          unelevated
-          no-caps
-          color="maroon"
-          icon="manage_search"
-          label="Search"
-          @click="runCustomSearch"
-        />
-      </div>
-    </q-card>
+    <div class="search-row">
+      <DashboardSearch class="search-row__input" />
+      <q-btn
+        outline
+        no-caps
+        color="maroon"
+        icon="tune"
+        label="Advanced search"
+        class="search-row__button"
+        @click="highlightCard('card-custom-search', 'start')"
+      />
+    </div>
 
     <!-- Summary tiles -->
     <div class="row q-col-gutter-md">
@@ -476,6 +458,34 @@
         </q-card>
       </div>
     </div>
+    <!-- Custom search -->
+    <q-card id="card-custom-search" class="dash-card q-mt-md">
+      <div class="dash-card__header">
+        <div class="dash-card__title">Custom Search</div>
+        <div class="dash-card__subtitle">
+          Combine filters, then see the matching students' charts, trend and
+          list
+        </div>
+      </div>
+      <StudentFilterForm v-model="searchFilters" />
+      <div class="row justify-end q-gutter-sm q-mt-md">
+        <q-btn
+          flat
+          no-caps
+          color="grey-8"
+          label="Reset"
+          @click="searchFilters = createFilters()"
+        />
+        <q-btn
+          unelevated
+          no-caps
+          color="maroon"
+          icon="manage_search"
+          label="Search"
+          @click="runCustomSearch"
+        />
+      </div>
+    </q-card>
   </q-page>
 </template>
 
@@ -493,6 +503,7 @@ import AgeHistogram from '../components/charts/AgeHistogram.vue'
 import DashboardSearch from '../components/DashboardSearch.vue'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import { createFilters, filtersToQuery } from '../data/studentData'
+import { highlightCard } from '../utils/highlightCard'
 
 const router = useRouter()
 
@@ -615,6 +626,28 @@ function downloadSummaryReport(cardName) {
 </script>
 
 <style scoped>
+/* Quick search + advanced search button */
+.search-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.search-row__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-row__button {
+  flex-shrink: 0;
+}
+
+@media (max-width: 599px) {
+  .search-row {
+    flex-direction: column;
+  }
+}
+
 /* Page header */
 .page-header {
   display: flex;
