@@ -1,9 +1,14 @@
 <template>
-  <div class="filter-form">
+  <div
+    class="filter-form"
+    @pointerdown="makeRoomBelow"
+    @focusin="makeRoomBelow"
+  >
     <div class="filter-form__group">
       <div class="filter-form__group-label">Term &amp; academic unit</div>
       <div class="filter-form__grid">
         <q-select
+          v-bind="menuProps"
           :model-value="modelValue.term"
           :options="termOptions"
           emit-value
@@ -16,6 +21,7 @@
           @update:model-value="update({ term: $event })"
         />
         <q-select
+          v-bind="menuProps"
           :model-value="modelValue.college"
           :options="collegeOptions"
           emit-value
@@ -31,6 +37,7 @@
           "
         />
         <q-select
+          v-bind="menuProps"
           :model-value="modelValue.department"
           :options="departmentOptions"
           :disable="!college"
@@ -45,6 +52,7 @@
           @update:model-value="update({ department: $event, program: null })"
         />
         <q-select
+          v-bind="menuProps"
           :model-value="modelValue.program"
           :options="programOptions"
           :disable="!department"
@@ -65,6 +73,7 @@
       <div class="filter-form__group-label">Student</div>
       <div class="filter-form__grid">
         <q-select
+          v-bind="menuProps"
           :model-value="modelValue.sex"
           :options="SEXES"
           clearable
@@ -76,6 +85,7 @@
           @update:model-value="update({ sex: $event })"
         />
         <q-select
+          v-bind="menuProps"
           :model-value="modelValue.yearLevel"
           :options="yearLevelOptions"
           emit-value
@@ -111,6 +121,7 @@
       <div class="filter-form__group-label">Home address</div>
       <div class="filter-form__grid">
         <q-select
+          v-bind="menuProps"
           :model-value="modelValue.region"
           :options="regionOptions"
           emit-value
@@ -127,6 +138,7 @@
           "
         />
         <q-select
+          v-bind="menuProps"
           :model-value="modelValue.division"
           :options="divisionOptions.filtered"
           :disable="!modelValue.region"
@@ -145,6 +157,7 @@
           @update:model-value="update({ division: $event, city: null })"
         />
         <q-select
+          v-bind="menuProps"
           :model-value="modelValue.city"
           :options="cityOptions.filtered"
           :disable="!cityOptions.all.length"
@@ -169,6 +182,7 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
+import { scroll } from 'quasar'
 import {
   colleges,
   getCollegeSlug,
@@ -182,6 +196,12 @@ import {
   getProvinceChildren
 } from '../../data/psgc'
 
+const {
+  getScrollTarget,
+  getVerticalScrollPosition,
+  setVerticalScrollPosition
+} = scroll
+
 // Filters object — see createFilters() in src/data/studentData.js
 const props = defineProps({
   modelValue: { type: Object, required: true }
@@ -192,6 +212,43 @@ const emit = defineEmits(['update:modelValue'])
 // null for its children in the same patch.
 const update = patch =>
   emit('update:modelValue', { ...props.modelValue, ...patch })
+
+// ---- Dropdown placement ----
+// Quasar flips a dropdown above its field when there is more room up
+// there, which is always the case near the bottom of the page. To keep
+// every list opening below (like the college search), scroll the page to
+// make room before one opens, then cap the list to the space left below
+// the field so it always fits there and never flips.
+const MENU_ROOM = 260
+const MENU_GAP = 12
+const menuMaxHeight = ref(MENU_ROOM)
+
+const menuProps = computed(() => ({
+  menuAnchor: 'bottom left',
+  menuSelf: 'top left',
+  popupContentClass: 'filter-form__menu',
+  popupContentStyle: { '--filter-menu-max-height': `${menuMaxHeight.value}px` }
+}))
+
+function makeRoomBelow(event) {
+  const field = event.target.closest('.q-field')
+  // the clear (x) button doesn't open the list
+  if (!field || event.target.closest('.q-field__focusable-action')) return
+
+  const viewportHeight = document.documentElement.clientHeight
+  let spaceBelow =
+    viewportHeight - field.getBoundingClientRect().bottom - MENU_GAP
+
+  if (spaceBelow < MENU_ROOM) {
+    const target = getScrollTarget(field)
+    const before = getVerticalScrollPosition(target)
+    setVerticalScrollPosition(target, before + MENU_ROOM - spaceBelow)
+    // the page may not scroll that far (e.g. the card is at its very end)
+    spaceBelow += getVerticalScrollPosition(target) - before
+  }
+
+  menuMaxHeight.value = Math.max(Math.floor(spaceBelow), 0)
+}
 
 // ---- Term & academic unit ----
 const termOptions = TERMS.map(term => ({ label: term.label, value: term.key }))
@@ -375,5 +432,12 @@ watch(
 .filter-form__age-value {
   font-weight: 600;
   color: var(--text-strong);
+}
+</style>
+
+<!-- Not scoped: the dropdown list is teleported out of this component -->
+<style>
+.filter-form__menu {
+  max-height: min(var(--filter-menu-max-height), 65vh) !important;
 }
 </style>
