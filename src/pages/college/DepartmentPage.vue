@@ -100,7 +100,7 @@
       </div>
 
       <div v-else class="row q-col-gutter-md">
-        <div class="col-12">
+        <div class="col-12 col-md-7">
           <q-card class="dashboard-card full-height">
             <q-card-section class="q-pa-lg">
               <div class="row items-center no-wrap q-mb-md">
@@ -170,6 +170,113 @@
             </q-card-section>
           </q-card>
         </div>
+
+        <div class="col-12 col-md-5">
+          <q-card class="dashboard-card full-height">
+            <q-card-section class="q-pa-lg">
+              <div class="row items-start no-wrap">
+                <div class="col">
+                  <div class="card-title">Students by Year Level</div>
+                  <div class="text-caption text-grey-7 q-mb-md">
+                    Split by gender
+                  </div>
+                </div>
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  size="sm"
+                  color="grey-8"
+                  :icon="showYearTable ? 'bar_chart' : 'table_chart'"
+                  :label="showYearTable ? 'Chart' : 'Table'"
+                  @click="showYearTable = !showYearTable"
+                />
+              </div>
+
+              <table v-if="showYearTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Year Level</th>
+                    <th>Male</th>
+                    <th>Female</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="year in yearLevelBars" :key="year.label">
+                    <td>{{ year.label }}</td>
+                    <td>{{ formatNumber(year.male) }}</td>
+                    <td>{{ formatNumber(year.female) }}</td>
+                    <td>{{ formatNumber(year.total) }}</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td>{{ formatNumber(yearLevelTotals.male) }}</td>
+                    <td>{{ formatNumber(yearLevelTotals.female) }}</td>
+                    <td>{{ formatNumber(yearLevelTotals.total) }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <template v-else>
+                <div class="year-bars">
+                  <div
+                    v-for="year in yearLevelBars"
+                    :key="year.label"
+                    class="year-bar-row"
+                  >
+                    <span class="year-bar-label">{{ year.label }}</span>
+                    <div class="year-bar-track">
+                      <div
+                        class="year-bar-fill"
+                        :style="{ width: year.widthPercent + '%' }"
+                      >
+                        <div
+                          class="year-seg year-seg--male"
+                          :style="{ width: year.malePercent + '%' }"
+                        >
+                          {{ formatNumber(year.male) }}
+                          <q-tooltip>
+                            {{ year.label }} · Male:
+                            {{ formatNumber(year.male) }}
+                            ({{ year.malePercent.toFixed(1) }}%)
+                          </q-tooltip>
+                        </div>
+                        <div
+                          class="year-seg year-seg--female"
+                          :style="{ width: 100 - year.malePercent + '%' }"
+                        >
+                          {{ formatNumber(year.female) }}
+                          <q-tooltip>
+                            {{ year.label }} · Female:
+                            {{ formatNumber(year.female) }}
+                            ({{ (100 - year.malePercent).toFixed(1) }}%)
+                          </q-tooltip>
+                        </div>
+                      </div>
+                    </div>
+                    <span class="year-bar-total">
+                      {{ formatNumber(year.total) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="row justify-center legend q-mt-md">
+                  <span class="legend__item">
+                    <span class="swatch year-seg--male"></span>
+                    Male
+                  </span>
+                  <span class="legend__item">
+                    <span class="swatch year-seg--female"></span>
+                    Female
+                  </span>
+                </div>
+              </template>
+            </q-card-section>
+          </q-card>
+        </div>
       </div>
     </template>
   </q-page>
@@ -181,6 +288,7 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   getCollegeBySlug,
   getDepartmentBySlug,
+  getDepartmentYearLevels,
   getProgramSlug
 } from '../../data/collegeData'
 import PieChart from '../../components/charts/PieChart.vue'
@@ -189,6 +297,7 @@ const route = useRoute()
 const router = useRouter()
 
 const showProgramTable = ref(false)
+const showYearTable = ref(false)
 
 function goToProgram(program) {
   router.push({
@@ -248,6 +357,31 @@ const programSlices = computed(() =>
       previousValue: program.previousValue,
       program
     }))
+)
+
+// Bar length is scaled to the largest year level; segments split it by gender
+const yearLevelBars = computed(() => {
+  if (!college.value || !department.value) return []
+  const years = getDepartmentYearLevels(college.value, department.value)
+  const totals = years.map(y => y.male + y.female)
+  const max = Math.max(...totals)
+  return years.map((year, i) => ({
+    ...year,
+    total: totals[i],
+    widthPercent: max ? (totals[i] / max) * 100 : 0,
+    malePercent: totals[i] ? (year.male / totals[i]) * 100 : 0
+  }))
+})
+
+const yearLevelTotals = computed(() =>
+  yearLevelBars.value.reduce(
+    (sum, year) => ({
+      male: sum.male + year.male,
+      female: sum.female + year.female,
+      total: sum.total + year.total
+    }),
+    { male: 0, female: 0, total: 0 }
+  )
 )
 
 // Change in this department's population (all programs) vs. last semester
@@ -351,6 +485,104 @@ const progress = computed(() => {
   height: 100%;
   border-radius: 6px;
   transition: width 0.3s;
+}
+
+/* Year level horizontal bars (same look as the college page's) */
+.year-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.year-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.year-bar-label {
+  width: 70px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.year-bar-track {
+  flex: 1;
+  height: 22px;
+  background: var(--track-bg);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.year-bar-fill {
+  display: flex;
+  height: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  transition: width 0.3s;
+}
+
+.year-seg {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  transition: width 0.3s;
+}
+
+.year-seg + .year-seg {
+  border-left: 2px solid #ffffff;
+}
+
+.year-seg--male {
+  background: var(--color-male);
+}
+
+.year-seg--female {
+  background: var(--color-female);
+}
+
+.year-bar-total {
+  width: 48px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  gap: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+@media (max-width: 599px) {
+  .year-seg {
+    font-size: 0;
+  }
 }
 
 .data-table {
