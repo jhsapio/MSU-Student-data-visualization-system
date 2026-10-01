@@ -47,18 +47,31 @@
         <div class="col-12 col-sm-6 col-md-4">
           <q-card class="dashboard-card stat-card">
             <q-card-section>
-              <div class="text-caption text-grey-7">
-                Share of {{ college.label }}
+              <div class="text-caption text-grey-7">Gender</div>
+              <div class="row justify-between gender-row">
+                <div>
+                  <div class="gender-label">Male</div>
+                  <span class="stat-value stat-value--male">
+                    {{ formatNumber(yearLevelTotals.male) }}
+                  </span>
+                  <span class="gender-percent">{{ genderPercent.male }}%</span>
+                </div>
+                <div class="text-right">
+                  <div class="gender-label">Female</div>
+                  <span class="stat-value stat-value--female">
+                    {{ formatNumber(yearLevelTotals.female) }}
+                  </span>
+                  <span class="gender-percent">
+                    {{ genderPercent.female }}%
+                  </span>
+                </div>
               </div>
-              <div class="stat-value">{{ sharePercent }}%</div>
-              <div class="dept-share__track q-mt-sm">
+              <div class="gender-bar">
                 <div
-                  class="dept-share__fill"
-                  :style="{
-                    width: sharePercent + '%',
-                    background: college.color
-                  }"
+                  class="gender-bar__male"
+                  :style="{ width: genderPercent.male + '%' }"
                 ></div>
+                <div class="gender-bar__female"></div>
               </div>
             </q-card-section>
           </q-card>
@@ -67,9 +80,7 @@
         <div class="col-12 col-sm-6 col-md-4">
           <q-card class="dashboard-card stat-card">
             <q-card-section>
-              <div class="text-caption text-grey-7">
-                Program Population Progress
-              </div>
+              <div class="text-caption text-grey-7">Population Progress</div>
               <div
                 class="progress-value"
                 :class="{ 'progress-value--down': progress.count < 0 }"
@@ -82,9 +93,7 @@
                   formatNumber(Math.abs(progress.count))
                 }})
               </div>
-              <div class="progress-sub">
-                across all programs, from previous semester
-              </div>
+              <div class="progress-sub">from previous semester</div>
             </q-card-section>
           </q-card>
         </div>
@@ -412,9 +421,12 @@ const department = computed(() =>
   getDepartmentBySlug(college.value, route.params.department)
 )
 
-const sharePercent = computed(() => {
-  const total = college.value?.value || 0
-  return total ? ((department.value.value / total) * 100).toFixed(1) : '0.0'
+// From the year-level split (the sum of the programs' breakdowns), since
+// departments carry no gender totals of their own
+const genderPercent = computed(() => {
+  const { male, total } = yearLevelTotals.value
+  const malePct = total ? Math.round((male / total) * 100) : 0
+  return { male: malePct, female: total ? 100 - malePct : 0 }
 })
 
 const programRows = computed(() => {
@@ -574,23 +586,18 @@ const progress = computed(() => {
   flex-shrink: 0;
 }
 
+/* Every stat card stretches to the tallest one (Gender) in its row */
 .stat-card {
+  height: 100%;
   min-height: 112px;
-  display: flex;
-  align-items: center;
-}
-
-.stat-card > .q-card__section {
-  width: 100%;
 }
 
 .stat-value {
   font-size: 2rem;
   font-weight: 700;
   line-height: 1;
-  text-align: center;
   margin-top: 8px;
-  color: #1f3c88;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-value--total {
@@ -598,15 +605,14 @@ const progress = computed(() => {
 }
 
 .progress-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #16a34a;
-  line-height: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 2px;
   margin-top: 8px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #16a34a;
 }
 
 .progress-value--down {
@@ -614,24 +620,55 @@ const progress = computed(() => {
 }
 
 .progress-sub {
+  margin-top: 4px;
   font-size: 0.75rem;
-  font-weight: 500;
   color: #6b7280;
-  text-align: center;
+}
+
+.gender-row {
   margin-top: 4px;
 }
 
-.dept-share__track {
-  background: #f0f0f2;
-  border-radius: 6px;
-  overflow: hidden;
-  height: 8px;
+.gender-label {
+  font-size: 0.75rem;
+  color: #6b7280;
 }
 
-.dept-share__fill {
-  height: 100%;
+.gender-row .stat-value {
+  margin-top: 2px;
+  font-size: 1.75rem;
+}
+
+.stat-value--male {
+  color: #2563eb;
+}
+
+.stat-value--female {
+  color: #ec4899;
+}
+
+.gender-percent {
+  margin-left: 6px;
+  font-size: 0.875rem;
+  color: #9ca3af;
+}
+
+.gender-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 12px;
   border-radius: 6px;
-  transition: width 0.3s;
+  overflow: hidden;
+}
+
+.gender-bar__male {
+  background: #2563eb;
+}
+
+.gender-bar__female {
+  flex: 1;
+  background: #ec4899;
 }
 
 /* Year level horizontal bars (same look as the college page's) */
@@ -741,10 +778,8 @@ const progress = computed(() => {
   gap: 12px;
 }
 
-/* Stat cards center their progress value; the trend summary reads inline */
 .trend-summary .progress-value {
   margin-top: 0;
-  justify-content: flex-start;
 }
 
 .data-table {
