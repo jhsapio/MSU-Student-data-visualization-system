@@ -25,29 +25,29 @@ There is no test suite configured in this repo (no test runner in `package.json`
 
 **Two Firebase app instances** (`src/firebase/config.js`): the primary `auth`/`db` for normal session use, and a `secondaryAuth`/`secondaryDb` app used only by `src/services/userService.js` when creating a new user via `createUserWithEmailAndPassword` — this avoids signing out the admin who is performing the creation. Both use `inMemoryPersistence`.
 
-**Roles & account lifecycle**: roles are `admin`, `registrar`, `faculty`, `policy_maker`, read from the Firestore `users` collection's `role` field. Self-registration (`RegisterDialog.vue`) writes to a separate `accountRequests` collection with `pendingApproval: true`; `authService.loginUser()` blocks login if a matching `accountRequests` doc exists or if the user doc has `pendingApproval`/`!isActive`. Admin approval (`userService.approveAccountRequest`) creates the real Firebase Auth user via the secondary app, writes the real `users` doc, and deletes the `accountRequests` doc. Route-level gating is `meta: { requiresAuth, requiresAdmin }` in `src/router/routes.js`, enforced in `src/router/index.js`.
+**Roles & account lifecycle**: roles are `admin`, `registrar`, `faculty`, `policy_maker`, read from the Firestore `users` collection's `role` field. Self-registration (`RegisterDialog.vue`) writes to a separate `accountRequests` collection with `pendingApproval: true`; `authService.loginUser()` blocks login if a matching `accountRequests` doc exists or if the user doc has `pendingApproval`/`!isActive`. Admin approval (`userService.approveAccountRequest`) creates the real Firebase Auth user via the secondary app, writes the real `users` doc, and deletes the `accountRequests` doc. Route-level gating is `meta: { requiresAuth, requiresAdmin, roles }` in `src/router/routes.js` (`roles` is an allow-list of role names, e.g. `['admin', 'registrar']`), enforced in `src/router/index.js`.
 
-**Layouts**: `AuthLayout.vue` (bare, for `/login` and `/forgot-password`) vs `MainLayout.vue` (`Header.vue` + `Sidebar.vue` + `router-view`, for everything under `meta: { requiresAuth: true }`). Sidebar currently links to some routes that don't exist yet (`/students`, `/analytics`) — check `src/router/routes.js` before assuming a nav link is live.
+**Layouts**: `AuthLayout.vue` (bare, for `/login` and `/forgot-password`) vs `MainLayout.vue` (`Header.vue` + `Sidebar.vue` + `router-view`, for everything under `meta: { requiresAuth: true }`). Sidebar links come from the `navItems` list in `Sidebar.vue`; an item with `roles` is only shown to those roles, so keep it in sync with the route's `meta.roles`.
 
-**What's real vs. mock**: the admin/user-management vertical (`AdminPage.vue`, `pages/admin/*`, `authService.js`, `userService.js`) is fully wired to Firestore. `DashboardPage.vue`, `ReportsPage.vue`, `RecordsPage.vue`, `UploadPage.vue`, `SettingsPage.vue` are static/placeholder UI with hardcoded data and no Firestore reads — there is no `students` collection or data-upload pipeline implemented yet. `IndexPage.vue` and `SecondPage.vue` are unused Quasar-scaffold leftovers not referenced by any route. No charting library is installed; existing "charts" are hand-built CSS bars.
+**What's real vs. mock**: the admin/user-management vertical (`AdminPage.vue`, `pages/admin/*`, `authService.js`, `userService.js`) is fully wired to Firestore. The dashboards (`DashboardPage.vue`, `CollegeDashboardPage.vue` + `pages/college/*`, `AgeDistributionPage.vue`, `AddressPage.vue` + `pages/address/*`, `ExplorePage.vue`) render real UI from mock data in `src/data/` (`collegeData.js`, `studentData.js`, `statusData.js`, `ageData.js`); `studentData.js` documents the student record shape that a real Firestore `students` collection should match. `RecordsPage.vue`, `UploadPage.vue`, `SettingsPage.vue` are placeholders. There is no `students` collection or data-upload pipeline implemented yet. The Reports page was removed on 2026-10-02 (recoverable from git history). `IndexPage.vue` and `SecondPage.vue` are unused Quasar-scaffold leftovers not referenced by any route. Charts use `chart.js` + `vue-chartjs` (shared components in `src/components/charts/`).
 
 ## Capstone requirements vs. current implementation
 
-The capstone paper (`Capstone-1-FINAL-Revision.pdf` — Table 3.1 Functional Requirements, the Use Case Diagrams, and Section 1.4 Scope) is the source of truth for what this system must do. Status as of 2026-09-20:
+The capstone paper (`Capstone-1-FINAL-Revision.pdf` — Table 3.1 Functional Requirements, the Use Case Diagrams, and Section 1.4 Scope) is the source of truth for what this system must do. Status as of 2026-10-02:
 
 | Requirement | Status |
 |---|---|
 | Login / role-based access (Admin, Registrar Staff, Faculty, OP/Policymaker) | ✅ done — Firebase Auth + Firestore roles |
 | Upload CSV/Excel student data + validation | ❌ `UploadPage.vue` is a placeholder, no parsing/validation |
-| Interactive dashboard (charts by college, gender, year level, address, etc.) | ❌ `DashboardPage.vue` is static placeholder boxes, no chart library installed |
+| Interactive dashboard (charts by college, gender, year level, address, etc.) | ⚠️ charts built (Dashboard, College Dashboard, Age Distribution, Address, Custom Search) but driven by mock data in `src/data/` |
 | Manual add/edit/delete of student records | ❌ `RecordsPage.vue` is a placeholder |
-| Filtering by college/program/gender/year level/term | ⚠️ filter UI exists in `ReportsPage.vue` but options/behavior are hardcoded, not wired to data |
-| Generate + download reports (PDF/Excel) | ⚠️ buttons exist in `ReportsPage.vue` but have no handlers |
-| Year-based enrollment trend visualization | ⚠️ static CSS-bar version exists in `ReportsPage.vue`, hardcoded data |
+| Filtering by college/program/gender/year level/term | ⚠️ working filters on the Custom Search page (`ExplorePage.vue` + `StudentFilterForm.vue`), applied to mock student records |
+| Generate + download reports (PDF/Excel) | ❌ Reports page removed (2026-10-02); only a CSV export of Custom Search results exists — no PDF/Excel reports |
+| Year-based enrollment trend visualization | ⚠️ per-term trends on Custom Search and the college pages, from mock data |
 | Activity logging | ⚠️ `ActivityLogsPage.vue` reads a hardcoded array, not Firestore |
 | Student demographic data model | ❌ **the core gap** — no `students` (or similar) Firestore collection exists yet; every page above has nothing real to render until this exists |
 
-**Proposed build order** (each step unblocks the next): student data model/Firestore schema → upload/import module (parse xlsx/csv, validate, write to Firestore) → Records page (real CRUD) → Dashboard + Reports wired to real Firestore queries/aggregations, with a chart library added → working filters + PDF/Excel export → real Firestore-backed activity logging.
+**Proposed build order** (each step unblocks the next): student data model/Firestore schema → upload/import module (parse xlsx/csv, validate, write to Firestore) → Records page (real CRUD) → dashboards wired to real Firestore queries/aggregations, replacing the `src/data/` mocks → Reports page with PDF/Excel export → real Firestore-backed activity logging.
 
 ## Code style
 
