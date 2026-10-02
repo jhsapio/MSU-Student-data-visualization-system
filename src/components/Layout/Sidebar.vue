@@ -95,18 +95,18 @@ const navItems = computed(() => {
     { to: '/age-distribution', icon: 'cake', label: 'Age Distribution' },
     { to: '/address', icon: 'location_on', label: 'Address' },
     { to: '/records', icon: 'groups', label: 'Records' },
-    { to: '/upload', icon: 'upload_file', label: 'Upload' },
     { to: '/reports', icon: 'description', label: 'Reports' },
-    { to: '/settings', icon: 'settings', label: 'Settings' }
-  ]
-  if (authStore.isAdmin) {
-    items.push({
+    { to: '/settings', icon: 'settings', label: 'Settings' },
+    {
       to: '/admin',
       icon: 'admin_panel_settings',
-      label: 'Admin'
-    })
-  }
-  return items
+      label: 'Admin',
+      roles: ['admin']
+    }
+  ]
+  return items.filter(
+    item => !item.roles || item.roles.includes(authStore.role)
+  )
 })
 
 async function handleLogout() {

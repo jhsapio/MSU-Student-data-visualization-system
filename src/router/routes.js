@@ -85,7 +85,7 @@ const routes = [
         path: 'upload',
         name: 'upload',
         component: () => import('../pages/UploadPage.vue'),
-        meta: { requiresAuth: true }
+        meta: { requiresAuth: true, roles: ['admin', 'registrar'] }
       },
       {
         path: 'records',

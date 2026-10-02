@@ -30,6 +30,10 @@ export default route(function () {
       return next('/unauthorized')
     }
 
+    if (to.meta.roles && !to.meta.roles.includes(authStore.role)) {
+      return next('/unauthorized')
+    }
+
     if (to.path === '/login' && authStore.isAuthenticated) {
       return next('/dashboard')
     }
