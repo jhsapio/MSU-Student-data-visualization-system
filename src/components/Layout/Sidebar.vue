@@ -90,8 +90,8 @@ const router = useRouter()
 const navItems = computed(() => {
   const items = [
     { to: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
-    { to: '/college-dashboard', icon: 'school', label: 'Colleges' },
     { to: '/explore', icon: 'manage_search', label: 'Custom Search' },
+    { to: '/college-dashboard', icon: 'school', label: 'Colleges' },
     { to: '/age-distribution', icon: 'cake', label: 'Age Distribution' },
     { to: '/address', icon: 'location_on', label: 'Address' },
     { to: '/records', icon: 'groups', label: 'Records' },
