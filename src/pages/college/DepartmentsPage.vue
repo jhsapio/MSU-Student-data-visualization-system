@@ -104,8 +104,59 @@
       <div class="col-12 col-md-7">
         <q-card class="dashboard-card full-height">
           <q-card-section class="q-pa-lg">
-            <div class="card-title q-mb-md">Students by Department</div>
+            <div class="row items-center no-wrap q-mb-md">
+              <div class="card-title col">Students by Department</div>
+              <q-btn
+                flat
+                dense
+                no-caps
+                size="sm"
+                color="grey-8"
+                :icon="showDeptTable ? 'donut_large' : 'table_chart'"
+                :label="showDeptTable ? 'Chart' : 'Table'"
+                @click="showDeptTable = !showDeptTable"
+              />
+            </div>
+
+            <table v-if="showDeptTable" class="data-table">
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th>Students</th>
+                  <th>Share</th>
+                  <th>vs Last Sem</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="row in departmentRows"
+                  :key="row.dept.label"
+                  class="data-table__link"
+                  @click="goToDepartment(row.dept)"
+                >
+                  <td>{{ row.dept.label }}</td>
+                  <td>{{ formatNumber(row.dept.value) }}</td>
+                  <td>{{ row.share }}%</td>
+                  <td :class="row.change < 0 ? 'change--down' : 'change--up'">
+                    {{ row.change < 0 ? '−' : '+'
+                    }}{{ formatNumber(Math.abs(row.change)) }} ({{
+                      row.changePercent
+                    }}%)
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total</td>
+                  <td>{{ formatNumber(college.value) }}</td>
+                  <td>100%</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+
             <PieChart
+              v-else
               layout="side"
               show-change
               :slices="departmentSlices"
@@ -124,60 +175,176 @@
       <div class="col-12 col-md-5">
         <q-card class="dashboard-card full-height">
           <q-card-section class="q-pa-lg">
-            <div class="card-title">Students by Year Level</div>
-            <div class="text-caption text-grey-7 q-mb-md">Split by gender</div>
+            <div class="row items-start no-wrap">
+              <div class="col">
+                <div class="card-title">Students by Year Level</div>
+                <div class="text-caption text-grey-7 q-mb-md">
+                  Split by gender
+                </div>
+              </div>
+              <q-btn
+                flat
+                dense
+                no-caps
+                size="sm"
+                color="grey-8"
+                :icon="showYearTable ? 'bar_chart' : 'table_chart'"
+                :label="showYearTable ? 'Chart' : 'Table'"
+                @click="showYearTable = !showYearTable"
+              />
+            </div>
 
-            <div class="year-bars">
-              <div
-                v-for="year in yearLevelBars"
-                :key="year.label"
-                class="year-bar-row"
-              >
-                <span class="year-bar-label">{{ year.label }}</span>
-                <div class="year-bar-track">
-                  <div
-                    class="year-bar-fill"
-                    :style="{ width: year.widthPercent + '%' }"
-                  >
+            <table v-if="showYearTable" class="data-table">
+              <thead>
+                <tr>
+                  <th>Year Level</th>
+                  <th>Male</th>
+                  <th>Female</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="year in yearLevelBars" :key="year.label">
+                  <td>{{ year.label }}</td>
+                  <td>{{ formatNumber(year.male) }}</td>
+                  <td>{{ formatNumber(year.female) }}</td>
+                  <td>{{ formatNumber(year.total) }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total</td>
+                  <td>{{ formatNumber(yearLevelTotals.male) }}</td>
+                  <td>{{ formatNumber(yearLevelTotals.female) }}</td>
+                  <td>{{ formatNumber(yearLevelTotals.total) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+
+            <template v-else>
+              <div class="year-bars">
+                <div
+                  v-for="year in yearLevelBars"
+                  :key="year.label"
+                  class="year-bar-row"
+                >
+                  <span class="year-bar-label">{{ year.label }}</span>
+                  <div class="year-bar-track">
                     <div
-                      class="year-seg year-seg--male"
-                      :style="{ width: year.malePercent + '%' }"
+                      class="year-bar-fill"
+                      :style="{ width: year.widthPercent + '%' }"
                     >
-                      {{ formatNumber(year.male) }}
-                      <q-tooltip>
-                        {{ year.label }} · Male:
+                      <div
+                        class="year-seg year-seg--male"
+                        :style="{ width: year.malePercent + '%' }"
+                      >
                         {{ formatNumber(year.male) }}
-                        ({{ year.malePercent.toFixed(1) }}%)
-                      </q-tooltip>
-                    </div>
-                    <div
-                      class="year-seg year-seg--female"
-                      :style="{ width: 100 - year.malePercent + '%' }"
-                    >
-                      {{ formatNumber(year.female) }}
-                      <q-tooltip>
-                        {{ year.label }} · Female:
+                        <q-tooltip>
+                          {{ year.label }} · Male:
+                          {{ formatNumber(year.male) }}
+                          ({{ year.malePercent.toFixed(1) }}%)
+                        </q-tooltip>
+                      </div>
+                      <div
+                        class="year-seg year-seg--female"
+                        :style="{ width: 100 - year.malePercent + '%' }"
+                      >
                         {{ formatNumber(year.female) }}
-                        ({{ (100 - year.malePercent).toFixed(1) }}%)
-                      </q-tooltip>
+                        <q-tooltip>
+                          {{ year.label }} · Female:
+                          {{ formatNumber(year.female) }}
+                          ({{ (100 - year.malePercent).toFixed(1) }}%)
+                        </q-tooltip>
+                      </div>
                     </div>
                   </div>
+                  <span class="year-bar-total">
+                    {{ formatNumber(year.total) }}
+                  </span>
                 </div>
-                <span class="year-bar-total">
-                  {{ formatNumber(year.total) }}
+              </div>
+
+              <div class="row justify-center legend q-mt-md">
+                <span class="legend__item">
+                  <span class="swatch year-seg--male"></span>
+                  Male
                 </span>
+                <span class="legend__item">
+                  <span class="swatch year-seg--female"></span>
+                  Female
+                </span>
+              </div>
+            </template>
+          </q-card-section>
+        </q-card>
+      </div>
+    </div>
+
+    <div v-if="college" class="row q-col-gutter-md q-mt-sm">
+      <div class="col-12">
+        <q-card class="dashboard-card">
+          <q-card-section class="q-pa-lg">
+            <div class="row items-center q-col-gutter-sm q-mb-sm">
+              <div class="col">
+                <div class="card-title">Enrollment Trend</div>
+                <div class="text-caption text-grey-7">
+                  {{ history[0].label }} → {{ history.at(-1).label }}
+                </div>
+              </div>
+              <div class="col-auto">
+                <q-btn-dropdown
+                  outline
+                  dense
+                  no-caps
+                  color="grey-8"
+                  icon="date_range"
+                  :label="selectedSpan.label"
+                >
+                  <q-list dense>
+                    <q-item
+                      v-for="span in SPAN_OPTIONS"
+                      :key="span.semesters"
+                      v-close-popup
+                      clickable
+                      :active="span.semesters === spanSemesters"
+                      @click="spanSemesters = span.semesters"
+                    >
+                      <q-item-section>{{ span.label }}</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-btn-dropdown>
               </div>
             </div>
 
-            <div class="row justify-center legend q-mt-md">
-              <span class="legend__item">
-                <span class="swatch year-seg--male"></span>
-                Male
-              </span>
-              <span class="legend__item">
-                <span class="swatch year-seg--female"></span>
-                Female
-              </span>
+            <div class="row items-center q-mb-md trend-summary">
+              <div
+                class="progress-value"
+                :class="{ 'progress-value--down': trendChange.count < 0 }"
+              >
+                <q-icon
+                  :name="
+                    trendChange.count < 0 ? 'arrow_downward' : 'arrow_upward'
+                  "
+                  size="22px"
+                />
+                {{ trendChange.percent }}% ({{
+                  formatNumber(Math.abs(trendChange.count))
+                }})
+              </div>
+              <div class="text-caption text-grey-7">
+                {{ formatNumber(history[0].value) }} in {{ history[0].label }} →
+                {{ formatNumber(history.at(-1).value) }} in
+                {{ history.at(-1).label }}
+              </div>
+            </div>
+
+            <div class="chart-box">
+              <Bar
+                :data="historyChartData"
+                :options="historyOptions"
+                :aria-label="`${college.label} enrollment by semester`"
+                role="img"
+              />
             </div>
           </q-card-section>
         </q-card>
@@ -187,17 +354,42 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Bar } from 'vue-chartjs'
+import {
+  Chart as ChartJS,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip
+} from 'chart.js'
 import {
   getCollegeBySlug,
+  getCollegeHistory,
   getCollegeYearLevels,
   getDepartmentSlug
 } from '../../data/collegeData'
 import PieChart from '../../components/charts/PieChart.vue'
 
+ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
+
 const route = useRoute()
 const router = useRouter()
+
+const showYearTable = ref(false)
+const showDeptTable = ref(false)
+
+const SPAN_OPTIONS = [
+  { label: 'Current vs previous semester', semesters: 2 },
+  { label: 'Last 2 years', semesters: 4 },
+  { label: 'Last 3 years', semesters: 6 },
+  { label: 'Last 5 years', semesters: 10 }
+]
+const spanSemesters = ref(4)
+const selectedSpan = computed(() =>
+  SPAN_OPTIONS.find(span => span.semesters === spanSemesters.value)
+)
 
 function goToDepartment(dept) {
   router.push({
@@ -245,6 +437,86 @@ const yearLevelBars = computed(() => {
     malePercent: totals[i] ? (year.male / totals[i]) * 100 : 0
   }))
 })
+
+const yearLevelTotals = computed(() =>
+  yearLevelBars.value.reduce(
+    (sum, year) => ({
+      male: sum.male + year.male,
+      female: sum.female + year.female,
+      total: sum.total + year.total
+    }),
+    { male: 0, female: 0, total: 0 }
+  )
+)
+
+// Largest first, matching the donut's legend order
+const departmentRows = computed(() => {
+  const total = college.value?.value || 0
+  return [...departments.value]
+    .sort((a, b) => b.value - a.value)
+    .map(dept => {
+      const change = dept.value - dept.previousValue
+      return {
+        dept,
+        share: total ? ((dept.value / total) * 100).toFixed(1) : '0.0',
+        change,
+        changePercent: dept.previousValue
+          ? Math.abs((change / dept.previousValue) * 100).toFixed(1)
+          : '0.0'
+      }
+    })
+})
+
+const history = computed(() =>
+  college.value ? getCollegeHistory(college.value, spanSemesters.value) : []
+)
+
+// Change across the selected span
+const trendChange = computed(() => {
+  const first = history.value[0]?.value || 0
+  const diff = (history.value.at(-1)?.value || 0) - first
+  return {
+    count: diff,
+    percent: first ? Math.abs((diff / first) * 100).toFixed(1) : '0.0'
+  }
+})
+
+const historyChartData = computed(() => ({
+  labels: history.value.map(sem => sem.label),
+  datasets: [
+    {
+      label: 'Students',
+      data: history.value.map(sem => sem.value),
+      backgroundColor: '#16a34a',
+      borderRadius: 4,
+      maxBarThickness: 48
+    }
+  ]
+}))
+
+// Single series: the card title names it, so no legend
+const historyOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { mode: 'index', intersect: false },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: ctx => ` Students: ${formatNumber(ctx.parsed.y)}`
+      }
+    }
+  },
+  scales: {
+    x: { grid: { display: false }, ticks: { color: '#6b7280' } },
+    y: {
+      beginAtZero: true,
+      grid: { color: '#f0f0f2' },
+      border: { display: false },
+      ticks: { color: '#6b7280', precision: 0 }
+    }
+  }
+}
 
 // "Department of Biology" / "Biology Department" -> "Biology"; the page
 // title already says these are departments.
@@ -473,6 +745,65 @@ const departmentSlices = computed(() =>
   width: 10px;
   height: 10px;
   border-radius: 3px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  color: #374151;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 6px 8px;
+  text-align: right;
+  border-bottom: 1px solid #f0f0f2;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+  text-align: left;
+}
+
+.data-table th {
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.data-table tfoot td {
+  font-weight: 600;
+  border-bottom: none;
+}
+
+.data-table__link {
+  cursor: pointer;
+}
+
+.data-table__link:hover {
+  background: #f9fafb;
+}
+
+.change--up {
+  color: #16a34a;
+}
+
+.change--down {
+  color: #dc2626;
+}
+
+.chart-box {
+  position: relative;
+  height: 300px;
+}
+
+.trend-summary {
+  gap: 12px;
+}
+
+.trend-summary .progress-value {
+  margin-top: 0;
 }
 
 @media (max-width: 599px) {

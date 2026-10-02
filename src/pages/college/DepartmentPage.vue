@@ -47,18 +47,31 @@
         <div class="col-12 col-sm-6 col-md-4">
           <q-card class="dashboard-card stat-card">
             <q-card-section>
-              <div class="text-caption text-grey-7">
-                Share of {{ college.label }}
+              <div class="text-caption text-grey-7">Gender</div>
+              <div class="row justify-between gender-row">
+                <div>
+                  <div class="gender-label">Male</div>
+                  <span class="stat-value stat-value--male">
+                    {{ formatNumber(yearLevelTotals.male) }}
+                  </span>
+                  <span class="gender-percent">{{ genderPercent.male }}%</span>
+                </div>
+                <div class="text-right">
+                  <div class="gender-label">Female</div>
+                  <span class="stat-value stat-value--female">
+                    {{ formatNumber(yearLevelTotals.female) }}
+                  </span>
+                  <span class="gender-percent">
+                    {{ genderPercent.female }}%
+                  </span>
+                </div>
               </div>
-              <div class="stat-value">{{ sharePercent }}%</div>
-              <div class="dept-share__track q-mt-sm">
+              <div class="gender-bar">
                 <div
-                  class="dept-share__fill"
-                  :style="{
-                    width: sharePercent + '%',
-                    background: college.color
-                  }"
+                  class="gender-bar__male"
+                  :style="{ width: genderPercent.male + '%' }"
                 ></div>
+                <div class="gender-bar__female"></div>
               </div>
             </q-card-section>
           </q-card>
@@ -67,9 +80,7 @@
         <div class="col-12 col-sm-6 col-md-4">
           <q-card class="dashboard-card stat-card">
             <q-card-section>
-              <div class="text-caption text-grey-7">
-                Program Population Progress
-              </div>
+              <div class="text-caption text-grey-7">Population Progress</div>
               <div
                 class="progress-value"
                 :class="{ 'progress-value--down': progress.count < 0 }"
@@ -82,9 +93,7 @@
                   formatNumber(Math.abs(progress.count))
                 }})
               </div>
-              <div class="progress-sub">
-                across all programs, from previous semester
-              </div>
+              <div class="progress-sub">from previous semester</div>
             </q-card-section>
           </q-card>
         </div>
@@ -100,56 +109,254 @@
       </div>
 
       <div v-else class="row q-col-gutter-md">
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-7">
           <q-card class="dashboard-card full-height">
-            <q-card-section>
-              <div class="card-title">Students by Program</div>
+            <q-card-section class="q-pa-lg">
+              <div class="row items-center no-wrap q-mb-md">
+                <div class="card-title col">Students by Program</div>
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  size="sm"
+                  color="grey-8"
+                  :icon="showProgramTable ? 'donut_large' : 'table_chart'"
+                  :label="showProgramTable ? 'Chart' : 'Table'"
+                  @click="showProgramTable = !showProgramTable"
+                />
+              </div>
+
+              <table v-if="showProgramTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Program</th>
+                    <th>Students</th>
+                    <th>Share</th>
+                    <th>vs Last Sem</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="row in programTableRows"
+                    :key="row.program.label"
+                    class="data-table__link"
+                    @click="goToProgram(row.program)"
+                  >
+                    <td>{{ row.program.label }}</td>
+                    <td>{{ formatNumber(row.program.value) }}</td>
+                    <td>{{ row.program.percent }}%</td>
+                    <td :class="row.change < 0 ? 'change--down' : 'change--up'">
+                      {{ row.change < 0 ? '−' : '+'
+                      }}{{ formatNumber(Math.abs(row.change)) }} ({{
+                        row.changePercent
+                      }}%)
+                    </td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td>{{ formatNumber(department.value) }}</td>
+                    <td>100%</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+
               <PieChart
-                :slices="department.programs"
+                v-else
+                layout="side"
+                show-change
+                :slices="programSlices"
+                :color="college.color"
+                :center-value="programRows.length"
+                :center-label="
+                  programRows.length === 1 ? 'program' : 'programs'
+                "
                 :aria-label="`${department.label} students by program`"
-                @select="goToProgram"
+                @select="slice => goToProgram(slice.program)"
               />
             </q-card-section>
           </q-card>
         </div>
 
-        <div class="col-12 col-md-8">
-          <div class="row q-col-gutter-md">
-            <div
-              v-for="program in programRows"
-              :key="program.label"
-              class="col-12 col-sm-6"
-            >
-              <q-card
-                class="dashboard-card program-card card--clickable"
-                @click="goToProgram(program)"
-              >
-                <q-card-section>
-                  <div class="card-title">{{ program.label }}</div>
-                  <div class="text-caption text-grey-7">Total Students</div>
-                  <div class="program-value">
-                    {{ formatNumber(program.value) }}
+        <div class="col-12 col-md-5">
+          <q-card class="dashboard-card full-height">
+            <q-card-section class="q-pa-lg">
+              <div class="row items-start no-wrap">
+                <div class="col">
+                  <div class="card-title">Students by Year Level</div>
+                  <div class="text-caption text-grey-7 q-mb-md">
+                    Split by gender
                   </div>
+                </div>
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  size="sm"
+                  color="grey-8"
+                  :icon="showYearTable ? 'bar_chart' : 'table_chart'"
+                  :label="showYearTable ? 'Chart' : 'Table'"
+                  @click="showYearTable = !showYearTable"
+                />
+              </div>
 
-                  <div class="q-mt-md">
-                    <div class="dept-share__track">
+              <table v-if="showYearTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Year Level</th>
+                    <th>Male</th>
+                    <th>Female</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="year in yearLevelBars" :key="year.label">
+                    <td>{{ year.label }}</td>
+                    <td>{{ formatNumber(year.male) }}</td>
+                    <td>{{ formatNumber(year.female) }}</td>
+                    <td>{{ formatNumber(year.total) }}</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td>{{ formatNumber(yearLevelTotals.male) }}</td>
+                    <td>{{ formatNumber(yearLevelTotals.female) }}</td>
+                    <td>{{ formatNumber(yearLevelTotals.total) }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <template v-else>
+                <div class="year-bars">
+                  <div
+                    v-for="year in yearLevelBars"
+                    :key="year.label"
+                    class="year-bar-row"
+                  >
+                    <span class="year-bar-label">{{ year.label }}</span>
+                    <div class="year-bar-track">
                       <div
-                        class="dept-share__fill"
-                        :style="{
-                          width: program.percent + '%',
-                          background: college.color
-                        }"
-                      ></div>
+                        class="year-bar-fill"
+                        :style="{ width: year.widthPercent + '%' }"
+                      >
+                        <div
+                          class="year-seg year-seg--male"
+                          :style="{ width: year.malePercent + '%' }"
+                        >
+                          {{ formatNumber(year.male) }}
+                          <q-tooltip>
+                            {{ year.label }} · Male:
+                            {{ formatNumber(year.male) }}
+                            ({{ year.malePercent.toFixed(1) }}%)
+                          </q-tooltip>
+                        </div>
+                        <div
+                          class="year-seg year-seg--female"
+                          :style="{ width: 100 - year.malePercent + '%' }"
+                        >
+                          {{ formatNumber(year.female) }}
+                          <q-tooltip>
+                            {{ year.label }} · Female:
+                            {{ formatNumber(year.female) }}
+                            ({{ (100 - year.malePercent).toFixed(1) }}%)
+                          </q-tooltip>
+                        </div>
+                      </div>
                     </div>
-                    <span class="program-share__label">
-                      {{ program.percent }}% of {{ department.label }}
-                      students
+                    <span class="year-bar-total">
+                      {{ formatNumber(year.total) }}
                     </span>
                   </div>
-                </q-card-section>
-              </q-card>
-            </div>
-          </div>
+                </div>
+
+                <div class="row justify-center legend q-mt-md">
+                  <span class="legend__item">
+                    <span class="swatch year-seg--male"></span>
+                    Male
+                  </span>
+                  <span class="legend__item">
+                    <span class="swatch year-seg--female"></span>
+                    Female
+                  </span>
+                </div>
+              </template>
+            </q-card-section>
+          </q-card>
+        </div>
+      </div>
+
+      <div class="row q-col-gutter-md q-mt-sm">
+        <div class="col-12">
+          <q-card class="dashboard-card">
+            <q-card-section class="q-pa-lg">
+              <div class="row items-center q-col-gutter-sm q-mb-sm">
+                <div class="col">
+                  <div class="card-title">Enrollment Trend</div>
+                  <div class="text-caption text-grey-7">
+                    {{ history[0].label }} → {{ history.at(-1).label }}
+                  </div>
+                </div>
+                <div class="col-auto">
+                  <q-btn-dropdown
+                    outline
+                    dense
+                    no-caps
+                    color="grey-8"
+                    icon="date_range"
+                    :label="selectedSpan.label"
+                  >
+                    <q-list dense>
+                      <q-item
+                        v-for="span in SPAN_OPTIONS"
+                        :key="span.semesters"
+                        v-close-popup
+                        clickable
+                        :active="span.semesters === spanSemesters"
+                        @click="spanSemesters = span.semesters"
+                      >
+                        <q-item-section>{{ span.label }}</q-item-section>
+                      </q-item>
+                    </q-list>
+                  </q-btn-dropdown>
+                </div>
+              </div>
+
+              <div class="row items-center q-mb-md trend-summary">
+                <div
+                  class="progress-value"
+                  :class="{ 'progress-value--down': trendChange.count < 0 }"
+                >
+                  <q-icon
+                    :name="
+                      trendChange.count < 0 ? 'arrow_downward' : 'arrow_upward'
+                    "
+                    size="22px"
+                  />
+                  {{ trendChange.percent }}% ({{
+                    formatNumber(Math.abs(trendChange.count))
+                  }})
+                </div>
+                <div class="text-caption text-grey-7">
+                  {{ formatNumber(history[0].value) }} in
+                  {{ history[0].label }} →
+                  {{ formatNumber(history.at(-1).value) }} in
+                  {{ history.at(-1).label }}
+                </div>
+              </div>
+
+              <div class="chart-box">
+                <Bar
+                  :data="historyChartData"
+                  :options="historyOptions"
+                  :aria-label="`${department.label} enrollment by semester`"
+                  role="img"
+                />
+              </div>
+            </q-card-section>
+          </q-card>
         </div>
       </div>
     </template>
@@ -157,17 +364,43 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Bar } from 'vue-chartjs'
+import {
+  Chart as ChartJS,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip
+} from 'chart.js'
 import {
   getCollegeBySlug,
   getDepartmentBySlug,
+  getDepartmentHistory,
+  getDepartmentYearLevels,
   getProgramSlug
 } from '../../data/collegeData'
 import PieChart from '../../components/charts/PieChart.vue'
 
+ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
+
 const route = useRoute()
 const router = useRouter()
+
+const showProgramTable = ref(false)
+const showYearTable = ref(false)
+
+const SPAN_OPTIONS = [
+  { label: 'Current vs previous semester', semesters: 2 },
+  { label: 'Last 2 years', semesters: 4 },
+  { label: 'Last 3 years', semesters: 6 },
+  { label: 'Last 5 years', semesters: 10 }
+]
+const spanSemesters = ref(4)
+const selectedSpan = computed(() =>
+  SPAN_OPTIONS.find(span => span.semesters === spanSemesters.value)
+)
 
 function goToProgram(program) {
   router.push({
@@ -188,9 +421,12 @@ const department = computed(() =>
   getDepartmentBySlug(college.value, route.params.department)
 )
 
-const sharePercent = computed(() => {
-  const total = college.value?.value || 0
-  return total ? ((department.value.value / total) * 100).toFixed(1) : '0.0'
+// From the year-level split (the sum of the programs' breakdowns), since
+// departments carry no gender totals of their own
+const genderPercent = computed(() => {
+  const { male, total } = yearLevelTotals.value
+  const malePct = total ? Math.round((male / total) * 100) : 0
+  return { male: malePct, female: total ? 100 - malePct : 0 }
 })
 
 const programRows = computed(() => {
@@ -200,6 +436,112 @@ const programRows = computed(() => {
     percent: total ? ((program.value / total) * 100).toFixed(1) : '0.0'
   }))
 })
+
+// Largest first, matching the donut's legend order
+const programTableRows = computed(() =>
+  [...programRows.value]
+    .sort((a, b) => b.value - a.value)
+    .map(program => {
+      const change = program.value - program.previousValue
+      return {
+        program,
+        change,
+        changePercent: program.previousValue
+          ? Math.abs((change / program.previousValue) * 100).toFixed(1)
+          : '0.0'
+      }
+    })
+)
+
+// Largest first, so the shades run dark to light down the legend
+const programSlices = computed(() =>
+  [...programRows.value]
+    .sort((a, b) => b.value - a.value)
+    .map(program => ({
+      label: program.label,
+      value: program.value,
+      previousValue: program.previousValue,
+      program
+    }))
+)
+
+// Bar length is scaled to the largest year level; segments split it by gender
+const yearLevelBars = computed(() => {
+  if (!college.value || !department.value) return []
+  const years = getDepartmentYearLevels(college.value, department.value)
+  const totals = years.map(y => y.male + y.female)
+  const max = Math.max(...totals)
+  return years.map((year, i) => ({
+    ...year,
+    total: totals[i],
+    widthPercent: max ? (totals[i] / max) * 100 : 0,
+    malePercent: totals[i] ? (year.male / totals[i]) * 100 : 0
+  }))
+})
+
+const yearLevelTotals = computed(() =>
+  yearLevelBars.value.reduce(
+    (sum, year) => ({
+      male: sum.male + year.male,
+      female: sum.female + year.female,
+      total: sum.total + year.total
+    }),
+    { male: 0, female: 0, total: 0 }
+  )
+)
+
+const history = computed(() =>
+  department.value
+    ? getDepartmentHistory(department.value, spanSemesters.value)
+    : []
+)
+
+// Change across the selected span
+const trendChange = computed(() => {
+  const first = history.value[0]?.value || 0
+  const diff = (history.value.at(-1)?.value || 0) - first
+  return {
+    count: diff,
+    percent: first ? Math.abs((diff / first) * 100).toFixed(1) : '0.0'
+  }
+})
+
+const historyChartData = computed(() => ({
+  labels: history.value.map(sem => sem.label),
+  datasets: [
+    {
+      label: 'Students',
+      data: history.value.map(sem => sem.value),
+      backgroundColor: '#16a34a',
+      borderRadius: 4,
+      maxBarThickness: 48
+    }
+  ]
+}))
+
+// Single series: the card title names it, so no legend
+const historyOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { mode: 'index', intersect: false },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: ctx => ` Students: ${formatNumber(ctx.parsed.y)}`
+      }
+    }
+  },
+  scales: {
+    x: { grid: { display: false }, ticks: { color: '#6b7280' } },
+    y: {
+      beginAtZero: true,
+      grid: { color: '#f0f0f2' },
+      border: { display: false },
+      ticks: { color: '#6b7280', precision: 0 }
+    }
+  }
+}
 
 // Change in this department's population (all programs) vs. last semester
 const progress = computed(() => {
@@ -233,36 +575,6 @@ const progress = computed(() => {
   margin-bottom: 8px;
 }
 
-.program-card {
-  height: 100%;
-}
-
-.card--clickable {
-  cursor: pointer;
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
-}
-
-.card--clickable:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
-}
-
-.program-value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #1f3c88;
-  line-height: 1;
-}
-
-.program-share__label {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.75rem;
-  color: #6b7280;
-}
-
 .page-title {
   gap: 10px;
 }
@@ -274,23 +586,18 @@ const progress = computed(() => {
   flex-shrink: 0;
 }
 
+/* Every stat card stretches to the tallest one (Gender) in its row */
 .stat-card {
+  height: 100%;
   min-height: 112px;
-  display: flex;
-  align-items: center;
-}
-
-.stat-card > .q-card__section {
-  width: 100%;
 }
 
 .stat-value {
   font-size: 2rem;
   font-weight: 700;
   line-height: 1;
-  text-align: center;
   margin-top: 8px;
-  color: #1f3c88;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-value--total {
@@ -298,15 +605,14 @@ const progress = computed(() => {
 }
 
 .progress-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #16a34a;
-  line-height: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 2px;
   margin-top: 8px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #16a34a;
 }
 
 .progress-value--down {
@@ -314,23 +620,211 @@ const progress = computed(() => {
 }
 
 .progress-sub {
+  margin-top: 4px;
   font-size: 0.75rem;
-  font-weight: 500;
   color: #6b7280;
-  text-align: center;
+}
+
+.gender-row {
   margin-top: 4px;
 }
 
-.dept-share__track {
-  background: #f0f0f2;
-  border-radius: 6px;
-  overflow: hidden;
-  height: 8px;
+.gender-label {
+  font-size: 0.75rem;
+  color: #6b7280;
 }
 
-.dept-share__fill {
+.gender-row .stat-value {
+  margin-top: 2px;
+  font-size: 1.75rem;
+}
+
+.stat-value--male {
+  color: #2563eb;
+}
+
+.stat-value--female {
+  color: #ec4899;
+}
+
+.gender-percent {
+  margin-left: 6px;
+  font-size: 0.875rem;
+  color: #9ca3af;
+}
+
+.gender-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.gender-bar__male {
+  background: #2563eb;
+}
+
+.gender-bar__female {
+  flex: 1;
+  background: #ec4899;
+}
+
+/* Year level horizontal bars (same look as the college page's) */
+.year-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.year-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.year-bar-label {
+  width: 70px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.year-bar-track {
+  flex: 1;
+  height: 22px;
+  background: var(--track-bg);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.year-bar-fill {
+  display: flex;
   height: 100%;
   border-radius: 6px;
+  overflow: hidden;
   transition: width 0.3s;
+}
+
+.year-seg {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+  transition: width 0.3s;
+}
+
+.year-seg + .year-seg {
+  border-left: 2px solid #ffffff;
+}
+
+.year-seg--male {
+  background: var(--color-male);
+}
+
+.year-seg--female {
+  background: var(--color-female);
+}
+
+.year-bar-total {
+  width: 48px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  gap: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+@media (max-width: 599px) {
+  .year-seg {
+    font-size: 0;
+  }
+}
+
+.chart-box {
+  position: relative;
+  height: 300px;
+}
+
+.trend-summary {
+  gap: 12px;
+}
+
+.trend-summary .progress-value {
+  margin-top: 0;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  color: #374151;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 6px 8px;
+  text-align: right;
+  border-bottom: 1px solid #f0f0f2;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+  text-align: left;
+}
+
+.data-table th {
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.data-table tfoot td {
+  font-weight: 600;
+  border-bottom: none;
+}
+
+.data-table__link {
+  cursor: pointer;
+}
+
+.data-table__link:hover {
+  background: #f9fafb;
+}
+
+.change--up {
+  color: #16a34a;
+}
+
+.change--down {
+  color: #dc2626;
 }
 </style>

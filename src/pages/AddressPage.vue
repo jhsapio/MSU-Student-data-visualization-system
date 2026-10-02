@@ -161,7 +161,13 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { getRegions, getSearchIndex } from '../data/psgc.js'
+import {
+  getRegions,
+  searchPlaces,
+  getPlaceRoute,
+  PLACE_TYPE_LABELS,
+  PLACE_TYPE_ICONS
+} from '../data/psgc.js'
 
 const router = useRouter()
 
@@ -214,33 +220,12 @@ function goToProvinces(code) {
 
 // ---- Search ----
 const MAX_RESULTS = 15
-const TYPE_LABELS = {
-  region: 'Region',
-  province: 'Province',
-  'independent-city': 'Independent City',
-  city: 'City',
-  municipality: 'Municipality',
-  district: 'District'
-}
-const ICONS = {
-  region: 'public',
-  province: 'map',
-  'independent-city': 'location_city',
-  city: 'location_city',
-  municipality: 'holiday_village',
-  district: 'holiday_village'
-}
+const TYPE_LABELS = PLACE_TYPE_LABELS
+const ICONS = PLACE_TYPE_ICONS
 
 const searchSelection = ref(null)
 const searchOptions = ref([])
 const searchLoading = ref(false)
-
-// "City of Pagadian" should rank as a strong match for "pagadian".
-const normalize = name =>
-  name
-    .toLowerCase()
-    .replace(/^city of /, '')
-    .trim()
 
 async function onSearch(value, update) {
   const query = value.trim().toLowerCase()
@@ -252,21 +237,8 @@ async function onSearch(value, update) {
   }
 
   searchLoading.value = true
-  const index = await getSearchIndex()
+  const matches = await searchPlaces(query, MAX_RESULTS)
   searchLoading.value = false
-
-  const matches = index
-    .filter(entry => entry.name.toLowerCase().includes(query))
-    .map(entry => ({
-      entry,
-      rank: normalize(entry.name).startsWith(query) ? 0 : 1
-    }))
-    .sort(
-      (a, b) =>
-        a.rank - b.rank || a.entry.name.length - b.entry.name.length
-    )
-    .slice(0, MAX_RESULTS)
-    .map(match => match.entry)
 
   update(() => {
     searchOptions.value = matches
@@ -275,25 +247,7 @@ async function onSearch(value, update) {
 
 function goToResult(entry) {
   searchSelection.value = null
-  if (!entry) return
-
-  if (entry.cityCode) {
-    router.push({
-      name: 'address-barangays',
-      params: {
-        region: entry.regionCode,
-        division: entry.divisionCode,
-        city: entry.cityCode
-      }
-    })
-  } else if (entry.divisionCode) {
-    router.push({
-      name: 'address-division',
-      params: { region: entry.regionCode, division: entry.divisionCode }
-    })
-  } else {
-    goToProvinces(entry.regionCode)
-  }
+  if (entry) router.push(getPlaceRoute(entry))
 }
 </script>
 

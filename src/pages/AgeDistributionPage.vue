@@ -87,56 +87,44 @@ const statTiles = computed(() => [
   }
 ])
 
-// Adds female count, share of all students, and running (cumulative) share
-const tableRows = computed(() => {
-  let cumulative = 0
-  return ageGroups.map(group => {
-    cumulative += group.value
-    return {
-      ...group,
-      female: group.value - group.male,
-      share: (group.value / stats.value.total) * 100,
-      cumulativeShare: (cumulative / stats.value.total) * 100,
-      isCore: isCoreAge(group)
-    }
-  })
-})
+// Adds female count and share of all students
+const tableRows = computed(() =>
+  ageGroups.map(group => ({
+    ...group,
+    female: group.value - group.male,
+    share: (group.value / stats.value.total) * 100,
+    isCore: isCoreAge(group)
+  }))
+)
 
 const columns = [
-  { name: 'label', label: 'Age', field: 'label', align: 'left' },
+  { name: 'label', label: 'Age', field: 'label', align: 'center' },
   {
     name: 'male',
     label: 'Male',
     field: 'male',
-    align: 'right',
+    align: 'center',
     format: formatNumber
   },
   {
     name: 'female',
     label: 'Female',
     field: 'female',
-    align: 'right',
+    align: 'center',
     format: formatNumber
   },
   {
     name: 'value',
     label: 'Total',
     field: 'value',
-    align: 'right',
+    align: 'center',
     format: formatNumber
   },
   {
     name: 'share',
     label: '% of Students',
     field: 'share',
-    align: 'right',
-    format: formatPercent
-  },
-  {
-    name: 'cumulativeShare',
-    label: 'Cumulative %',
-    field: 'cumulativeShare',
-    align: 'right',
+    align: 'center',
     format: formatPercent
   }
 ]

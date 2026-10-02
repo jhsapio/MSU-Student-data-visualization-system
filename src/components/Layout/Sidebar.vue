@@ -28,6 +28,14 @@
         <q-item-section> Dashboard </q-item-section>
       </q-item>
 
+      <q-item clickable v-ripple to="/explore">
+        <q-item-section avatar>
+          <q-icon name="manage_search" />
+        </q-item-section>
+
+        <q-item-section> Custom Search </q-item-section>
+      </q-item>
+
       <q-item clickable v-ripple to="/students">
         <q-item-section avatar>
           <q-icon name="groups" />

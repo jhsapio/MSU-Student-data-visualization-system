@@ -55,7 +55,7 @@
           <q-card class="dashboard-card stat-card">
             <q-card-section>
               <div class="text-caption text-grey-7">Total Students</div>
-              <div class="stat-value stat-value--total">
+              <div class="stat-value">
                 {{ formatNumber(program.value) }}
               </div>
               <div class="stat-sub">
@@ -280,8 +280,10 @@ import {
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 
-// Same fixed categorical order as PieChart.vue — series N always gets hue N
-const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4']
+// Same as --color-male / --color-female in app.scss
+const GENDER_COLORS = ['#2563eb', '#ec4899']
+// Age groups are ordered, so a light → dark yellow ramp shows the order
+const AGE_COLORS = ['#fde047', '#facc15', '#eab308', '#d69e05', '#c28704']
 
 const route = useRoute()
 
@@ -342,10 +344,10 @@ const progress = computed(() => {
   }
 })
 
-const dataset = (label, data, i) => ({
+const dataset = (label, data, color) => ({
   label,
   data,
-  backgroundColor: PALETTE[i],
+  backgroundColor: color,
   borderColor: '#ffffff',
   borderWidth: 1,
   borderRadius: 4,
@@ -358,12 +360,12 @@ const genderChartData = computed(() => ({
     dataset(
       'Male',
       breakdown.value.map(year => year.male),
-      0
+      GENDER_COLORS[0]
     ),
     dataset(
       'Female',
       breakdown.value.map(year => year.female),
-      1
+      GENDER_COLORS[1]
     )
   ]
 }))
@@ -374,7 +376,7 @@ const ageChartData = computed(() => ({
     dataset(
       group,
       breakdown.value.map(year => year.ages[i]),
-      i
+      AGE_COLORS[i]
     )
   )
 }))
@@ -385,7 +387,7 @@ const historyChartData = computed(() => ({
     dataset(
       'Students',
       history.value.map(sem => sem.value),
-      0
+      '#16a34a'
     )
   ]
 }))
@@ -481,10 +483,6 @@ const barOptions = stacked => ({
   text-align: center;
   margin-top: 8px;
   color: #1f3c88;
-}
-
-.stat-value--total {
-  color: #16a34a;
 }
 
 .stat-sub {
