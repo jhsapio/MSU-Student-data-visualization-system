@@ -222,7 +222,7 @@ const lineOptions = {
   align-items: start;
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .report-section__body {
     grid-template-columns: 1fr;
   }

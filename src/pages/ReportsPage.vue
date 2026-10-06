@@ -1,17 +1,17 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg reports-page">
     <!-- HEADER -->
-    <div class="row items-center q-gutter-sm q-mb-xs">
+    <div class="row items-center q-gutter-sm q-mb-xs no-print">
       <q-icon name="assessment" size="32px" class="text-maroon" />
       <h1 class="text-h4 text-weight-bold q-my-none text-grey-9">Reports</h1>
     </div>
-    <div class="text-subtitle1 text-grey-7 q-mb-lg">
+    <div class="text-subtitle1 text-grey-7 q-mb-lg no-print">
       Choose the students and what to include, then generate a report you can
       print or save.
     </div>
 
     <!-- 1. REPORT FILTERS -->
-    <q-card class="shadow-1 report-card border-radius-12 q-mb-md">
+    <q-card class="shadow-1 report-card border-radius-12 q-mb-md no-print">
       <q-card-section>
         <div class="section-title">
           <q-icon name="tune" class="text-maroon" size="22px" />
@@ -26,7 +26,7 @@
     </q-card>
 
     <!-- 2. REPORT CONTENTS -->
-    <q-card class="shadow-1 report-card border-radius-12 q-mb-md">
+    <q-card class="shadow-1 report-card border-radius-12 q-mb-md no-print">
       <q-card-section>
         <div class="row items-center justify-between q-mb-sm">
           <div class="section-title q-mb-none">
@@ -85,9 +85,9 @@
     </q-card>
 
     <!-- 3. REPORT -->
-    <q-card class="shadow-1 report-card border-radius-12">
+    <q-card class="shadow-1 report-card border-radius-12 report-preview-card">
       <q-card-section>
-        <div class="row items-center justify-between q-mb-md">
+        <div class="row items-center justify-between q-mb-md no-print">
           <div class="section-title q-mb-none">
             <q-icon name="description" class="text-maroon" size="22px" />
             <span>Report Preview</span>
@@ -107,7 +107,7 @@
           v-if="stale"
           dense
           rounded
-          class="bg-amber-1 text-brown-9 q-mb-md"
+          class="bg-amber-1 text-brown-9 q-mb-md no-print"
         >
           <template #avatar>
             <q-icon name="info" color="amber-9" />
@@ -237,6 +237,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { Chart } from 'chart.js'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import ActiveFilterChips from '../components/explore/ActiveFilterChips.vue'
 import ReportSection from '../components/reports/ReportSection.vue'
@@ -544,11 +545,22 @@ watch(
 // Printing shows only the report document (see the unscoped styles below).
 // The class is only present while this page is open, so printing any other
 // page is unaffected.
+// Charts are sized for the screen; resize them to the paper width before
+// printing and back to the screen afterwards.
+const resizeCharts = () =>
+  Object.values(Chart.instances).forEach(chart => chart.resize())
+
 onMounted(() => {
   document.body.classList.add('reports-print-mode')
+  window.addEventListener('beforeprint', resizeCharts)
+  window.addEventListener('afterprint', resizeCharts)
   generate()
 })
-onUnmounted(() => document.body.classList.remove('reports-print-mode'))
+onUnmounted(() => {
+  document.body.classList.remove('reports-print-mode')
+  window.removeEventListener('beforeprint', resizeCharts)
+  window.removeEventListener('afterprint', resizeCharts)
+})
 
 function printReport() {
   window.print()
@@ -599,7 +611,7 @@ function printReport() {
   color: #212121;
 }
 
-@media (max-width: 600px) {
+@media screen and (max-width: 600px) {
   .report-document {
     padding: 20px 16px;
   }
@@ -667,7 +679,7 @@ function printReport() {
   break-inside: avoid;
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .doc-params {
     grid-template-columns: 1fr;
   }
@@ -748,7 +760,7 @@ function printReport() {
   margin-bottom: 8px;
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .doc-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -805,25 +817,59 @@ function printReport() {
 </style>
 
 <style>
-/* Print only the report document while the Reports page is open */
+/* Print only the report document while the Reports page is open. Everything
+   else is removed from the layout (not just hidden), so the report starts at
+   the top of the first page and no blank pages are left over. */
+@page report {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
 @media print {
-  body.reports-print-mode * {
-    visibility: hidden;
+  body.reports-print-mode .q-header,
+  body.reports-print-mode .q-drawer-container,
+  body.reports-print-mode .q-drawer,
+  body.reports-print-mode .no-print {
+    display: none !important;
   }
 
-  body.reports-print-mode .report-document,
-  body.reports-print-mode .report-document * {
-    visibility: visible;
+  /* Quasar sets these inline for the header and sidebar */
+  body.reports-print-mode .q-layout,
+  body.reports-print-mode .q-page {
+    min-height: 0 !important;
+  }
+
+  body.reports-print-mode .q-page-container {
+    padding: 0 !important;
+  }
+
+  body.reports-print-mode .q-page {
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  body.reports-print-mode .report-preview-card,
+  body.reports-print-mode .report-preview-card > .q-card__section {
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
   }
 
   body.reports-print-mode .report-document {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
+    page: report;
     max-width: none;
-    border: none;
+    margin: 0;
     padding: 0;
+    border: none;
+    border-radius: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Keep charts inside their column while they resize to the paper */
+  body.reports-print-mode .report-document canvas {
+    max-width: 100% !important;
   }
 }
 </style>
