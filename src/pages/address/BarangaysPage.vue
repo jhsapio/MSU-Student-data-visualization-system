@@ -47,14 +47,21 @@
         </div>
       </div>
 
-      <q-badge
-        v-if="city"
-        color="maroon"
-        text-color="white"
-        class="total-badge col-auto q-ml-md"
-      >
-        Total: {{ formatNumber(city.studentCount) }} students
-      </q-badge>
+      <div v-if="city" class="col-auto column items-end q-gutter-y-sm q-ml-md">
+        <q-badge color="maroon" text-color="white" class="total-badge">
+          Total: {{ formatNumber(city.studentCount) }} students
+        </q-badge>
+        <q-btn
+          v-if="canViewStudents && city.studentCount > 0"
+          outline
+          no-caps
+          color="maroon"
+          icon="group"
+          label="View all students"
+          class="header-students-btn"
+          @click="openStudents(city)"
+        />
+      </div>
     </div>
 
     <div v-if="loading" class="column items-center text-grey-6 q-pa-xl">
@@ -78,24 +85,58 @@
           }}</span>
         </div>
 
-        <BarangayTable :barangays="barangays" :total="city.studentCount" />
+        <BarangayTable
+          :barangays="barangays"
+          :total="city.studentCount"
+          :can-view-students="canViewStudents"
+          @view-students="openStudents(city, $event)"
+        />
       </q-card-section>
     </q-card>
+
+    <StudentListDialog
+      v-model="studentsOpen"
+      :place="studentsPlace"
+      :filters="studentsFilters"
+    />
   </q-page>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BarangayTable from '../../components/address/BarangayTable.vue'
+import StudentListDialog from '../../components/address/StudentListDialog.vue'
+import { useAuthStore } from '../../stores/authStore'
 import {
   getRegion,
   getProvince,
   getCityMunicipality,
   getBarangays
-} from '../../data/psgc.js'
+} from '../../data/addressData.js'
 
 const route = useRoute()
+const authStore = useAuthStore()
+
+// ---- Student list (individual records are hidden from policy makers) ----
+const canViewStudents = computed(() => authStore.role !== 'policy_maker')
+const studentsOpen = ref(false)
+const studentsPlace = ref(null)
+const studentsFilters = ref({})
+
+// The whole city, or one of its barangays
+function openStudents(cityData, barangay = null) {
+  studentsPlace.value = barangay
+    ? { name: `${barangay.name}, ${cityData.name}` }
+    : cityData
+  studentsFilters.value = {
+    region: route.params.region,
+    division: route.params.division,
+    city: cityData.code,
+    barangay: barangay?.code ?? null
+  }
+  studentsOpen.value = true
+}
 
 const formatNumber = n => n.toLocaleString('en-US')
 
@@ -139,6 +180,10 @@ watch(
 .total-badge {
   font-size: 1rem;
   padding: 8px 16px;
+  margin-right: 12px;
+}
+
+.header-students-btn {
   margin-right: 12px;
 }
 
