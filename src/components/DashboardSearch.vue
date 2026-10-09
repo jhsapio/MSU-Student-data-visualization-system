@@ -76,7 +76,7 @@ import {
   getPlaceRoute,
   PLACE_TYPE_LABELS,
   PLACE_TYPE_ICONS
-} from '../data/psgc'
+} from '../data/addressData'
 import { highlightCard } from '../utils/highlightCard'
 
 const router = useRouter()

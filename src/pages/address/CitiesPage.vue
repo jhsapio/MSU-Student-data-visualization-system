@@ -39,14 +39,29 @@
         </div>
       </div>
 
-      <q-badge
+      <div
         v-if="division"
-        color="maroon"
-        text-color="white"
-        class="total-badge col-auto q-ml-md"
+        class="col-auto column items-end q-gutter-y-sm q-ml-md"
       >
-        Total: {{ formatNumber(division.studentCount) }} students
-      </q-badge>
+        <q-badge color="maroon" text-color="white" class="total-badge">
+          Total: {{ formatNumber(division.studentCount) }} students
+        </q-badge>
+        <q-btn
+          v-if="canViewStudents && division.studentCount > 0"
+          outline
+          no-caps
+          color="maroon"
+          icon="group"
+          label="View all students"
+          class="header-students-btn"
+          @click="
+            openStudents(division, {
+              region: route.params.region,
+              division: division.code
+            })
+          "
+        />
+      </div>
     </div>
 
     <div v-if="loading" class="column items-center text-grey-6 q-pa-xl">
@@ -140,7 +155,27 @@
                   </div>
                 </q-item-section>
                 <q-item-section side>
-                  <q-icon name="chevron_right" color="grey-6" size="20px" />
+                  <div class="row items-center no-wrap q-gutter-x-xs">
+                    <q-btn
+                      v-if="canViewStudents && child.studentCount > 0"
+                      flat
+                      dense
+                      no-caps
+                      size="sm"
+                      color="maroon"
+                      icon="group"
+                      label="View students"
+                      class="view-students-btn"
+                      @click.stop="
+                        openStudents(child, {
+                          region: route.params.region,
+                          division: route.params.division,
+                          city: child.code
+                        })
+                      "
+                    />
+                    <q-icon name="chevron_right" color="grey-6" size="20px" />
+                  </div>
                 </q-item-section>
               </q-item>
             </q-list>
@@ -165,9 +200,26 @@
         <BarangayTable
           :barangays="barangays"
           :total="division.studentCount"
+          :can-view-students="canViewStudents"
+          @view-students="
+            openStudents(
+              { name: `${$event.name}, ${division.name}` },
+              {
+                region: route.params.region,
+                division: division.code,
+                barangay: $event.code
+              }
+            )
+          "
         />
       </q-card-section>
     </q-card>
+
+    <StudentListDialog
+      v-model="studentsOpen"
+      :place="studentsPlace"
+      :filters="studentsFilters"
+    />
   </q-page>
 </template>
 
@@ -183,12 +235,14 @@ import {
   Tooltip
 } from 'chart.js'
 import BarangayTable from '../../components/address/BarangayTable.vue'
+import StudentListDialog from '../../components/address/StudentListDialog.vue'
+import { useAuthStore } from '../../stores/authStore'
 import {
   getRegion,
   getRegionChildren,
   getProvinceChildren,
   getBarangays
-} from '../../data/psgc.js'
+} from '../../data/addressData.js'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
@@ -203,6 +257,19 @@ const TYPE_LABELS = {
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
+
+// ---- Student list (individual records are hidden from policy makers) ----
+const canViewStudents = computed(() => authStore.role !== 'policy_maker')
+const studentsOpen = ref(false)
+const studentsPlace = ref(null)
+const studentsFilters = ref({})
+
+function openStudents(place, filters) {
+  studentsPlace.value = place
+  studentsFilters.value = filters
+  studentsOpen.value = true
+}
 
 const formatNumber = n => n.toLocaleString('en-US')
 
@@ -353,6 +420,14 @@ function goToBarangays(cityCode) {
   font-size: 1rem;
   padding: 8px 16px;
   margin-right: 12px;
+}
+
+.header-students-btn {
+  margin-right: 12px;
+}
+
+.view-students-btn {
+  font-weight: 500;
 }
 
 .border-radius-12 {

@@ -291,7 +291,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { exportFile } from 'quasar'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import { useAuthStore } from '../stores/authStore'
 import {
@@ -311,6 +310,12 @@ import {
   YEAR_LEVELS
 } from '../data/studentData'
 import { getSearchIndex } from '../data/psgc'
+import {
+  exportStudentsCsv,
+  homeLabel,
+  searchRows,
+  yearLevelLabel
+} from '../data/studentExport'
 
 const route = useRoute()
 const router = useRouter()
@@ -450,12 +455,6 @@ const description = computed(() => {
 })
 
 // ---- Breakdown chart ----
-const yearLevelLabel = student => YEAR_LEVELS[student.yearLevel - 1]
-const homeLabel = student =>
-  student.cityName
-    ? `${student.cityName}, ${student.divisionName}`
-    : student.divisionName
-
 // `ordered` dimensions keep their natural order; the rest sort by count
 const DIMENSIONS = [
   {
@@ -609,47 +608,8 @@ const columns = [
   }
 ]
 
-function searchRows(rows, text) {
-  const query = text.trim().toLowerCase()
-  return rows.filter(
-    row =>
-      row.name.toLowerCase().includes(query) || row.studentId.includes(query)
-  )
-}
-
-const CSV_COLUMNS = [
-  ['Student ID', s => s.studentId],
-  ['Last Name', s => s.lastName],
-  ['First Name', s => s.firstName],
-  ['Sex', s => s.sex],
-  ['Age', s => s.age],
-  ['Year Level', yearLevelLabel],
-  ['College', s => s.collegeName],
-  ['Department', s => s.departmentLabel],
-  ['Program', s => s.programLabel],
-  ['City/Municipality', s => s.cityName ?? ''],
-  ['Province', s => s.divisionName],
-  ['Region', s => s.regionName]
-]
-
-const csvCell = value => {
-  const text = String(value)
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
-}
-
 function exportCsv() {
-  const lines = [
-    CSV_COLUMNS.map(([header]) => header).join(','),
-    ...results.value.map(student =>
-      CSV_COLUMNS.map(([, get]) => csvCell(get(student))).join(',')
-    )
-  ]
-  exportFile(
-    `students-${filters.value.term}.csv`,
-    // BOM so Excel reads the file as UTF-8 (en dashes, ñ)
-    '﻿' + lines.join('\r\n'),
-    'text/csv'
-  )
+  exportStudentsCsv(results.value, `students-${filters.value.term}.csv`)
 }
 </script>
 

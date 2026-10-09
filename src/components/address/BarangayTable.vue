@@ -52,8 +52,24 @@
               }}</span>
             </div>
           </q-td>
-          <q-td key="studentCount" :props="props" class="text-weight-bold">
-            {{ formatNumber(props.row.studentCount) }}
+          <q-td key="studentCount" :props="props">
+            <div class="row items-center no-wrap q-gutter-x-sm">
+              <span class="text-weight-bold">{{
+                formatNumber(props.row.studentCount)
+              }}</span>
+              <q-btn
+                v-if="canViewStudents && props.row.studentCount > 0"
+                flat
+                dense
+                no-caps
+                size="sm"
+                color="maroon"
+                icon="group"
+                label="View students"
+                class="view-students-btn"
+                @click="emit('view-students', props.row)"
+              />
+            </div>
           </q-td>
           <q-td key="percentage" :props="props">
             <div class="row items-center no-wrap justify-end">
@@ -79,8 +95,12 @@ import { computed, ref } from 'vue'
 
 const props = defineProps({
   barangays: { type: Array, required: true },
-  total: { type: Number, required: true }
+  total: { type: Number, required: true },
+  // Show a "View students" button on each barangay
+  canViewStudents: { type: Boolean, default: false }
 })
+
+const emit = defineEmits(['view-students'])
 
 const formatNumber = n => n.toLocaleString('en-US')
 
@@ -135,6 +155,10 @@ const filteredRows = computed(() => {
 .custom-table {
   border-radius: 8px;
   overflow: hidden;
+}
+
+.view-students-btn {
+  font-weight: 500;
 }
 
 .mini-bar-track {
