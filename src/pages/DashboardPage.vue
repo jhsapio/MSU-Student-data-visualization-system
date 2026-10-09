@@ -458,6 +458,63 @@
         </q-card>
       </div>
     </div>
+
+    <!-- CGPA distribution -->
+    <q-card id="card-cgpa" class="dash-card q-mt-md">
+      <div class="dash-card__menu">
+        <q-btn
+          flat
+          round
+          dense
+          icon="more_vert"
+          size="sm"
+          color="grey-7"
+          aria-label="More actions"
+        >
+          <q-menu anchor="bottom right" self="top right">
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                @click="downloadSummaryReport('CGPA')"
+              >
+                <q-item-section>Download Summary Report</q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-btn>
+      </div>
+
+      <div class="dash-card__header">
+        <div class="dash-card__title">Students by CGPA</div>
+        <div class="dash-card__subtitle">Cumulative Grade Point Average</div>
+        <div class="age-summary">
+          <span>
+            <strong>{{ formatNumber(cgpaStats.total) }}</strong>
+            students
+          </span>
+          <span class="age-summary__dot">·</span>
+          <span>
+            Average CGPA <strong>{{ cgpaStats.average.toFixed(2) }}</strong>
+          </span>
+          <span class="age-summary__dot">·</span>
+          <span>
+            Most common <strong>{{ cgpaStats.mode }}</strong>
+          </span>
+        </div>
+      </div>
+
+      <div class="dash-card__body">
+        <div class="cgpa-chart">
+          <Bar
+            :data="cgpaChartData"
+            :options="cgpaChartOptions"
+            aria-label="Number of students per CGPA"
+          />
+        </div>
+      </div>
+    </q-card>
+
     <!-- Custom search -->
     <q-card id="card-custom-search" class="dash-card q-mt-md">
       <div class="dash-card__header">
@@ -499,11 +556,22 @@ import {
   CORE_AGE_RANGE,
   getAgeStats
 } from '../data/ageData'
+import { cgpaDistribution } from '../data/gradeData'
+import { Bar } from 'vue-chartjs'
+import {
+  Chart as ChartJS,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip
+} from 'chart.js'
 import AgeHistogram from '../components/charts/AgeHistogram.vue'
 import DashboardSearch from '../components/DashboardSearch.vue'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import { createFilters, filtersToQuery } from '../data/studentData'
 import { highlightCard } from '../utils/highlightCard'
+
+ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
 const router = useRouter()
 
@@ -617,6 +685,65 @@ const yearLevelBars = computed(() => {
 // Age distribution by gender — see src/data/ageData.js
 const ageGroups = ref(ageData)
 const ageStats = computed(() => getAgeStats(ageGroups.value))
+
+// Students per CGPA, 1.00 to 3.00 — see src/data/gradeData.js.
+// Columns are scaled to the largest CGPA group.
+const cgpaGroups = ref(cgpaDistribution)
+const cgpaStats = computed(() => {
+  const total = cgpaGroups.value.reduce((s, g) => s + g.value, 0)
+  const weighted = cgpaGroups.value.reduce(
+    (s, g) => s + Number(g.cgpa) * g.value,
+    0
+  )
+  const mode = cgpaGroups.value.reduce((a, b) => (b.value > a.value ? b : a))
+  return {
+    total,
+    average: total ? weighted / total : 0,
+    mode: mode.cgpa
+  }
+})
+const cgpaChartData = computed(() => ({
+  labels: cgpaGroups.value.map(g => g.cgpa),
+  datasets: [
+    {
+      label: 'Students',
+      data: cgpaGroups.value.map(g => g.value),
+      backgroundColor: '#800000',
+      hoverBackgroundColor: '#a52a2a',
+      borderRadius: 4,
+      maxBarThickness: 56
+    }
+  ]
+}))
+const cgpaChartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        title: items => `CGPA ${items[0].label}`,
+        label: context => {
+          const count = context.parsed.y
+          const total = cgpaStats.value.total
+          const share = total ? ((count / total) * 100).toFixed(1) : '0.0'
+          return `${formatNumber(count)} students · ${share}%`
+        }
+      }
+    }
+  },
+  scales: {
+    x: {
+      grid: { display: false },
+      title: { display: true, text: 'CGPA' }
+    },
+    y: {
+      beginAtZero: true,
+      ticks: { precision: 0 },
+      title: { display: true, text: 'Number of students' }
+    }
+  }
+}
 
 // Called when "Download Summary Report" is clicked from a card's menu.
 // Wire this up to your actual export/report-generation logic.
@@ -1000,5 +1127,11 @@ function downloadSummaryReport(cardName) {
 
 .age-card__chart {
   margin-top: auto;
+}
+
+/* CGPA distribution chart */
+.cgpa-chart {
+  position: relative;
+  height: 260px;
 }
 </style>
