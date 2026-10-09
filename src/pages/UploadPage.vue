@@ -103,7 +103,74 @@
           icon="compare_arrows"
           :done="step > 2"
         >
-          <div class="text-grey-6 q-pa-lg text-center">Coming soon</div>
+          <div class="text-body2 text-grey-8 q-mb-md">
+            Pick which column in your file holds each piece of data. Columns
+            with the same name are matched automatically.
+          </div>
+
+          <div class="match-grid">
+            <div
+              v-for="field in FIELDS"
+              :key="field.key"
+              class="match-row row items-center no-wrap"
+            >
+              <div class="col">
+                <div class="text-weight-medium text-grey-9">
+                  {{ field.label }}
+                  <span v-if="field.required" class="text-maroon">*</span>
+                </div>
+                <div class="text-caption text-grey-6">{{ field.example }}</div>
+              </div>
+              <q-icon
+                name="arrow_back"
+                color="grey-5"
+                size="18px"
+                class="q-mx-sm"
+              />
+              <q-select
+                v-model="mapping[field.key]"
+                :options="FILE_COLUMNS"
+                outlined
+                dense
+                clearable
+                options-dense
+                placeholder="Not in file"
+                class="match-select"
+              />
+            </div>
+          </div>
+
+          <div class="text-caption text-grey-7 q-mt-sm">
+            <span class="text-maroon">*</span> Required
+          </div>
+
+          <div class="section-subtitle q-mt-lg">
+            Preview of your file (first 3 rows)
+          </div>
+          <q-table
+            flat
+            bordered
+            dense
+            :rows="PREVIEW_ROWS"
+            :columns="previewColumns"
+            row-key="Student ID"
+            hide-bottom
+            :pagination="{ rowsPerPage: 0 }"
+            class="custom-table preview-table"
+          />
+
+          <q-stepper-navigation class="row justify-between">
+            <q-btn flat no-caps color="grey-8" label="Back" @click="step = 1" />
+            <q-btn
+              unelevated
+              no-caps
+              color="maroon"
+              label="Check the data"
+              icon-right="arrow_forward"
+              :disable="missingRequired.length > 0"
+              @click="step = 3"
+            />
+          </q-stepper-navigation>
         </q-step>
 
         <!-- 3. REVIEW -->
@@ -121,15 +188,122 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useQuasar } from 'quasar'
 
 const $q = useQuasar()
+
+// The columns from the Student Data Request document
+const FIELDS = [
+  { key: 'studentId', label: 'Student ID', example: '2024-00123', required: true },
+  { key: 'lastName', label: 'Last Name', example: 'Alonto', required: true },
+  { key: 'firstName', label: 'First Name', example: 'Amina', required: true },
+  { key: 'middleName', label: 'Middle Name', example: 'Macaraya' },
+  { key: 'sex', label: 'Sex', example: 'Male / Female', required: true },
+  { key: 'birthdate', label: 'Birthdate', example: '2005-03-14', required: true },
+  { key: 'college', label: 'College', example: 'College of Engineering', required: true },
+  { key: 'department', label: 'Department', example: 'Civil Engineering', required: true },
+  { key: 'program', label: 'Program', example: 'BS Civil Engineering', required: true },
+  { key: 'yearLevel', label: 'Year Level', example: '1 to 5', required: true },
+  { key: 'schoolYear', label: 'School Year', example: '2025-2026', required: true },
+  { key: 'semester', label: 'Semester', example: '1st Semester', required: true },
+  { key: 'barangay', label: 'Barangay', example: 'Poblacion', required: true },
+  { key: 'city', label: 'City / Municipality', example: 'Marawi City', required: true },
+  { key: 'province', label: 'Province', example: 'Lanao del Sur', required: true },
+  { key: 'region', label: 'Region', example: 'BARMM', required: true },
+  { key: 'enrollmentStatus', label: 'Enrollment Status', example: 'Continuing' },
+  { key: 'graduated', label: 'Graduated', example: 'Yes / No' },
+  { key: 'dateGraduated', label: 'Date Graduated', example: '2026-06-15' },
+  { key: 'gwa', label: 'GWA', example: '1.75' }
+]
+
+// ---- Example data (replaced by the real file once reading is built) ----
+const FILE_COLUMNS = [
+  'Stud No.',
+  'Last Name',
+  'First Name',
+  'Middle Name',
+  'Gender',
+  'Birthdate',
+  'College',
+  'Department',
+  'Course',
+  'Year',
+  'School Year',
+  'Semester',
+  'Barangay',
+  'City/Municipality',
+  'Province',
+  'Region'
+]
+
+// Field → example column, as auto-matching would fill it in
+const EXAMPLE_MAPPING = {
+  studentId: 'Stud No.',
+  lastName: 'Last Name',
+  firstName: 'First Name',
+  middleName: 'Middle Name',
+  sex: 'Gender',
+  birthdate: 'Birthdate',
+  college: 'College',
+  department: 'Department',
+  program: 'Course',
+  yearLevel: 'Year',
+  schoolYear: 'School Year',
+  semester: 'Semester',
+  barangay: 'Barangay',
+  city: 'City/Municipality',
+  province: 'Province',
+  region: 'Region'
+}
+
+const PREVIEW_ROWS = [
+  {
+    'Stud No.': '2024-00123',
+    'Last Name': 'Alonto',
+    'First Name': 'Amina',
+    Gender: 'F',
+    Course: 'BS Civil Engineering',
+    Year: '2',
+    'City/Municipality': 'Marawi City'
+  },
+  {
+    'Stud No.': '2023-00456',
+    'Last Name': 'Cruz',
+    'First Name': 'Mark',
+    Gender: 'M',
+    Course: 'BS Accountancy',
+    Year: '3',
+    'City/Municipality': 'Iligan City'
+  },
+  {
+    'Stud No.': '2025-00078',
+    'Last Name': 'Macarambon',
+    'First Name': 'Johaira',
+    Gender: 'F',
+    Course: 'BS Biology',
+    Year: '1',
+    'City/Municipality': 'Balindong'
+  }
+]
 
 // ---- Step state ----
 const step = ref(1)
 const file = ref(null)
 const dragging = ref(false)
+const mapping = ref({ ...EXAMPLE_MAPPING })
+
+const missingRequired = computed(() =>
+  FIELDS.filter(field => field.required && !mapping.value[field.key])
+)
+
+const previewColumns = Object.keys(PREVIEW_ROWS[0]).map(name => ({
+  name,
+  label: name,
+  field: name,
+  align: 'left'
+}))
+
 
 function onDrop(event) {
   dragging.value = false
@@ -174,5 +348,42 @@ function comingSoon() {
 .file-input {
   width: 100%;
   max-width: 360px;
+}
+
+.section-subtitle {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #424242;
+  margin-bottom: 8px;
+}
+
+.match-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 8px 24px;
+}
+
+@media (max-width: 600px) {
+  .match-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.match-row {
+  padding: 6px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.match-select {
+  width: 170px;
+}
+
+.custom-table {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.preview-table {
+  max-width: 100%;
 }
 </style>
