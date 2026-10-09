@@ -499,18 +499,23 @@
           </span>
           <span class="age-summary__dot">·</span>
           <span>
-            Most common <strong>{{ cgpaStats.mode }}</strong>
+            Median <strong>{{ cgpaStats.median.toFixed(2) }}</strong>
           </span>
         </div>
       </div>
 
       <div class="dash-card__body">
         <div class="cgpa-chart">
+          <div v-if="cgpaError" class="cgpa-chart__error">
+            Couldn't load student CGPAs.
+          </div>
           <Bar
+            v-else
             :data="cgpaChartData"
             :options="cgpaChartOptions"
-            aria-label="Number of students per CGPA"
+            aria-label="Number of students per CGPA range"
           />
+          <q-inner-loading :showing="cgpaLoading" color="maroon" />
         </div>
       </div>
     </q-card>
@@ -556,7 +561,7 @@ import {
   CORE_AGE_RANGE,
   getAgeStats
 } from '../data/ageData'
-import { cgpaDistribution } from '../data/gradeData'
+import { getCgpaDistribution, getCgpaStats } from '../data/cgpaData'
 import { Bar } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -568,7 +573,7 @@ import {
 import AgeHistogram from '../components/charts/AgeHistogram.vue'
 import DashboardSearch from '../components/DashboardSearch.vue'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
-import { createFilters, filtersToQuery } from '../data/studentData'
+import { createFilters, filtersToQuery, getStudents } from '../data/studentData'
 import { highlightCard } from '../utils/highlightCard'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
@@ -686,24 +691,27 @@ const yearLevelBars = computed(() => {
 const ageGroups = ref(ageData)
 const ageStats = computed(() => getAgeStats(ageGroups.value))
 
-// Students per CGPA, 1.00 to 3.00 — see src/data/gradeData.js.
-// Columns are scaled to the largest CGPA group.
-const cgpaGroups = ref(cgpaDistribution)
-const cgpaStats = computed(() => {
-  const total = cgpaGroups.value.reduce((s, g) => s + g.value, 0)
-  const weighted = cgpaGroups.value.reduce(
-    (s, g) => s + Number(g.cgpa) * g.value,
-    0
-  )
-  const mode = cgpaGroups.value.reduce((a, b) => (b.value > a.value ? b : a))
-  return {
-    total,
-    average: total ? weighted / total : 0,
-    mode: mode.cgpa
-  }
-})
+// Students per CGPA range, from each student's exact CGPA (1.00 to 3.00) —
+// see src/data/cgpaData.js. Uses the current term's student records.
+const cgpaStudents = ref([])
+const cgpaLoading = ref(true)
+const cgpaError = ref(false)
+
+getStudents()
+  .then(students => {
+    cgpaStudents.value = students
+  })
+  .catch(() => {
+    cgpaError.value = true
+  })
+  .finally(() => {
+    cgpaLoading.value = false
+  })
+
+const cgpaGroups = computed(() => getCgpaDistribution(cgpaStudents.value))
+const cgpaStats = computed(() => getCgpaStats(cgpaStudents.value))
 const cgpaChartData = computed(() => ({
-  labels: cgpaGroups.value.map(g => g.cgpa),
+  labels: cgpaGroups.value.map(g => g.label),
   datasets: [
     {
       label: 'Students',
@@ -735,7 +743,7 @@ const cgpaChartOptions = {
   scales: {
     x: {
       grid: { display: false },
-      title: { display: true, text: 'CGPA' }
+      title: { display: true, text: 'CGPA range' }
     },
     y: {
       beginAtZero: true,
@@ -1133,5 +1141,14 @@ function downloadSummaryReport(cardName) {
 .cgpa-chart {
   position: relative;
   height: 260px;
+}
+
+.cgpa-chart__error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 </style>
