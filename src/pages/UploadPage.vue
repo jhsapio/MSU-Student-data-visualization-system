@@ -175,8 +175,102 @@
 
         <!-- 3. REVIEW -->
         <q-step :name="3" title="Review" icon="fact_check" :done="step > 3">
-          <div class="text-grey-6 q-pa-lg text-center">Coming soon</div>
+          <div class="stat-grid q-mb-md">
+            <div v-for="stat in REVIEW_STATS" :key="stat.label" class="stat-tile">
+              <q-icon :name="stat.icon" size="26px" :color="stat.color" />
+              <div>
+                <div class="stat-tile__value">
+                  {{ formatNumber(stat.value) }}
+                </div>
+                <div class="stat-tile__label">{{ stat.label }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-subtitle">Semesters in this file</div>
+          <q-table
+            flat
+            bordered
+            dense
+            :rows="REVIEW_TERMS"
+            :columns="termColumns"
+            row-key="term"
+            hide-bottom
+            :pagination="{ rowsPerPage: 0 }"
+            class="custom-table q-mb-md"
+          >
+            <template #body-cell-status="scope">
+              <q-td :props="scope">
+                <q-badge
+                  :color="scope.value === 'Replaces existing' ? 'orange-8' : 'green-7'"
+                  :label="scope.value"
+                />
+              </q-td>
+            </template>
+          </q-table>
+
+          <div class="row items-center justify-between q-mb-sm">
+            <div class="section-subtitle q-mb-none">Rows with problems</div>
+            <q-btn-toggle
+              v-model="problemFilter"
+              no-caps
+              unelevated
+              dense
+              toggle-color="maroon"
+              color="grey-3"
+              text-color="grey-9"
+              :options="[
+                { label: 'All', value: 'all' },
+                { label: 'Errors', value: 'error' },
+                { label: 'Warnings', value: 'warning' }
+              ]"
+            />
+          </div>
+          <q-table
+            flat
+            bordered
+            dense
+            :rows="filteredProblems"
+            :columns="problemColumns"
+            row-key="id"
+            :pagination="{ rowsPerPage: 5 }"
+            class="custom-table"
+          >
+            <template #body-cell-type="scope">
+              <q-td :props="scope">
+                <q-badge
+                  :color="scope.value === 'error' ? 'red-7' : 'orange-8'"
+                  :label="scope.value === 'error' ? 'Error' : 'Warning'"
+                />
+              </q-td>
+            </template>
+          </q-table>
+          <div class="text-caption text-grey-7 q-mt-xs">
+            Rows with errors are skipped. Rows with warnings are uploaded.
+          </div>
+
+          <q-banner dense rounded class="bg-blue-1 text-blue-10 q-mt-md">
+            <template #avatar>
+              <q-icon name="info" color="blue-8" />
+            </template>
+            This upload uses about
+            <strong>{{ formatNumber(QUOTA.writes) }}</strong> of the
+            {{ formatNumber(QUOTA.dailyLimit) }} free Firestore writes per day.
+          </q-banner>
+
+          <q-stepper-navigation class="row justify-between">
+            <q-btn flat no-caps color="grey-8" label="Back" @click="step = 2" />
+            <q-btn
+              unelevated
+              no-caps
+              color="maroon"
+              icon="cloud_upload"
+              :label="`Upload ${formatNumber(validRows)} students`"
+              @click="step = 4"
+            />
+          </q-stepper-navigation>
         </q-step>
+
 
         <!-- 4. UPLOAD -->
         <q-step :name="4" title="Upload" icon="cloud_done">
@@ -192,6 +286,8 @@ import { computed, ref } from 'vue'
 import { useQuasar } from 'quasar'
 
 const $q = useQuasar()
+
+const formatNumber = n => n.toLocaleString('en-US')
 
 // The columns from the Student Data Request document
 const FIELDS = [
@@ -287,11 +383,43 @@ const PREVIEW_ROWS = [
   }
 ]
 
+const REVIEW_TERMS = [
+  { term: '1st Semester 2025–2026', rows: 2480, status: 'New' },
+  { term: '2nd Semester 2025–2026', rows: 2512, status: 'Replaces existing' }
+]
+
+const PROBLEMS = [
+  { id: 1, row: 14, studentId: '2024-00311', type: 'error', message: 'Sex "X" isn\'t Male or Female' },
+  { id: 2, row: 87, studentId: '2023-00102', type: 'error', message: 'Year Level is missing' },
+  { id: 3, row: 203, studentId: '2024-00123', type: 'error', message: 'Student ID appears twice in 1st Semester 2025–2026' },
+  { id: 4, row: 412, studentId: '2025-00540', type: 'warning', message: 'City "Marawi" matched to "City of Marawi"' },
+  { id: 5, row: 1290, studentId: '2022-00981', type: 'warning', message: 'Barangay "Purok 5" not found in Iligan City' },
+  { id: 6, row: 2044, studentId: '2025-00017', type: 'warning', message: 'College "COE-ABE" not recognized' }
+]
+
+const errorCount = PROBLEMS.filter(p => p.type === 'error').length
+const totalRows = REVIEW_TERMS.reduce((sum, t) => sum + t.rows, 0)
+const validRows = totalRows - errorCount
+
+const REVIEW_STATS = [
+  { label: 'Rows in file', value: totalRows, icon: 'table_rows', color: 'grey-8' },
+  { label: 'Ready to upload', value: validRows, icon: 'check_circle', color: 'green-7' },
+  { label: 'Warnings', value: PROBLEMS.length - errorCount, icon: 'warning', color: 'orange-8' },
+  { label: 'Errors (skipped)', value: errorCount, icon: 'error', color: 'red-7' }
+]
+
+// One write per student, plus one summary document per semester
+const QUOTA = {
+  writes: validRows + REVIEW_TERMS.length,
+  dailyLimit: 20000
+}
+
 // ---- Step state ----
 const step = ref(1)
 const file = ref(null)
 const dragging = ref(false)
 const mapping = ref({ ...EXAMPLE_MAPPING })
+const problemFilter = ref('all')
 
 const missingRequired = computed(() =>
   FIELDS.filter(field => field.required && !mapping.value[field.key])
@@ -303,6 +431,25 @@ const previewColumns = Object.keys(PREVIEW_ROWS[0]).map(name => ({
   field: name,
   align: 'left'
 }))
+
+const termColumns = [
+  { name: 'term', label: 'Semester', field: 'term', align: 'left' },
+  { name: 'rows', label: 'Students', field: 'rows', format: formatNumber, align: 'left' },
+  { name: 'status', label: '', field: 'status', align: 'right' }
+]
+
+const problemColumns = [
+  { name: 'row', label: 'Row', field: 'row', align: 'left', sortable: true },
+  { name: 'studentId', label: 'Student ID', field: 'studentId', align: 'left' },
+  { name: 'type', label: 'Type', field: 'type', align: 'left' },
+  { name: 'message', label: 'Problem', field: 'message', align: 'left' }
+]
+
+const filteredProblems = computed(() =>
+  problemFilter.value === 'all'
+    ? PROBLEMS
+    : PROBLEMS.filter(p => p.type === problemFilter.value)
+)
 
 
 function onDrop(event) {
@@ -385,5 +532,38 @@ function comingSoon() {
 
 .preview-table {
   max-width: 100%;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fcfafa;
+}
+
+.stat-tile__value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.stat-tile__label {
+  font-size: 0.75rem;
+  color: #616161;
 }
 </style>
