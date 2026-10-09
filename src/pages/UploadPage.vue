@@ -266,23 +266,78 @@
               color="maroon"
               icon="cloud_upload"
               :label="`Upload ${formatNumber(validRows)} students`"
-              @click="step = 4"
+              @click="startUpload"
             />
           </q-stepper-navigation>
         </q-step>
 
-
         <!-- 4. UPLOAD -->
         <q-step :name="4" title="Upload" icon="cloud_done">
-          <div class="text-grey-6 q-pa-lg text-center">Coming soon</div>
+          <div
+            v-if="uploadProgress < 1"
+            class="column items-center text-center q-pa-lg"
+          >
+            <q-circular-progress
+              :value="uploadProgress * 100"
+              size="96px"
+              :thickness="0.15"
+              color="maroon"
+              track-color="grey-3"
+              show-value
+              class="text-maroon text-weight-bold"
+            >
+              {{ Math.round(uploadProgress * 100) }}%
+            </q-circular-progress>
+            <div class="text-subtitle1 text-weight-medium q-mt-md">
+              Uploading students...
+            </div>
+            <div class="text-caption text-grey-7">
+              Keep this page open until it finishes.
+            </div>
+          </div>
+
+          <div v-else class="column items-center text-center q-pa-lg">
+            <q-icon name="check_circle" size="72px" color="green-7" />
+            <div class="text-h6 text-weight-bold q-mt-sm">Upload complete</div>
+            <div class="text-body2 text-grey-8 q-mb-md">
+              {{ formatNumber(validRows) }} students saved across
+              {{ REVIEW_TERMS.length }} semesters.
+            </div>
+            <q-btn
+              unelevated
+              no-caps
+              color="maroon"
+              icon="restart_alt"
+              label="Upload another file"
+              @click="reset"
+            />
+          </div>
         </q-step>
       </q-stepper>
+    </q-card>
+
+    <!-- UPLOADED SEMESTERS -->
+    <q-card class="shadow-1 report-card border-radius-12">
+      <q-card-section>
+        <div class="section-title">
+          <q-icon name="history" class="text-maroon" size="22px" />
+          <span>Uploaded semesters</span>
+        </div>
+        <div class="column items-center text-center text-grey-6 q-pa-lg">
+          <q-icon name="inventory_2" size="40px" class="q-mb-sm" />
+          <div>No semesters uploaded yet.</div>
+          <div class="text-caption">
+            Each uploaded semester will be listed here with its student count
+            and upload date.
+          </div>
+        </div>
+      </q-card-section>
     </q-card>
   </q-page>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 
 const $q = useQuasar()
@@ -420,6 +475,7 @@ const file = ref(null)
 const dragging = ref(false)
 const mapping = ref({ ...EXAMPLE_MAPPING })
 const problemFilter = ref('all')
+const uploadProgress = ref(0)
 
 const missingRequired = computed(() =>
   FIELDS.filter(field => field.required && !mapping.value[field.key])
@@ -451,7 +507,6 @@ const filteredProblems = computed(() =>
     : PROBLEMS.filter(p => p.type === problemFilter.value)
 )
 
-
 function onDrop(event) {
   dragging.value = false
   const dropped = event.dataTransfer?.files?.[0]
@@ -461,6 +516,29 @@ function onDrop(event) {
 function comingSoon() {
   $q.notify({ message: 'Coming soon', color: 'grey-8', icon: 'construction' })
 }
+
+// Simulated progress, so the step can be previewed
+let timer = null
+
+function startUpload() {
+  step.value = 4
+  uploadProgress.value = 0
+  clearInterval(timer)
+  timer = setInterval(() => {
+    uploadProgress.value = Math.min(1, uploadProgress.value + 0.1)
+    if (uploadProgress.value >= 1) clearInterval(timer)
+  }, 200)
+}
+
+function reset() {
+  step.value = 1
+  file.value = null
+  mapping.value = { ...EXAMPLE_MAPPING }
+  problemFilter.value = 'all'
+  uploadProgress.value = 0
+}
+
+onUnmounted(() => clearInterval(timer))
 </script>
 
 <style scoped>
@@ -475,6 +553,23 @@ function comingSoon() {
 
 .upload-stepper {
   border-radius: 12px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #212121;
+  margin-bottom: 8px;
+}
+
+.section-subtitle {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #424242;
+  margin-bottom: 8px;
 }
 
 .drop-zone {
@@ -495,13 +590,6 @@ function comingSoon() {
 .file-input {
   width: 100%;
   max-width: 360px;
-}
-
-.section-subtitle {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #424242;
-  margin-bottom: 8px;
 }
 
 .match-grid {
