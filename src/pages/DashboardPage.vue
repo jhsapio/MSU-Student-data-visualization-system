@@ -460,7 +460,13 @@
     </div>
 
     <!-- CGPA distribution -->
-    <q-card id="card-cgpa" class="dash-card q-mt-md">
+    <q-card
+      id="card-cgpa"
+      class="dash-card dash-card--clickable q-mt-md"
+      tabindex="0"
+      @click="goToGradeDistribution"
+      @keydown.enter.self="goToGradeDistribution"
+    >
       <div class="dash-card__menu">
         <q-btn
           flat
@@ -470,13 +476,14 @@
           size="sm"
           color="grey-7"
           aria-label="More actions"
+          @click.stop
         >
           <q-menu anchor="bottom right" self="top right">
             <q-list>
               <q-item
                 clickable
                 v-close-popup
-                @click="downloadSummaryReport('CGPA')"
+                @click.stop="downloadSummaryReport('CGPA')"
               >
                 <q-item-section>Download Summary Report</q-item-section>
               </q-item>
@@ -517,6 +524,13 @@
           />
           <q-inner-loading :showing="cgpaLoading" color="maroon" />
         </div>
+      </div>
+
+      <div class="dash-card__footer">
+        <span class="dash-card__cta">
+          View grades by subject
+          <q-icon name="chevron_right" size="18px" />
+        </span>
       </div>
     </q-card>
 
@@ -582,6 +596,10 @@ const router = useRouter()
 
 function goToAgeDistribution() {
   router.push('/age-distribution')
+}
+
+function goToGradeDistribution() {
+  router.push('/grade-distribution')
 }
 
 function goToAddress() {

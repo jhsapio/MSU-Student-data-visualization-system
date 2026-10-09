@@ -170,6 +170,24 @@ const CHARTS = [
     route: { name: 'age-distribution' }
   },
   {
+    title: 'Grades by Subject',
+    caption: 'Students per final grade (1.00 to 5.00, Drop, INC) per subject',
+    icon: 'grading',
+    keywords: [
+      'grade',
+      'grades',
+      'subject',
+      'course',
+      'cgpa',
+      'gwa',
+      'fail',
+      'drop',
+      'inc',
+      'incomplete'
+    ],
+    route: { name: 'grade-distribution' }
+  },
+  {
     title: 'Custom Search',
     caption: 'Combine filters to find specific students',
     icon: 'manage_search',

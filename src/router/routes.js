@@ -82,6 +82,12 @@ const routes = [
         meta: { requiresAuth: true }
       },
       {
+        path: 'grade-distribution',
+        name: 'grade-distribution',
+        component: () => import('../pages/GradeDistributionPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
         path: 'upload',
         name: 'upload',
         component: () => import('../pages/UploadPage.vue'),
