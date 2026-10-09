@@ -33,7 +33,6 @@
 
         <q-item-section> {{ item.label }} </q-item-section>
 
-<<<<<<< HEAD
         <q-tooltip
           v-if="mini && !mobile"
           anchor="center right"
@@ -41,62 +40,6 @@
         >
           {{ item.label }}
         </q-tooltip>
-=======
-      <q-item clickable v-ripple to="/explore">
-        <q-item-section avatar>
-          <q-icon name="manage_search" />
-        </q-item-section>
-
-        <q-item-section> Custom Search </q-item-section>
-      </q-item>
-
-      <q-item clickable v-ripple to="/students">
-        <q-item-section avatar>
-          <q-icon name="groups" />
-        </q-item-section>
-
-        <q-item-section> Students </q-item-section>
-      </q-item>
-
-      <q-item clickable v-ripple to="/analytics">
-        <q-item-section avatar>
-          <q-icon name="bar_chart" />
-        </q-item-section>
-
-        <q-item-section> Analytics </q-item-section>
-      </q-item>
-
-      <q-item clickable v-ripple to="/reports">
-        <q-item-section avatar>
-          <q-icon name="description" />
-        </q-item-section>
-
-        <q-item-section> Reports </q-item-section>
-      </q-item>
-
-      <q-item clickable v-ripple to="/address">
-        <q-item-section avatar>
-          <q-icon name="location_on" />
-        </q-item-section>
-
-        <q-item-section> Address </q-item-section>
-      </q-item>
-
-      <q-item clickable v-ripple to="/upload">
-        <q-item-section avatar>
-          <q-icon name="upload_file" />
-        </q-item-section>
-
-        <q-item-section> Upload Data </q-item-section>
-      </q-item>
-
-      <q-item clickable v-ripple to="/settings">
-        <q-item-section avatar>
-          <q-icon name="settings" />
-        </q-item-section>
-
-        <q-item-section> Settings </q-item-section>
->>>>>>> 3a8fd5c7157d9d6f220f206cdcdc06a49887fca6
       </q-item>
     </q-list>
 
@@ -151,6 +94,12 @@ const navItems = computed(() => {
     { to: '/college-dashboard', icon: 'school', label: 'Colleges' },
     { to: '/age-distribution', icon: 'cake', label: 'Age Distribution' },
     { to: '/address', icon: 'location_on', label: 'Address' },
+    {
+      to: '/upload',
+      icon: 'upload_file',
+      label: 'Upload Data',
+      roles: ['admin', 'registrar']
+    },
     { to: '/records', icon: 'groups', label: 'Records' },
     { to: '/settings', icon: 'settings', label: 'Settings' },
     {
