@@ -128,8 +128,24 @@
                   }}</span>
                 </div>
               </q-td>
-              <q-td key="studentCount" :props="props" class="text-weight-bold">
-                {{ formatNumber(props.row.studentCount) }}
+              <q-td key="studentCount" :props="props">
+                <div class="row items-center no-wrap q-gutter-x-sm">
+                  <span class="text-weight-bold">{{
+                    formatNumber(props.row.studentCount)
+                  }}</span>
+                  <q-btn
+                    v-if="canViewStudents && props.row.studentCount > 0"
+                    flat
+                    dense
+                    no-caps
+                    size="sm"
+                    color="maroon"
+                    icon="group"
+                    label="View students"
+                    class="view-students-btn"
+                    @click.stop="openStudents(props.row)"
+                  />
+                </div>
               </q-td>
               <q-td key="percentage" :props="props">
                 <div class="row items-center no-wrap justify-end">
@@ -155,21 +171,42 @@
         </q-table>
       </q-card-section>
     </q-card>
+
+    <StudentListDialog
+      v-model="studentsOpen"
+      :place="studentsPlace"
+      :filters="studentsFilters"
+    />
   </q-page>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import StudentListDialog from '../components/address/StudentListDialog.vue'
+import { useAuthStore } from '../stores/authStore'
 import {
   getRegions,
   searchPlaces,
   getPlaceRoute,
   PLACE_TYPE_LABELS,
   PLACE_TYPE_ICONS
-} from '../data/psgc.js'
+} from '../data/addressData.js'
 
 const router = useRouter()
+const authStore = useAuthStore()
+
+// ---- Student list (individual records are hidden from policy makers) ----
+const canViewStudents = computed(() => authStore.role !== 'policy_maker')
+const studentsOpen = ref(false)
+const studentsPlace = ref(null)
+const studentsFilters = ref({})
+
+function openStudents(region) {
+  studentsPlace.value = region
+  studentsFilters.value = { region: region.code }
+  studentsOpen.value = true
+}
 
 const formatNumber = n => n.toLocaleString('en-US')
 
@@ -297,5 +334,9 @@ function goToResult(entry) {
 
 .region-row:hover {
   background-color: #faf0f0;
+}
+
+.view-students-btn {
+  font-weight: 500;
 }
 </style>

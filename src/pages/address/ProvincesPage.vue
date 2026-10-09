@@ -28,9 +28,21 @@
         </div>
       </div>
 
-      <q-badge v-if="region" color="maroon" text-color="white" class="total-badge col-auto q-ml-md">
-        Total: {{ formatNumber(region.studentCount) }} students
-      </q-badge>
+      <div v-if="region" class="col-auto column items-end q-gutter-y-sm q-ml-md">
+        <q-badge color="maroon" text-color="white" class="total-badge">
+          Total: {{ formatNumber(region.studentCount) }} students
+        </q-badge>
+        <q-btn
+          v-if="canViewStudents && region.studentCount > 0"
+          outline
+          no-caps
+          color="maroon"
+          icon="group"
+          label="View all students"
+          class="header-students-btn"
+          @click="openStudents(region, { region: region.code })"
+        />
+      </div>
     </div>
 
     <div v-if="loading" class="column items-center text-grey-6 q-pa-xl">
@@ -115,8 +127,29 @@
                   </q-icon>
                 </div>
               </q-td>
-              <q-td key="studentCount" :props="props" class="text-weight-bold">
-                {{ formatNumber(props.row.studentCount) }}
+              <q-td key="studentCount" :props="props">
+                <div class="row items-center no-wrap q-gutter-x-sm">
+                  <span class="text-weight-bold">{{
+                    formatNumber(props.row.studentCount)
+                  }}</span>
+                  <q-btn
+                    v-if="canViewStudents && props.row.studentCount > 0"
+                    flat
+                    dense
+                    no-caps
+                    size="sm"
+                    color="maroon"
+                    icon="group"
+                    label="View students"
+                    class="view-students-btn"
+                    @click.stop="
+                      openStudents(props.row, {
+                        region: region.code,
+                        division: props.row.code
+                      })
+                    "
+                  />
+                </div>
               </q-td>
               <q-td key="percentage" :props="props">
                 <div class="row items-center no-wrap justify-end">
@@ -142,16 +175,37 @@
         </q-table>
       </q-card-section>
     </q-card>
+
+    <StudentListDialog
+      v-model="studentsOpen"
+      :place="studentsPlace"
+      :filters="studentsFilters"
+    />
   </q-page>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getRegion, getRegionChildren } from '../../data/psgc.js'
+import StudentListDialog from '../../components/address/StudentListDialog.vue'
+import { useAuthStore } from '../../stores/authStore'
+import { getRegion, getRegionChildren } from '../../data/addressData.js'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
+
+// ---- Student list (individual records are hidden from policy makers) ----
+const canViewStudents = computed(() => authStore.role !== 'policy_maker')
+const studentsOpen = ref(false)
+const studentsPlace = ref(null)
+const studentsFilters = ref({})
+
+function openStudents(place, filters) {
+  studentsPlace.value = place
+  studentsFilters.value = filters
+  studentsOpen.value = true
+}
 
 const formatNumber = n => n.toLocaleString('en-US')
 
@@ -277,5 +331,13 @@ function goToDivision(code) {
   font-size: 1rem;
   padding: 8px 16px;
   margin-right: 12px;
+}
+
+.header-students-btn {
+  margin-right: 12px;
+}
+
+.view-students-btn {
+  font-weight: 500;
 }
 </style>

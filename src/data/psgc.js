@@ -23,12 +23,13 @@ function fetchJson(file) {
   return cache.get(file)
 }
 
-// ---- Placeholder student counts ----
-// There is no real student data yet, so counts are mocked: region totals
+// ---- Placeholder student weights ----
+// There is no real student data yet, so these mock counts only decide how
+// studentData.js spreads its mock students across places: region totals
 // reuse the capstone prototype's figures, and each lower level splits its
-// parent's total across children using fixed per-code weights. Counts stay
-// consistent at every level (children always sum to the parent). Replace
-// with real aggregated counts once the student data model exists.
+// parent's total across children using fixed per-code weights. The counts
+// the Address pages show come from the student records instead (see
+// addressData.js), so they always match the student lists.
 const REGION_STUDENT_COUNTS = {
   '0100000000': 623, // Region I
   '0200000000': 891, // Region II
@@ -50,13 +51,15 @@ const REGION_STUDENT_COUNTS = {
   '1900000000': 11897 // BARMM
 }
 
-function weightOf(code) {
+export function weightOf(code) {
   let hash = 0
   for (const char of code) hash = (hash * 31 + char.charCodeAt(0)) % 9973
   return (hash % 90) + 10
 }
 
-function splitCount(total, children) {
+// Splits `total` across `children` by fixed per-code weights; the result
+// always sums to `total`
+export function splitCount(total, children) {
   const weights = children.map(child => weightOf(child.code))
   const weightSum = weights.reduce((sum, w) => sum + w, 0)
   let allocated = 0
