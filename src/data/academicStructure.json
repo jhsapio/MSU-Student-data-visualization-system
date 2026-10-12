@@ -1,0 +1,1115 @@
+{
+  "source": "ICTC student masterlist (Student-masterlist-AY-2025-2026.xlsx), Marawi campus only",
+  "term": {
+    "key": "2025-1",
+    "label": "1st Sem 2025–2026"
+  },
+  "colleges": [
+    {
+      "code": "CBAA",
+      "name": "College of Business Administration and Accountancy",
+      "departments": [
+        {
+          "name": "Accountancy Department",
+          "programs": [
+            {
+              "name": "BS Accountancy",
+              "yearLevels": [336, 182, 86, 32, 0]
+            },
+            {
+              "name": "Master in Business Administration specialized in Financial Management",
+              "yearLevels": [18, 0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Economics Department",
+          "programs": [
+            {
+              "name": "BSBA Business Economics",
+              "yearLevels": [48, 40, 38, 16, 0]
+            },
+            {
+              "name": "Master in Business Administration specialized in Islamic Banking and Finance",
+              "yearLevels": [12, 3, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Management Department",
+          "programs": [
+            {
+              "name": "BSBA Human Resource Management",
+              "yearLevels": [171, 108, 106, 87, 0]
+            },
+            {
+              "name": "Master in Business Administration specialized in Human Resource Management",
+              "yearLevels": [9, 0, 0, 0, 0]
+            },
+            {
+              "name": "Master in Business Administration specialized in Organizational Leadership and Management",
+              "yearLevels": [16, 1, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Marketing Department",
+          "programs": [
+            {
+              "name": "BS Entrepreneurship",
+              "yearLevels": [39, 22, 26, 8, 0]
+            },
+            {
+              "name": "BSBA Marketing Management (Advertising)",
+              "yearLevels": [69, 34, 44, 16, 0]
+            },
+            {
+              "name": "BSBA Marketing Management (Digital Marketing)",
+              "yearLevels": [39, 30, 28, 17, 0]
+            },
+            {
+              "name": "Master in Business Administration",
+              "yearLevels": [7, 23, 0, 0, 0]
+            },
+            {
+              "name": "Master in Business Administration specialized in Marketing Management",
+              "yearLevels": [13, 1, 0, 0, 0]
+            },
+            {
+              "name": "Master in Business Administration specialized in Sustainable Enterprise Development",
+              "yearLevels": [10, 0, 0, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CED",
+      "name": "College of Education",
+      "departments": [
+        {
+          "name": "Elementary Education Department",
+          "programs": [
+            {
+              "name": "Bachelor of Early Chilhood Education (BECEd)",
+              "yearLevels": [18, 14, 26, 13, 0]
+            },
+            {
+              "name": "Bachelor of Elementary Education (BEEd)",
+              "yearLevels": [65, 58, 47, 38, 0]
+            }
+          ]
+        },
+        {
+          "name": "Graduate (CED)",
+          "programs": [
+            {
+              "name": "MA Education (Guidance & Counselling)",
+              "yearLevels": [0, 5, 0, 0, 0]
+            },
+            {
+              "name": "MA Education (Reading)",
+              "yearLevels": [0, 17, 0, 0, 0]
+            },
+            {
+              "name": "MA Education (School Administration)",
+              "yearLevels": [0, 4, 0, 0, 0]
+            },
+            {
+              "name": "MAEd- Educational Management",
+              "yearLevels": [33, 5, 9, 0, 0]
+            },
+            {
+              "name": "MAEd- Guidance and Counseling",
+              "yearLevels": [25, 6, 5, 0, 0]
+            },
+            {
+              "name": "MAEd- Reading",
+              "yearLevels": [31, 4, 3, 0, 0]
+            },
+            {
+              "name": "Ph.D Educational Management",
+              "yearLevels": [0, 0, 21, 0, 0]
+            },
+            {
+              "name": "PhD- Educational Management (Academic Track)",
+              "yearLevels": [33, 8, 35, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Home Economics Department",
+          "programs": [
+            {
+              "name": "BTLEd Home Economics",
+              "yearLevels": [20, 9, 27, 14, 0]
+            },
+            {
+              "name": "BTVTEd Home Economics",
+              "yearLevels": [15, 14, 25, 9, 0]
+            }
+          ]
+        },
+        {
+          "name": "Secondary Education Department",
+          "programs": [
+            {
+              "name": "BSEd English",
+              "yearLevels": [73, 36, 22, 39, 0]
+            },
+            {
+              "name": "BSEd Filipino",
+              "yearLevels": [24, 21, 26, 30, 0]
+            },
+            {
+              "name": "BSEd Mathematics",
+              "yearLevels": [30, 18, 16, 18, 0]
+            },
+            {
+              "name": "BSEd Sciences",
+              "yearLevels": [41, 21, 20, 22, 0]
+            },
+            {
+              "name": "BSEd Social Studies",
+              "yearLevels": [32, 22, 48, 1, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CFAS",
+      "name": "College of Fisheries and Aquatic Sciences",
+      "departments": [
+        {
+          "name": "Fisheries Department",
+          "programs": [
+            {
+              "name": "BS Fisheries",
+              "yearLevels": [46, 52, 72, 18, 0]
+            },
+            {
+              "name": "Master of Science in Aquaculture (Academic Track)",
+              "yearLevels": [3, 5, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Fisheries Technology",
+          "programs": [
+            {
+              "name": "Diploma in Fisheries Technology (Ladderized Program) Major in Aquaculture",
+              "yearLevels": [1, 4, 0, 0, 0]
+            },
+            {
+              "name": "Diploma in Fisheries Technology (Ladderized Program) Major in Fish Processing",
+              "yearLevels": [0, 1, 3, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CFES",
+      "name": "College of Forestry and Environmental Studies",
+      "departments": [
+        {
+          "name": "Environmental Studies Department",
+          "programs": [
+            {
+              "name": "BS Environmental Science",
+              "yearLevels": [23, 14, 15, 7, 0]
+            }
+          ]
+        },
+        {
+          "name": "Forestry Department",
+          "programs": [
+            {
+              "name": "BS Forestry",
+              "yearLevels": [81, 95, 90, 34, 0]
+            },
+            {
+              "name": "BS Forestry major in Agroforestry",
+              "yearLevels": [57, 38, 37, 32, 0]
+            },
+            {
+              "name": "Master in EcoGovernance and Social Forestry",
+              "yearLevels": [1, 1, 0, 0, 0]
+            },
+            {
+              "name": "Master of Science in Forestry",
+              "yearLevels": [9, 13, 0, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CHS",
+      "name": "College of Health Sciences",
+      "departments": [
+        {
+          "name": "Graduate (CHS)",
+          "programs": [
+            {
+              "name": "MA Nursing (Nursing Administration)",
+              "yearLevels": [1, 6, 0, 0, 0]
+            },
+            {
+              "name": "MS Nursing (Nursing Administration)",
+              "yearLevels": [30, 32, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Midwifery Department",
+          "programs": [
+            {
+              "name": "BS Midwifery",
+              "yearLevels": [31, 36, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Nursing Department",
+          "programs": [
+            {
+              "name": "BS Nursing",
+              "yearLevels": [159, 120, 131, 103, 0]
+            },
+            {
+              "name": "BS Pharmacy",
+              "yearLevels": [66, 0, 0, 0, 0]
+            },
+            {
+              "name": "Doctor of Science in Nursing - Major in Gerontology Nursing",
+              "yearLevels": [7, 0, 0, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CHTM",
+      "name": "College of Hospitality and Tourism Management",
+      "departments": [
+        {
+          "name": "Hospitality Management Department",
+          "programs": [
+            {
+              "name": "BS Hospitality Management",
+              "yearLevels": [35, 14, 26, 15, 0]
+            }
+          ]
+        },
+        {
+          "name": "Tourism Management Department",
+          "programs": [
+            {
+              "name": "BS Tourism Management",
+              "yearLevels": [40, 46, 24, 20, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CICS",
+      "name": "College of Information and Computing Sciences",
+      "departments": [
+        {
+          "name": "Department of Computing Sciences",
+          "programs": [
+            {
+              "name": "BS Computer Science",
+              "yearLevels": [63, 28, 11, 9, 0]
+            }
+          ]
+        },
+        {
+          "name": "Department of Information Sciences",
+          "programs": [
+            {
+              "name": "BS Information Systems",
+              "yearLevels": [52, 40, 31, 17, 0]
+            },
+            {
+              "name": "BS Information Technology (Database Systems)",
+              "yearLevels": [87, 88, 62, 25, 0]
+            },
+            {
+              "name": "BS Information Technology (Network Systems)",
+              "yearLevels": [80, 38, 33, 19, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CNSM",
+      "name": "College of Natural Sciences and Mathematics",
+      "departments": [
+        {
+          "name": "Biology Department",
+          "programs": [
+            {
+              "name": "BS Biology (Animal Biology)",
+              "yearLevels": [100, 124, 105, 77, 0]
+            },
+            {
+              "name": "MS Biology",
+              "yearLevels": [23, 22, 0, 0, 0]
+            },
+            {
+              "name": "Ph.D. in Biology (Academic Track)",
+              "yearLevels": [8, 0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Chemistry Department",
+          "programs": [
+            {
+              "name": "BS Chemistry",
+              "yearLevels": [42, 21, 35, 13, 0]
+            }
+          ]
+        },
+        {
+          "name": "Mathematics Department",
+          "programs": [
+            {
+              "name": "BS Mathematics",
+              "yearLevels": [17, 7, 14, 10, 0]
+            },
+            {
+              "name": "BS Statistics",
+              "yearLevels": [4, 14, 11, 3, 0]
+            },
+            {
+              "name": "Certificate in Statistics",
+              "yearLevels": [0, 4, 0, 0, 0]
+            },
+            {
+              "name": "Doctor of Philosophy in Mathematics",
+              "yearLevels": [2, 3, 0, 0, 0]
+            },
+            {
+              "name": "MS Mathematics",
+              "yearLevels": [9, 6, 0, 0, 0]
+            },
+            {
+              "name": "MST High School Mathematics",
+              "yearLevels": [0, 3, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Physics Department",
+          "programs": [
+            {
+              "name": "BS Physics",
+              "yearLevels": [29, 4, 8, 4, 0]
+            },
+            {
+              "name": "Doctor of Philosophy in Physics",
+              "yearLevels": [4, 0, 0, 0, 0]
+            },
+            {
+              "name": "MS Physics",
+              "yearLevels": [25, 0, 0, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "COA",
+      "name": "College of Agriculture",
+      "departments": [
+        {
+          "name": "Agribusiness Management Department",
+          "programs": [
+            {
+              "name": "BS Agribusiness Management",
+              "yearLevels": [8, 13, 77, 36, 0]
+            },
+            {
+              "name": "BS Agricultural Business Management",
+              "yearLevels": [65, 48, 0, 0, 0]
+            },
+            {
+              "name": "BS Agriculture major in Agricultural Food Processing",
+              "yearLevels": [12, 7, 7, 4, 0]
+            },
+            {
+              "name": "BSA major in Food Processing",
+              "yearLevels": [10, 0, 0, 0, 0]
+            },
+            {
+              "name": "DABMT-Food Processing",
+              "yearLevels": [62, 8, 0, 0, 0]
+            },
+            {
+              "name": "Master in Agribusiness Management (MAM)",
+              "yearLevels": [0, 6, 0, 0, 0]
+            },
+            {
+              "name": "Master of Science in Agribusiness Management (MSAM)",
+              "yearLevels": [0, 8, 0, 0, 0]
+            },
+            {
+              "name": "Master of Science in Agribusiness Management (MSAM)  New",
+              "yearLevels": [11, 5, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Agricultural Education and Extension Department",
+          "programs": [
+            {
+              "name": "BS Agriculture major in Extension Education",
+              "yearLevels": [10, 40, 91, 31, 0]
+            },
+            {
+              "name": "BSA Agricultural Extension",
+              "yearLevels": [67, 20, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Animal Science Department",
+          "programs": [
+            {
+              "name": "BS Agriculture (Major in Animal Science)",
+              "yearLevels": [48, 27, 48, 25, 0]
+            },
+            {
+              "name": "MS Animal Science",
+              "yearLevels": [19, 0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Plant Science Department",
+          "programs": [
+            {
+              "name": "BS Agriculture major in Agronomy",
+              "yearLevels": [32, 28, 32, 8, 0]
+            },
+            {
+              "name": "BSA Farming Systems",
+              "yearLevels": [41, 23, 11, 19, 0]
+            },
+            {
+              "name": "BSA Farming Systems (RT Lim)",
+              "yearLevels": [0, 0, 1, 0, 0]
+            },
+            {
+              "name": "BSA Horticulture",
+              "yearLevels": [28, 26, 28, 7, 0]
+            },
+            {
+              "name": "BSA Soil Science",
+              "yearLevels": [25, 13, 21, 4, 0]
+            },
+            {
+              "name": "DAT Crop Production Technology",
+              "yearLevels": [31, 4, 0, 0, 0]
+            },
+            {
+              "name": "MS Farming Systems",
+              "yearLevels": [45, 0, 0, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "COE",
+      "name": "College of Engineering",
+      "departments": [
+        {
+          "name": "Agricultural Engineering Department",
+          "programs": [
+            {
+              "name": "BS Agricultural and Biosystems Engineering",
+              "yearLevels": [97, 73, 69, 69, 0]
+            }
+          ]
+        },
+        {
+          "name": "Chemical Engineering Department",
+          "programs": [
+            {
+              "name": "BS Chemical Engineering",
+              "yearLevels": [33, 20, 24, 21, 0]
+            }
+          ]
+        },
+        {
+          "name": "Civil Engineering Department",
+          "programs": [
+            {
+              "name": "BS Civil Engineering",
+              "yearLevels": [94, 99, 91, 34, 0]
+            },
+            {
+              "name": "BS Civil Engineering (Structural)",
+              "yearLevels": [0, 0, 0, 3, 0]
+            }
+          ]
+        },
+        {
+          "name": "Electrical Engineering Department",
+          "programs": [
+            {
+              "name": "BS Electrical Engineering",
+              "yearLevels": [39, 41, 25, 37, 1]
+            },
+            {
+              "name": "BS Electronics Engineering",
+              "yearLevels": [15, 13, 12, 6, 0]
+            }
+          ]
+        },
+        {
+          "name": "Mechanical Engineering Department",
+          "programs": [
+            {
+              "name": "BS Mechanical Engineering",
+              "yearLevels": [41, 46, 40, 35, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "COL",
+      "name": "College of Law",
+      "departments": [
+        {
+          "name": "Law Department",
+          "programs": [
+            {
+              "name": "Juris Doctor",
+              "yearLevels": [0, 1, 9, 23, 0]
+            },
+            {
+              "name": "Juris Doctor (Iligan)",
+              "yearLevels": [0, 0, 6, 5, 0]
+            },
+            {
+              "name": "Juris Doctor Remolac",
+              "yearLevels": [299, 112, 39, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "COM",
+      "name": "College of Medicine",
+      "departments": [
+        {
+          "name": "Medicine Department",
+          "programs": [
+            {
+              "name": "Doctor of Medicine",
+              "yearLevels": [67, 74, 0, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CPA",
+      "name": "College of Public Affairs",
+      "departments": [
+        {
+          "name": "Community Development Department",
+          "programs": [
+            {
+              "name": "BS Sustainable Community Development",
+              "yearLevels": [25, 27, 50, 28, 0]
+            },
+            {
+              "name": "MS Community Development",
+              "yearLevels": [1, 0, 0, 0, 0]
+            },
+            {
+              "name": "MS Community Development (Plan A)",
+              "yearLevels": [0, 18, 0, 0, 0]
+            },
+            {
+              "name": "MS Community Development (Plan B)",
+              "yearLevels": [0, 2, 0, 0, 0]
+            },
+            {
+              "name": "MSSCD major in Community Peace and Gender Justice(Academic Track)",
+              "yearLevels": [1, 0, 0, 0, 0]
+            },
+            {
+              "name": "MSSCD major in Community Planning and Administration(Academic Track)",
+              "yearLevels": [7, 0, 0, 0, 0]
+            },
+            {
+              "name": "MSSCD major in Community Planning and Administration(Professional Track)",
+              "yearLevels": [4, 0, 0, 0, 0]
+            },
+            {
+              "name": "MSSCD major in Community Transformation(Academic Track)",
+              "yearLevels": [2, 0, 0, 0, 0]
+            },
+            {
+              "name": "MSSCD major in Community Transformation(Professional Track)",
+              "yearLevels": [2, 0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Public Administration Department",
+          "programs": [
+            {
+              "name": "Bachelor of Public Administration",
+              "yearLevels": [77, 77, 70, 62, 0]
+            },
+            {
+              "name": "Doctor in Public Administration",
+              "yearLevels": [16, 22, 37, 0, 0]
+            },
+            {
+              "name": "Master in Public Administration (Plan A)",
+              "yearLevels": [3, 0, 0, 0, 0]
+            },
+            {
+              "name": "MPA Academic Track (Human Resource Management and Development)",
+              "yearLevels": [8, 0, 0, 0, 0]
+            },
+            {
+              "name": "MPA Academic Track (Local and Regional Government Administration)",
+              "yearLevels": [1, 0, 0, 0, 0]
+            },
+            {
+              "name": "MPA Academic Track (Organization and Management Studies)",
+              "yearLevels": [6, 0, 0, 0, 0]
+            },
+            {
+              "name": "MPA Academic Track (Public Fiscal Administration)",
+              "yearLevels": [5, 0, 0, 0, 0]
+            },
+            {
+              "name": "MPA Plan A (Human Resource Management)",
+              "yearLevels": [0, 0, 2, 0, 0]
+            },
+            {
+              "name": "MPA Plan A (Local & Regional Government Administration)",
+              "yearLevels": [1, 0, 1, 0, 0]
+            },
+            {
+              "name": "MPA Plan A (Organization & Management)",
+              "yearLevels": [30, 43, 0, 0, 0]
+            },
+            {
+              "name": "MPA Plan A (Public Fiscal Administration)",
+              "yearLevels": [0, 2, 2, 0, 0]
+            },
+            {
+              "name": "MPA Plan A (Public Policy & Program Administration)",
+              "yearLevels": [1, 0, 0, 0, 0]
+            },
+            {
+              "name": "MPA Plan B (Human Resource Management)",
+              "yearLevels": [12, 3, 0, 0, 0]
+            },
+            {
+              "name": "MPA Plan B (Local & Regional Government Administration)",
+              "yearLevels": [6, 4, 0, 0, 0]
+            },
+            {
+              "name": "MPA Plan B (Organization & Management)",
+              "yearLevels": [170, 95, 0, 0, 0]
+            },
+            {
+              "name": "MPA Plan B (Public Fiscal Administration)",
+              "yearLevels": [20, 10, 0, 0, 0]
+            },
+            {
+              "name": "MPA Professional Track (Human Resource Management and Development)",
+              "yearLevels": [22, 0, 0, 0, 0]
+            },
+            {
+              "name": "MPA Professional Track (Local and Regional Government Administration)",
+              "yearLevels": [9, 0, 0, 0, 0]
+            },
+            {
+              "name": "MPA Professional Track (Organization and Management Studies)",
+              "yearLevels": [29, 0, 0, 0, 0]
+            },
+            {
+              "name": "MPA Professional Track (Public Fiscal Administration)",
+              "yearLevels": [10, 0, 0, 0, 0]
+            },
+            {
+              "name": "MPA Professional Track (Public Policy and Program Administration)",
+              "yearLevels": [11, 0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Social Work Department",
+          "programs": [
+            {
+              "name": "BS Social Work",
+              "yearLevels": [142, 114, 90, 35, 0]
+            },
+            {
+              "name": "Master in Social Work",
+              "yearLevels": [45, 5, 0, 0, 0]
+            },
+            {
+              "name": "Master of Science in Social Work",
+              "yearLevels": [26, 9, 0, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CSPEAR",
+      "name": "College of Sports, Physical Education and Recreation",
+      "departments": [
+        {
+          "name": "Professional Studies Department",
+          "programs": [
+            {
+              "name": "BS Physical Education",
+              "yearLevels": [43, 35, 31, 28, 0]
+            },
+            {
+              "name": "MS Physical Education",
+              "yearLevels": [11, 15, 44, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CSSH",
+      "name": "College of Social Sciences and Humanities",
+      "departments": [
+        {
+          "name": "Communication & Media Studies Department",
+          "programs": [
+            {
+              "name": "AB Communication Studies major in Devt. Com.",
+              "yearLevels": [3, 0, 0, 0, 0]
+            },
+            {
+              "name": "AB Communication Studies major in Journalism",
+              "yearLevels": [2, 0, 0, 0, 0]
+            },
+            {
+              "name": "BA Communication Studies (Media Education)",
+              "yearLevels": [2, 5, 13, 5, 0]
+            },
+            {
+              "name": "BA Journalism",
+              "yearLevels": [15, 8, 11, 9, 0]
+            },
+            {
+              "name": "BS Development Communication",
+              "yearLevels": [16, 15, 18, 7, 0]
+            }
+          ]
+        },
+        {
+          "name": "English Department",
+          "programs": [
+            {
+              "name": "BA English Language Studies",
+              "yearLevels": [28, 29, 26, 35, 0]
+            },
+            {
+              "name": "BA Literary and Cultural Studies",
+              "yearLevels": [8, 3, 0, 0, 0]
+            },
+            {
+              "name": "MA English Language Teaching",
+              "yearLevels": [75, 0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Filipino Department",
+          "programs": [
+            {
+              "name": "BA Filipino",
+              "yearLevels": [10, 10, 9, 8, 0]
+            },
+            {
+              "name": "BA Panitikan",
+              "yearLevels": [25, 6, 1, 1, 0]
+            },
+            {
+              "name": "Doktor ng Pilosopiya sa Panitikan",
+              "yearLevels": [18, 0, 0, 0, 0]
+            },
+            {
+              "name": "MA Filipino major in Linggwistika",
+              "yearLevels": [15, 0, 0, 0, 0]
+            },
+            {
+              "name": "MA Filipino major in Literatura",
+              "yearLevels": [9, 24, 0, 0, 0]
+            },
+            {
+              "name": "Master ng Sining sa Filipino (Panitikan)",
+              "yearLevels": [11, 0, 0, 0, 0]
+            },
+            {
+              "name": "Master ng Sining sa Filipino (Wika)",
+              "yearLevels": [4, 0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Graduate (CSSH)",
+          "programs": [
+            {
+              "name": "MA Global Studies major in American Studies Plan A",
+              "yearLevels": [3, 0, 0, 0, 0]
+            },
+            {
+              "name": "MA in Philippine Studies (Mindanao History, Society and Culture)",
+              "yearLevels": [11, 0, 0, 0, 0]
+            },
+            {
+              "name": "MA Language Studies",
+              "yearLevels": [10, 0, 0, 0, 0]
+            },
+            {
+              "name": "MA Peace and Development Studies",
+              "yearLevels": [3, 2, 1, 0, 0]
+            },
+            {
+              "name": "MA Peace and Development Studies (MAPDS)",
+              "yearLevels": [2, 0, 0, 0, 0]
+            },
+            {
+              "name": "MA Philippine Studies",
+              "yearLevels": [17, 3, 0, 0, 0]
+            },
+            {
+              "name": "Master in Peace and Development Studies (MPDS)",
+              "yearLevels": [9, 0, 0, 0, 0]
+            },
+            {
+              "name": "Ph.D in Language Studies (2025 Curriculum)",
+              "yearLevels": [21, 0, 0, 0, 0]
+            },
+            {
+              "name": "Ph.D. Language Studies",
+              "yearLevels": [12, 30, 0, 0, 0]
+            },
+            {
+              "name": "Ph.D. Philippine Studies",
+              "yearLevels": [65, 20, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "History Department",
+          "programs": [
+            {
+              "name": "BA History International History Track",
+              "yearLevels": [2, 2, 2, 1, 0]
+            },
+            {
+              "name": "BA History Philippine and Asian History Track",
+              "yearLevels": [23, 3, 1, 0, 0]
+            },
+            {
+              "name": "BA History Public History/Development Track",
+              "yearLevels": [5, 0, 1, 0, 0]
+            },
+            {
+              "name": "MA History",
+              "yearLevels": [44, 0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Library & Information Science Department",
+          "programs": [
+            {
+              "name": "Bachelor of Library and Information Science",
+              "yearLevels": [33, 20, 22, 17, 0]
+            }
+          ]
+        },
+        {
+          "name": "Philosophy Department",
+          "programs": [
+            {
+              "name": "BA Philosophy",
+              "yearLevels": [10, 12, 20, 10, 0]
+            }
+          ]
+        },
+        {
+          "name": "Political Science Department",
+          "programs": [
+            {
+              "name": "BA Political Science",
+              "yearLevels": [116, 31, 33, 10, 0]
+            }
+          ]
+        },
+        {
+          "name": "Psychology Department",
+          "programs": [
+            {
+              "name": "BA Psychology",
+              "yearLevels": [31, 23, 28, 10, 0]
+            },
+            {
+              "name": "BS Psychology",
+              "yearLevels": [72, 43, 52, 34, 0]
+            },
+            {
+              "name": "MA Psychology",
+              "yearLevels": [2, 6, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Sociology Department",
+          "programs": [
+            {
+              "name": "BA Sociology",
+              "yearLevels": [20, 11, 33, 2, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "DET",
+      "name": "Division of Engineering Technology",
+      "departments": [
+        {
+          "name": "Graduate (Division of Engineering Technology)",
+          "programs": [
+            {
+              "name": "MSIET Construction Engineering",
+              "yearLevels": [17, 16, 0, 0, 0]
+            },
+            {
+              "name": "MSIET Electrical and Renewable Energy",
+              "yearLevels": [2, 2, 0, 0, 0]
+            },
+            {
+              "name": "MSIET Materials Science",
+              "yearLevels": [0, 3, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Metal Department",
+          "programs": [
+            {
+              "name": "BSET Electrical and Renewable Energy",
+              "yearLevels": [9, 14, 6, 4, 0]
+            },
+            {
+              "name": "BSET Machining and Fabrication",
+              "yearLevels": [0, 1, 11, 3, 0]
+            },
+            {
+              "name": "Diploma in Electrical Technology major in Renewable Energy",
+              "yearLevels": [1, 1, 5, 0, 0]
+            },
+            {
+              "name": "DT Machine Shop Technology",
+              "yearLevels": [0, 2, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Wood Department",
+          "programs": [
+            {
+              "name": "BSET Construction Engineering Management",
+              "yearLevels": [8, 8, 31, 5, 0]
+            },
+            {
+              "name": "Diploma in Technology Major in Construction Technology",
+              "yearLevels": [41, 6, 0, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "KFCIAAS",
+      "name": "King Faisal Center for Islamic, Arabic and Asian Studies",
+      "departments": [
+        {
+          "name": "Graduate (KFCIAAS)",
+          "programs": [
+            {
+              "name": "Master of Islamic Law (For IS Graduate)",
+              "yearLevels": [16, 0, 0, 0, 0]
+            },
+            {
+              "name": "Master of Islamic Law (for Non-IS graduates)",
+              "yearLevels": [30, 0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "International Relations Department",
+          "programs": [
+            {
+              "name": "BS International Relations",
+              "yearLevels": [68, 38, 36, 25, 0]
+            }
+          ]
+        },
+        {
+          "name": "Islamic Banking and Finance Department",
+          "programs": [
+            {
+              "name": "BS Islamic Banking and Finance",
+              "yearLevels": [50, 67, 36, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Islamic Studies Department",
+          "programs": [
+            {
+              "name": "AB Islamic Studies major in Shariah",
+              "yearLevels": [110, 121, 81, 77, 0]
+            },
+            {
+              "name": "MA Islamic Studies (Muslim Law)",
+              "yearLevels": [69, 43, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "name": "Teaching Arabic Department",
+          "programs": [
+            {
+              "name": "BS Teaching Arabic",
+              "yearLevels": [14, 10, 10, 12, 0]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

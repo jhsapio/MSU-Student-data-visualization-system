@@ -77,7 +77,9 @@
               outlined
               dense
               v-model="form.college"
-              :options="colleges"
+              :options="COLLEGE_OPTIONS"
+              emit-value
+              map-options
               label="College"
             />
           </div>
@@ -149,6 +151,7 @@
 import { reactive, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { createUser } from '../../services/userService.js'
+import { COLLEGE_OPTIONS } from '../../data/collegeData'
 
 const dialog = defineModel()
 const emit = defineEmits(['created'])
@@ -167,15 +170,6 @@ const form = reactive({
   isActive: true,
   contact: ''
 })
-
-const colleges = [
-  'CICS',
-  'COE',
-  'CAS',
-  'CBAA',
-  'CED',
-  'CHS'
-]
 
 const roles = [
   { label: 'Admin', value: 'admin' },

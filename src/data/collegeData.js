@@ -1,260 +1,95 @@
-// Static/mock college data — shared by the main dashboard's Colleges chart
-// and the College Dashboard's per-college cards.
-// Replace with real Firestore-backed data once the student data model
-// and upload pipeline exist (see CLAUDE.md build order).
-//
-// Department names are PLACEHOLDERS — swap in each college's real
-// departments. A college's total (`value`) is the sum of its departments.
-// Program names are also PLACEHOLDERS; a department's total is the sum of
-// its programs. Each program's `previousValue` (last semester) is also mock,
-// and a department's `previousValue` is the sum of its programs'.
-// `male` is the college's male headcount (female = value - male), and
-// `previousValue` is last semester's total, used for population progress.
+// College data shared by the dashboards, the College Dashboard pages, and the
+// mock student records. Colleges, departments, programs, and each program's
+// student count come from the ICTC masterlist (academicStructure.json,
+// 1st Sem 2025–2026, Marawi campus). The masterlist has no gender, age, or
+// history, so those parts are still mock:
+// - `male` uses a fixed per-college share (female = value - male)
+// - `previousValue` (last semester) is a fixed ratio of each program's count
+// Replace them with real aggregations once uploaded records exist.
 
-// Mock split of a department's students across its programs.
-// Alternates 3- and 2-program departments; the last program absorbs rounding.
-const PROGRAM_SPLITS = [
-  [0.5, 0.3, 0.2],
-  [0.6, 0.4]
-]
+import academicStructure from './academicStructure.json'
 
-// Mock last-semester size of program N relative to its current size.
-const PROGRAM_PREVIOUS_RATIOS = [0.92, 1.05, 0.96]
-
-const programs = (total, split) => {
-  let remaining = total
-  return split.map((share, i) => {
-    const value = i === split.length - 1 ? remaining : Math.round(total * share)
-    remaining -= value
-    return {
-      label: `Program ${i + 1}`,
-      value,
-      previousValue: Math.round(value * PROGRAM_PREVIOUS_RATIOS[i])
-    }
-  })
+// Chart color and mock male share per college code
+const COLLEGE_STYLES = {
+  COA: { color: '#65a30d', maleShare: 0.34 },
+  CBAA: { color: '#EE9B00', maleShare: 0.34 },
+  CED: { color: '#1d4ed8', maleShare: 0.35 },
+  COE: { color: '#dc2626', maleShare: 0.43 },
+  CFAS: { color: '#0197F6', maleShare: 0.49 },
+  CFES: { color: '#15803d', maleShare: 0.37 },
+  CHS: { color: '#0d9488', maleShare: 0.31 },
+  CHTM: { color: '#ea580c', maleShare: 0.42 },
+  CICS: { color: '#006DBB', maleShare: 0.8 },
+  COL: { color: '#9333ea', maleShare: 0.87 },
+  COM: { color: '#be123c', maleShare: 0.72 },
+  CNSM: { color: '#bc2b27', maleShare: 0.85 },
+  CPA: { color: '#1e1b8f', maleShare: 0.43 },
+  CSSH: { color: '#ca8a04', maleShare: 0.17 },
+  CSPEAR: { color: '#8D1000', maleShare: 0.45 },
+  DET: { color: '#475569', maleShare: 0.8 },
+  KFCIAAS: { color: '#006b62', maleShare: 0.38 }
 }
 
-// Each entry is [department name, student count].
-const departments = (...entries) =>
-  entries.map(([label, value], i) => {
-    const deptPrograms = programs(
-      value,
-      PROGRAM_SPLITS[i % PROGRAM_SPLITS.length]
-    )
-    return {
-      label,
-      value,
-      previousValue: deptPrograms.reduce((s, p) => s + p.previousValue, 0),
-      programs: deptPrograms
-    }
-  })
+// Mock last-semester size of a program relative to its current size,
+// cycled through each department's programs.
+const PROGRAM_PREVIOUS_RATIOS = [0.92, 1.05, 0.96]
 
-const rawColleges = [
-  {
-    label: 'COE',
-    name: 'College of Engineering',
-    color: '#dc2626',
-    male: 560,
-    previousValue: 760,
-    departments: departments(
-      ['Agriculture and Biosystem Engineering', 290],
-      ['Civil Engineering', 190],
-      ['Chemical Engineering', 230],
-      ['Mechanical Engineering', 245],
-      ['Electrical and Electronics Engineering', 120],
-      ['Division of Engineering Technology', 236]
-    )
-  },
-  {
-    label: 'CED',
-    name: 'College of Education',
-    color: '#1d4ed8',
-    male: 420,
-    previousValue: 1150,
-    departments: departments(
-      ['Department of Elementary Teaching', 400],
-      ['Department of Secondary Teaching', 350],
-      ['Department of Home Economics', 250],
-      ['Department of Graduate Education', 200]
-    )
-  },
-  {
-    label: 'CBAA',
-    name: 'College of Business Administration and Accountancy',
-    color: '#EE9B00',
-    male: 410,
-    previousValue: 920,
-    departments: departments(
-      ['Accountancy Department', 380],
-      ['Economics Department', 320],
-      ['Management Department', 250],
-      ['Marketing Department', 250]
-    )
-  },
-  {
-    label: 'CNSM',
-    name: 'College of Natural Sciences and Mathematics',
-    color: '#bc2b27',
-    male: 290,
-    previousValue: 720,
-    departments: departments(
-      ['Department of Biology', 160],
-      ['Department of Mathematics', 70],
-      ['Department of Chemistry', 50],
-      ['Department of Physics', 60]
-    )
-  },
-  {
-    label: 'CFAS',
-    name: 'College of Fisheries and Aquatic Sciences',
-    color: '#0197F6',
-    male: 170,
-    previousValue: 340,
-    departments: departments(
-      ['Fisheries Science Department', 200],
-      ['Technology Department', 150]
-    )
-  },
-  {
-    label: 'KFCIAAS',
-    name: 'King Faisal Center for Islamic Arabic and Asian Studies',
-    color: '#006b62',
-    male: 330,
-    previousValue: 610,
-    departments: departments(
-      ['Islamic Studies Department', 250],
-      ['International Relations Department', 220],
-      ['Islamic Banking and Finance Department', 180],
-      ['Graduate Program Department', 220]
-    )
-  },
-  {
-    label: 'CFES',
-    name: 'College of Forestry and Environmental Sciences',
-    color: '#15803d',
-    male: 240,
-    previousValue: 470,
-    departments: departments(
-      ['Department of Envinronmental Studies', 250],
-      ['Department of Forestry', 200],
-      ['Department of Graduate Studies', 200]
-    )
-  },
-  {
-    label: 'CSSH',
-    name: 'College of Social Sciences and Humanities',
-    color: '#ca8a04',
-    male: 360,
-    previousValue: 820,
-    departments: departments(
-      ['PhilosophyDepartment', 250],
-      ['History Department', 220],
-      ['Psychology Department', 200],
-      ['English Department', 180],
-      ['Political Studies Department', 250],
-      ['Filipino Department', 220],
-      ['Library and Information Science Department', 200],
-      ['Communication and Media Studies Department', 180],
-      ['Sociology Department', 250],
-      ['Graduate Studies Department', 220]
-    )
-  },
-  {
-    label: 'CHS',
-    name: 'College of Health Sciences',
-    color: '#0d9488',
-    male: 250,
-    previousValue: 770,
-    departments: departments(
-      ['Nursing Department', 350],
-      ['Midwifery Department', 250],
-      ['Graduate Studies Department', 200]
-    )
-  },
-  {
-    label: 'CSPEAR',
-    name: 'College of Sports, Physical Education, and Recreation',
-    color: '#8D1000',
-    male: 95,
-    previousValue: 140,
-    departments: departments(
-      ['Athletics Department', 90],
-      ['Service Physical Education Department', 60],
-      ['Professional Studies Department', 60]
-    )
-  },
-  {
-    label: 'COA',
-    name: 'College of Agriculture',
-    color: '#65a30d',
-    male: 330,
-    previousValue: 585,
-    departments: departments(
-      ['Agribusiness Management', 300],
-      ['Agricultural Education and Extension Management Department', 180],
-      ['Animal Science Department', 120],
-      ['Plant Science Department', 120],
-      ['Soil Science Department', 120],
-      ['Graduate Studies Program', 120]
-    )
-  },
-  {
-    label: 'CPA',
-    name: 'College of Public Affairs',
-    color: '#1e1b8f',
-    male: 520,
-    previousValue: 870,
-    departments: departments(
-      ['Department of Public Administration', 400],
-      ['Department of Social Work', 300],
-      ['Department of Sustainable Community Development', 200],
-      ['Department of Graduate Studies', 300]
-    )
-  },
-  {
-    label: 'CHTM',
-    name: 'College of Hospitality and Tourism Management',
-    color: '#ea580c',
-    male: 170,
-    previousValue: 380,
-    departments: departments(
-      ['Hospitality Management Department', 250],
-      ['Tourism Management Department 2', 150]
-    )
-  },
-  {
-    label: 'COL',
-    name: 'College of Law',
-    color: '#9333ea',
-    male: 390,
-    previousValue: 720,
-    departments: departments(['Juris Doctor Department', 450])
-  },
-  {
-    label: 'CICS',
-    name: 'College of Informations and Computing Sciences',
-    color: '#006DBB',
-    male: 390,
-    previousValue: 720,
-    departments: departments(
-      ['Department of Information Sciences', 400],
-      ['Department of Computing Sciences', 90]
-    )
-  },
-  {
-    label: 'COM',
-    name: 'College of Medicine',
-    color: '#be123c',
-    male: 290,
-    previousValue: 720,
-    departments: departments(['Department', 400])
-  }
+const sum = (items, key) => items.reduce((total, item) => total + item[key], 0)
+
+// The system shows 1st–4th year only (as in the capstone paper), so the
+// masterlist's few 5th-year students are counted with 4th year.
+const toYearLevels = ([first, second, third, fourth, fifth = 0]) => [
+  first,
+  second,
+  third,
+  fourth + fifth
 ]
 
-export const colleges = rawColleges.map(college => {
-  const value = college.departments.reduce((sum, d) => sum + d.value, 0)
-  return { ...college, value, female: value - college.male }
+const toProgram = (program, i) => {
+  const yearLevels = toYearLevels(program.yearLevels)
+  const value = yearLevels.reduce((total, n) => total + n, 0)
+  return {
+    label: program.name,
+    value,
+    yearLevels,
+    previousValue: Math.round(
+      value * PROGRAM_PREVIOUS_RATIOS[i % PROGRAM_PREVIOUS_RATIOS.length]
+    )
+  }
+}
+
+const toDepartment = department => {
+  const programs = department.programs.map(toProgram)
+  return {
+    label: department.name,
+    value: sum(programs, 'value'),
+    previousValue: sum(programs, 'previousValue'),
+    programs
+  }
+}
+
+export const colleges = academicStructure.colleges.map(college => {
+  const departments = college.departments.map(toDepartment)
+  const value = sum(departments, 'value')
+  const male = Math.round(value * COLLEGE_STYLES[college.code].maleShare)
+  return {
+    label: college.code,
+    name: college.name,
+    color: COLLEGE_STYLES[college.code].color,
+    value,
+    male,
+    female: value - male,
+    previousValue: sum(departments, 'previousValue'),
+    departments
+  }
 })
+
+// Options for college pickers (user forms): shows "CICS – College of ...",
+// saves the code
+export const COLLEGE_OPTIONS = colleges.map(college => ({
+  label: `${college.label} – ${college.name}`,
+  value: college.label
+}))
 
 export const getCollegeSlug = college => college.label.toLowerCase()
 
@@ -273,9 +108,10 @@ export const getProgramSlug = program =>
 export const getProgramBySlug = (department, slug) =>
   department?.programs.find(program => getProgramSlug(program) === slug)
 
-// Mock per-program breakdowns (year level, gender, age). Deterministic so the
-// numbers don't change between visits; replace with real aggregations once
-// student records exist in Firestore.
+// Per-program breakdowns (year level, gender, age). Year levels are real for
+// the masterlist's semester and mock for other semesters; gender and age are
+// always mock. Deterministic so the numbers don't change between visits;
+// replace with real aggregations once student records exist in Firestore.
 export const YEAR_LEVELS = ['1st Year', '2nd Year', '3rd Year', '4th Year']
 export const AGE_GROUPS = ['17–18', '19–20', '21–22', '23–24', '25+']
 
@@ -305,12 +141,21 @@ const splitTotal = (total, shares) => {
   return values
 }
 
+// `program.yearLevels` is used when it adds up to `program.value` (the
+// masterlist's semester); otherwise, e.g. for a past semester's count, the
+// year levels are a mock split of `program.value`.
+const yearLevelTotals = program => {
+  const real = program.yearLevels
+  if (real?.reduce((total, n) => total + n, 0) === program.value) return real
+  return splitTotal(program.value, YEAR_LEVEL_SPLIT)
+}
+
 export const getProgramBreakdown = (college, program) => {
   // Nudge each year level's male share around the college's overall ratio
   const maleRatio = college.male / college.value
   const MALE_SHIFT = [0.03, -0.02, 0.01, -0.03]
 
-  return splitTotal(program.value, YEAR_LEVEL_SPLIT).map((total, i) => {
+  return yearLevelTotals(program).map((total, i) => {
     const male = Math.round(
       total * Math.min(1, Math.max(0, maleRatio + MALE_SHIFT[i]))
     )
@@ -347,10 +192,14 @@ export const getCollegeYearLevels = college =>
     college.departments.flatMap(dept => dept.programs)
   )
 
-// Mock semester history. The current semester is 1st Sem AY 2026–2027;
-// the two most recent points are a program's `value` and `previousValue`,
-// and older semesters are derived from fixed ratios so they stay stable.
-const CURRENT_SEMESTER = { term: 1, startYear: 2026 }
+// Mock semester history. The current semester is the masterlist's (e.g.
+// 1st Sem AY 2025–2026); the two most recent points are a program's `value`
+// and `previousValue`, and older semesters are derived from fixed ratios so
+// they stay stable.
+const [currentStartYear, currentTerm] = academicStructure.term.key
+  .split('-')
+  .map(Number)
+const CURRENT_SEMESTER = { term: currentTerm, startYear: currentStartYear }
 const OLDER_SEMESTER_RATIOS = [0.97, 1.03, 0.95, 0.99, 0.93, 0.98, 0.9, 0.96]
 
 export const MAX_HISTORY_SEMESTERS = OLDER_SEMESTER_RATIOS.length + 2

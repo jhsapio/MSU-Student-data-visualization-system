@@ -34,7 +34,15 @@
           </div>
 
           <div class="col-12 col-md-6">
-            <q-select outlined dense v-model="form.college" :options="colleges" label="College" />
+            <q-select
+              outlined
+              dense
+              v-model="form.college"
+              :options="COLLEGE_OPTIONS"
+              emit-value
+              map-options
+              label="College"
+            />
           </div>
 
           <div class="col-12 col-md-6">
@@ -66,6 +74,7 @@
 import { reactive, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { createAccountRequest } from '../../services/userService.js'
+import { COLLEGE_OPTIONS } from '../../data/collegeData'
 
 const dialog = defineModel()
 const emit = defineEmits(['requested'])
@@ -82,15 +91,6 @@ const form = reactive({
   college: '',
   contact: ''
 })
-
-const colleges = [
-  'CICS',
-  'COE',
-  'CAS',
-  'CBAA',
-  'CED',
-  'CHS'
-]
 
 async function submit() {
   if (!form.firstName || !form.lastName || !form.email || !form.password) {
