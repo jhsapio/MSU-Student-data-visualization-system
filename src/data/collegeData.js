@@ -36,11 +36,22 @@ const PROGRAM_PREVIOUS_RATIOS = [0.92, 1.05, 0.96]
 
 const sum = (items, key) => items.reduce((total, item) => total + item[key], 0)
 
+// The system shows 1st–4th year only (as in the capstone paper), so the
+// masterlist's few 5th-year students are counted with 4th year.
+const toYearLevels = ([first, second, third, fourth, fifth = 0]) => [
+  first,
+  second,
+  third,
+  fourth + fifth
+]
+
 const toProgram = (program, i) => {
-  const value = program.yearLevels.reduce((total, n) => total + n, 0)
+  const yearLevels = toYearLevels(program.yearLevels)
+  const value = yearLevels.reduce((total, n) => total + n, 0)
   return {
     label: program.name,
     value,
+    yearLevels,
     previousValue: Math.round(
       value * PROGRAM_PREVIOUS_RATIOS[i % PROGRAM_PREVIOUS_RATIOS.length]
     )
@@ -90,9 +101,10 @@ export const getProgramSlug = program =>
 export const getProgramBySlug = (department, slug) =>
   department?.programs.find(program => getProgramSlug(program) === slug)
 
-// Mock per-program breakdowns (year level, gender, age). Deterministic so the
-// numbers don't change between visits; replace with real aggregations once
-// student records exist in Firestore.
+// Per-program breakdowns (year level, gender, age). Year levels are real for
+// the masterlist's semester and mock for other semesters; gender and age are
+// always mock. Deterministic so the numbers don't change between visits;
+// replace with real aggregations once student records exist in Firestore.
 export const YEAR_LEVELS = ['1st Year', '2nd Year', '3rd Year', '4th Year']
 export const AGE_GROUPS = ['17–18', '19–20', '21–22', '23–24', '25+']
 
@@ -122,12 +134,21 @@ const splitTotal = (total, shares) => {
   return values
 }
 
+// `program.yearLevels` is used when it adds up to `program.value` (the
+// masterlist's semester); otherwise, e.g. for a past semester's count, the
+// year levels are a mock split of `program.value`.
+const yearLevelTotals = program => {
+  const real = program.yearLevels
+  if (real?.reduce((total, n) => total + n, 0) === program.value) return real
+  return splitTotal(program.value, YEAR_LEVEL_SPLIT)
+}
+
 export const getProgramBreakdown = (college, program) => {
   // Nudge each year level's male share around the college's overall ratio
   const maleRatio = college.male / college.value
   const MALE_SHIFT = [0.03, -0.02, 0.01, -0.03]
 
-  return splitTotal(program.value, YEAR_LEVEL_SPLIT).map((total, i) => {
+  return yearLevelTotals(program).map((total, i) => {
     const male = Math.round(
       total * Math.min(1, Math.max(0, maleRatio + MALE_SHIFT[i]))
     )
@@ -164,10 +185,14 @@ export const getCollegeYearLevels = college =>
     college.departments.flatMap(dept => dept.programs)
   )
 
-// Mock semester history. The current semester is 1st Sem AY 2026–2027;
-// the two most recent points are a program's `value` and `previousValue`,
-// and older semesters are derived from fixed ratios so they stay stable.
-const CURRENT_SEMESTER = { term: 1, startYear: 2026 }
+// Mock semester history. The current semester is the masterlist's (e.g.
+// 1st Sem AY 2025–2026); the two most recent points are a program's `value`
+// and `previousValue`, and older semesters are derived from fixed ratios so
+// they stay stable.
+const [currentStartYear, currentTerm] = academicStructure.term.key
+  .split('-')
+  .map(Number)
+const CURRENT_SEMESTER = { term: currentTerm, startYear: currentStartYear }
 const OLDER_SEMESTER_RATIOS = [0.97, 1.03, 0.95, 0.99, 0.93, 0.98, 0.9, 0.96]
 
 export const MAX_HISTORY_SEMESTERS = OLDER_SEMESTER_RATIOS.length + 2
