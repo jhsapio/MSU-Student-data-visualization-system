@@ -84,6 +84,13 @@ export const colleges = academicStructure.colleges.map(college => {
   }
 })
 
+// Options for college pickers (user forms): shows "CICS – College of ...",
+// saves the code
+export const COLLEGE_OPTIONS = colleges.map(college => ({
+  label: `${college.label} – ${college.name}`,
+  value: college.label
+}))
+
 export const getCollegeSlug = college => college.label.toLowerCase()
 
 export const getCollegeBySlug = slug =>
