@@ -351,20 +351,30 @@ const PARTS = [
     label: 'Enrollment Trend',
     note: () => 'Student count per term'
   },
+  // Not in the student records yet: listed, but left unchecked by default
   {
     key: 'status',
     label: 'Enrollment Status (Retention)',
-    note: () => 'No data yet'
+    note: () => 'No data yet',
+    pending: true
   },
-  { key: 'graduates', label: 'Graduates', note: () => 'No data yet' },
+  {
+    key: 'graduates',
+    label: 'Graduates',
+    note: () => 'No data yet',
+    pending: true
+  },
   {
     key: 'grades',
     label: 'Academic Performance (Grades)',
-    note: () => 'No data yet'
+    note: () => 'No data yet',
+    pending: true
   }
 ]
 
-const included = ref(PARTS.map(part => part.key))
+const included = ref(
+  PARTS.filter(part => !part.pending).map(part => part.key)
+)
 
 const partOptions = computed(() =>
   PARTS.map(part => ({
@@ -483,8 +493,22 @@ function buildSections(snapshot, wanted, students, trend) {
 
 async function generate() {
   generating.value = true
-  const snapshot = { ...filters.value }
-  const wanted = [...included.value]
+  try {
+    report.value = await buildReport({ ...filters.value }, [...included.value])
+    stale.value = false
+  } catch (error) {
+    // Keep the previous report (if any) so the page doesn't go blank
+    console.error('Report generation failed:', error)
+    $q.notify({
+      type: 'negative',
+      message: "Couldn't generate the report. Please try again."
+    })
+  } finally {
+    generating.value = false
+  }
+}
+
+async function buildReport(snapshot, wanted) {
   const [students, trend] = await Promise.all([
     queryStudents(snapshot),
     wanted.includes('trend') ? countByTerm(snapshot) : []
@@ -501,7 +525,7 @@ async function generate() {
   const sections = buildSections(snapshot, wanted, students, trend)
   const hasSummary = wanted.includes('summary')
 
-  report.value = {
+  return {
     termLabel: termLabel(snapshot.term),
     // Listed in the order they appear in the report
     contents: [
@@ -545,8 +569,6 @@ async function generate() {
       : null,
     sections
   }
-  stale.value = false
-  generating.value = false
 }
 
 watch(
