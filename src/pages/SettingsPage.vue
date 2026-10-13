@@ -118,22 +118,25 @@
           <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
             >Account Information</div
           >
-          <div class="row items-center justify-between q-mb-md">
-            <div class="text-body2 text-grey-8">Account Status</div>
-            <q-badge color="positive" text-color="white" label="Active" />
-          </div>
-
-          <q-separator class="q-mb-md" />
-
-          <!-- Sign Out -->
-          <q-btn
-            outline
-            color="negative"
-            icon="logout"
-            label="Sign Out"
-            no-caps
-            @click="handleSignOut"
-          />
+          <dl class="detail-list q-mt-sm">
+            <dt>Account Status</dt>
+            <dd>
+              <q-badge
+                :color="authStore.user?.isActive ? 'positive' : 'negative'"
+                text-color="white"
+                :label="authStore.user?.isActive ? 'Active' : 'Inactive'"
+              />
+            </dd>
+            <dt>Role</dt>
+            <dd>{{ roleLabel }}</dd>
+            <dt>Member since</dt>
+            <dd>{{ formatDate(authStore.user?.createdAt) }}</dd>
+            <dt>Last sign-in</dt>
+            <dd>
+              {{ formatDate(authStore.user?.lastLogin, true) }}
+              <div class="text-caption text-grey-6">Before this session</div>
+            </dd>
+          </dl>
         </q-tab-panel>
 
         <!-- ADMIN PANEL (admin only) -->
@@ -252,7 +255,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
-import { resetPassword, logoutUser } from '../services/authService.js'
+import { resetPassword } from '../services/authService.js'
 import { COLLEGE_OPTIONS } from '../data/collegeData'
 
 const $q = useQuasar()
@@ -363,11 +366,14 @@ async function handleSendReset() {
   resetLoading.value = false
 }
 
-// Sign Out
-async function handleSignOut() {
-  await logoutUser()
-  authStore.clearUser()
-  router.push('/login')
+// "September 20, 2026" (or with the time); accounts created before these
+// fields were saved have no date
+function formatDate(date, withTime = false) {
+  if (!date) return 'Not recorded'
+  return date.toLocaleString('en-PH', {
+    dateStyle: 'long',
+    ...(withTime && { timeStyle: 'short' })
+  })
 }
 </script>
 
