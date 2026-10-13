@@ -32,7 +32,12 @@ export const useAuthStore = defineStore('auth', () => {
           firstName: data.firstName || '',
           lastName: data.lastName || '',
           contact: data.contact || '',
-          college: data.college || ''
+          college: data.college || '',
+          // Firestore Timestamps → Date; null when the account predates them
+          createdAt: data.createdAt?.toDate?.() ?? null,
+          // The sign-in before this one (lastLogin is updated just below)
+          lastLogin: data.lastLogin?.toDate?.() ?? null,
+          isActive: data.isActive !== false
         }
         role.value = data.role
         await updateDoc(doc(db, 'users', firebaseUser.uid), {
