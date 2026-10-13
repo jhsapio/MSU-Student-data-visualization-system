@@ -50,33 +50,26 @@
               <span v-else>{{ initials }}</span>
             </q-avatar>
             <div>
-              <div class="text-subtitle1 text-weight-bold text-grey-9">{{
-                authStore.user?.displayName
+              <div class="row items-center q-gutter-sm">
+                <div class="text-subtitle1 text-weight-bold text-grey-9">{{
+                  authStore.user?.displayName
+                }}</div>
+                <q-badge color="maroon" text-color="white" :label="roleLabel" />
+              </div>
+              <div class="text-body2 text-grey-7">{{
+                authStore.user?.email || '—'
               }}</div>
-              <q-badge color="maroon" text-color="white" :label="roleLabel" />
             </div>
           </div>
 
           <q-separator class="q-mb-md" />
 
-          <div class="q-gutter-sm q-mb-md">
-            <div>
-              <div class="text-caption text-grey-6">Full Name</div>
-              <div class="text-body2 text-grey-9">{{
-                authStore.user?.displayName || '—'
-              }}</div>
-            </div>
-            <div>
-              <div class="text-caption text-grey-6">Email</div>
-              <div class="text-body2 text-grey-9">{{
-                authStore.user?.email || '—'
-              }}</div>
-            </div>
-            <div>
-              <div class="text-caption text-grey-6">Current Role</div>
-              <div class="text-body2 text-grey-9">{{ roleLabel }}</div>
-            </div>
-          </div>
+          <dl class="detail-list q-mb-lg">
+            <template v-for="item in profileDetails" :key="item.label">
+              <dt>{{ item.label }}</dt>
+              <dd>{{ item.value || '—' }}</dd>
+            </template>
+          </dl>
 
           <q-btn
             outline
@@ -225,7 +218,15 @@
             v-model="editForm.contact"
             label="Contact Number"
           />
-          <q-input outlined dense v-model="editForm.college" label="College" />
+          <q-select
+            outlined
+            dense
+            v-model="editForm.college"
+            :options="COLLEGE_OPTIONS"
+            emit-value
+            map-options
+            label="College"
+          />
         </q-card-section>
 
         <q-card-actions align="right">
@@ -252,6 +253,7 @@ import { useQuasar } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
 import { resetPassword, logoutUser } from '../services/authService.js'
+import { COLLEGE_OPTIONS } from '../data/collegeData'
 
 const $q = useQuasar()
 const route = useRoute()
@@ -290,6 +292,18 @@ const roleLabels = {
 const roleLabel = computed(
   () => roleLabels[authStore.role] || authStore.role || '—'
 )
+
+// The user doc stores the college code (e.g. "CICS"); show its full name.
+// Codes no longer in the list (e.g. "CAS") are shown as they are.
+const collegeLabel = code =>
+  COLLEGE_OPTIONS.find(option => option.value === code)?.label || code
+
+const profileDetails = computed(() => [
+  { label: 'First Name', value: authStore.user?.firstName },
+  { label: 'Last Name', value: authStore.user?.lastName },
+  { label: 'Contact Number', value: authStore.user?.contact },
+  { label: 'College', value: collegeLabel(authStore.user?.college) }
+])
 
 const initials = computed(() => {
   const name = authStore.user?.displayName || ''
@@ -390,6 +404,34 @@ async function handleSignOut() {
 .settings-content :deep(.q-tab-panel) {
   padding: 24px 28px;
   max-width: 720px;
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.detail-list dt {
+  color: #757575;
+  font-size: 0.85rem;
+}
+
+.detail-list dd {
+  margin: 0;
+  color: #212121;
+}
+
+@media (max-width: 600px) {
+  .detail-list {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .detail-list dd {
+    margin-bottom: 8px;
+  }
 }
 
 .section-title {
