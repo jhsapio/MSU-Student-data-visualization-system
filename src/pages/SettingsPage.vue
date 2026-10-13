@@ -11,192 +11,190 @@
       </div>
     </div>
 
-    <div class="row q-col-gutter-md">
-      <!-- 1. PROFILE -->
-      <div class="col-12 col-md-6">
-        <q-card class="settings-card shadow-1 border-radius-12 full-height">
-          <q-card-section>
-            <div
-              class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
-            >
-              <q-icon name="person" class="text-maroon" />
-              <span>Profile</span>
-            </div>
+    <q-card class="settings-card shadow-1 border-radius-12">
+      <!-- SECTION TABS -->
+      <q-tabs
+        v-model="section"
+        align="left"
+        no-caps
+        inline-label
+        outside-arrows
+        mobile-arrows
+        active-color="maroon"
+        indicator-color="maroon"
+        class="settings-tabs text-grey-8"
+      >
+        <q-tab
+          v-for="item in sections"
+          :key="item.name"
+          :name="item.name"
+          :icon="item.icon"
+          :label="item.label"
+        />
+      </q-tabs>
 
-            <div class="row items-center q-gutter-md q-mb-md">
-              <q-avatar size="64px" color="maroon" text-color="white">
-                <img
-                  v-if="authStore.user?.photoURL"
-                  :src="authStore.user.photoURL"
-                />
-                <span v-else>{{ initials }}</span>
-              </q-avatar>
-              <div>
-                <div class="text-subtitle1 text-weight-bold text-grey-9">{{
-                  authStore.user?.displayName
-                }}</div>
-                <q-badge color="maroon" text-color="white" :label="roleLabel" />
+      <q-tab-panels v-model="section" animated class="settings-content">
+        <!-- PROFILE -->
+        <q-tab-panel name="profile">
+          <div class="section-title">
+            <q-icon name="person" class="text-maroon" />
+            <span>Profile</span>
+          </div>
+
+          <div class="row items-center q-gutter-md q-mb-md">
+            <q-avatar size="64px" color="maroon" text-color="white">
+              <img
+                v-if="authStore.user?.photoURL"
+                :src="authStore.user.photoURL"
+              />
+              <span v-else>{{ initials }}</span>
+            </q-avatar>
+            <div>
+              <div class="text-subtitle1 text-weight-bold text-grey-9">{{
+                authStore.user?.displayName
+              }}</div>
+              <q-badge color="maroon" text-color="white" :label="roleLabel" />
+            </div>
+          </div>
+
+          <q-separator class="q-mb-md" />
+
+          <div class="q-gutter-sm q-mb-md">
+            <div>
+              <div class="text-caption text-grey-6">Full Name</div>
+              <div class="text-body2 text-grey-9">{{
+                authStore.user?.displayName || '—'
+              }}</div>
+            </div>
+            <div>
+              <div class="text-caption text-grey-6">Email</div>
+              <div class="text-body2 text-grey-9">{{
+                authStore.user?.email || '—'
+              }}</div>
+            </div>
+            <div>
+              <div class="text-caption text-grey-6">Current Role</div>
+              <div class="text-body2 text-grey-9">{{ roleLabel }}</div>
+            </div>
+          </div>
+
+          <q-btn
+            outline
+            class="text-maroon"
+            icon="edit"
+            label="Edit Profile"
+            no-caps
+            @click="showEditProfile = true"
+          />
+        </q-tab-panel>
+
+        <!-- ACCOUNT & SECURITY -->
+        <q-tab-panel name="security">
+          <div class="section-title">
+            <q-icon name="shield" class="text-maroon" />
+            <span>Account &amp; Security</span>
+          </div>
+
+          <!-- Change Password -->
+          <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
+            >Change Password</div
+          >
+          <div class="text-caption text-grey-6 q-mb-sm">
+            We'll send a password reset link to your registered email address.
+          </div>
+          <div
+            v-if="resetMessage"
+            :class="resetSuccess ? 'text-positive' : 'text-negative'"
+            class="text-caption q-mb-sm"
+          >
+            {{ resetMessage }}
+          </div>
+          <q-btn
+            unelevated
+            class="bg-maroon text-white q-mb-md"
+            icon="mail"
+            label="Send Password Reset Email"
+            no-caps
+            :loading="resetLoading"
+            @click="handleSendReset"
+          />
+
+          <q-separator class="q-mb-md" />
+
+          <!-- Account Information -->
+          <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
+            >Account Information</div
+          >
+          <div class="row items-center justify-between q-mb-md">
+            <div class="text-body2 text-grey-8">Account Status</div>
+            <q-badge color="positive" text-color="white" label="Active" />
+          </div>
+
+          <q-separator class="q-mb-md" />
+
+          <!-- Sign Out -->
+          <q-btn
+            outline
+            color="negative"
+            icon="logout"
+            label="Sign Out"
+            no-caps
+            @click="handleSignOut"
+          />
+        </q-tab-panel>
+
+        <!-- ADMIN PANEL (admin only) -->
+        <q-tab-panel v-if="authStore.isAdmin" name="admin">
+          <div class="section-title">
+            <q-icon name="admin_panel_settings" class="text-maroon" />
+            <span>Admin Panel</span>
+          </div>
+
+          <div class="text-body2 text-grey-7 q-mb-md">
+            Manage system users, roles, pending account requests, and activity
+            logs.
+          </div>
+
+          <q-btn
+            unelevated
+            class="bg-maroon text-white"
+            icon="admin_panel_settings"
+            label="Go to Admin Panel"
+            no-caps
+            to="/admin"
+          />
+        </q-tab-panel>
+
+        <!-- ABOUT -->
+        <q-tab-panel name="about">
+          <div class="section-title">
+            <q-icon name="info" class="text-maroon" />
+            <span>About</span>
+          </div>
+
+          <div class="q-gutter-sm">
+            <div>
+              <div class="text-caption text-grey-6">System Name</div>
+              <div class="text-body2 text-grey-9"
+                >MSU Student Data Visualization System</div
+              >
+            </div>
+            <div>
+              <div class="text-caption text-grey-6">System Version</div>
+              <div class="text-body2 text-grey-9">0.0.1</div>
+            </div>
+            <div>
+              <div class="text-caption text-grey-6">About</div>
+              <div class="text-body2 text-grey-9">
+                A centralized platform for visualizing and reporting student
+                demographic and academic data at Mindanao State University –
+                Main Campus, Marawi City.
               </div>
             </div>
-
-            <q-separator class="q-mb-md" />
-
-            <div class="q-gutter-sm q-mb-md">
-              <div>
-                <div class="text-caption text-grey-6">Full Name</div>
-                <div class="text-body2 text-grey-9">{{
-                  authStore.user?.displayName || '—'
-                }}</div>
-              </div>
-              <div>
-                <div class="text-caption text-grey-6">Email</div>
-                <div class="text-body2 text-grey-9">{{
-                  authStore.user?.email || '—'
-                }}</div>
-              </div>
-              <div>
-                <div class="text-caption text-grey-6">Current Role</div>
-                <div class="text-body2 text-grey-9">{{ roleLabel }}</div>
-              </div>
-            </div>
-
-            <q-btn
-              outline
-              class="text-maroon"
-              icon="edit"
-              label="Edit Profile"
-              no-caps
-              @click="showEditProfile = true"
-            />
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <!-- 2. ACCOUNT & SECURITY -->
-      <div class="col-12 col-md-6">
-        <q-card class="settings-card shadow-1 border-radius-12 full-height">
-          <q-card-section>
-            <div
-              class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
-            >
-              <q-icon name="shield" class="text-maroon" />
-              <span>Account &amp; Security</span>
-            </div>
-
-            <!-- Change Password -->
-            <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
-              >Change Password</div
-            >
-            <div class="text-caption text-grey-6 q-mb-sm">
-              We'll send a password reset link to your registered email
-              address.
-            </div>
-            <div
-              v-if="resetMessage"
-              :class="resetSuccess ? 'text-positive' : 'text-negative'"
-              class="text-caption q-mb-sm"
-            >
-              {{ resetMessage }}
-            </div>
-            <q-btn
-              unelevated
-              class="bg-maroon text-white q-mb-md"
-              icon="mail"
-              label="Send Password Reset Email"
-              no-caps
-              :loading="resetLoading"
-              @click="handleSendReset"
-            />
-
-            <q-separator class="q-mb-md" />
-
-            <!-- Account Information -->
-            <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
-              >Account Information</div
-            >
-            <div class="row items-center justify-between q-mb-md">
-              <div class="text-body2 text-grey-8">Account Status</div>
-              <q-badge color="positive" text-color="white" label="Active" />
-            </div>
-
-            <q-separator class="q-mb-md" />
-
-            <!-- Sign Out -->
-            <q-btn
-              outline
-              color="negative"
-              icon="logout"
-              label="Sign Out"
-              no-caps
-              @click="handleSignOut"
-            />
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <!-- ADMIN PANEL (admin only) -->
-      <div v-if="authStore.isAdmin" class="col-12 col-md-6">
-        <q-card class="settings-card shadow-1 border-radius-12 full-height">
-          <q-card-section>
-            <div
-              class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
-            >
-              <q-icon name="admin_panel_settings" class="text-maroon" />
-              <span>Admin Panel</span>
-            </div>
-
-            <div class="text-body2 text-grey-7 q-mb-md">
-              Manage system users, roles, pending account requests, and
-              activity logs.
-            </div>
-
-            <q-btn
-              unelevated
-              class="bg-maroon text-white"
-              icon="admin_panel_settings"
-              label="Go to Admin Panel"
-              no-caps
-              to="/admin"
-            />
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <!-- 3. SYSTEM INFORMATION -->
-      <div class="col-12" :class="authStore.isAdmin ? 'col-md-6' : 'col-md-12'">
-        <q-card class="settings-card shadow-1 border-radius-12 full-height">
-          <q-card-section>
-            <div
-              class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
-            >
-              <q-icon name="info" class="text-maroon" />
-              <span>System Information</span>
-            </div>
-
-            <div class="q-gutter-sm">
-              <div>
-                <div class="text-caption text-grey-6">System Name</div>
-                <div class="text-body2 text-grey-9"
-                  >MSU Student Data Visualization System</div
-                >
-              </div>
-              <div>
-                <div class="text-caption text-grey-6">System Version</div>
-                <div class="text-body2 text-grey-9">0.0.1</div>
-              </div>
-              <div>
-                <div class="text-caption text-grey-6">About</div>
-                <div class="text-body2 text-grey-9">
-                  A centralized platform for visualizing and reporting
-                  student demographic and academic data at Mindanao State
-                  University – Main Campus, Marawi City.
-                </div>
-              </div>
-            </div>
-          </q-card-section>
-        </q-card>
-      </div>
-    </div>
+          </div>
+        </q-tab-panel>
+      </q-tab-panels>
+    </q-card>
 
     <!-- EDIT PROFILE DIALOG (UI only, no save wired yet) -->
     <q-dialog v-model="showEditProfile">
@@ -221,7 +219,12 @@
             v-model="editForm.lastName"
             label="Last Name"
           />
-          <q-input outlined dense v-model="editForm.contact" label="Contact Number" />
+          <q-input
+            outlined
+            dense
+            v-model="editForm.contact"
+            label="Contact Number"
+          />
           <q-input outlined dense v-model="editForm.college" label="College" />
         </q-card-section>
 
@@ -246,13 +249,37 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
 import { resetPassword, logoutUser } from '../services/authService.js'
 
 const $q = useQuasar()
+const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+
+// ---- Sections (kept in the URL, e.g. #/settings?section=security) ----
+const sections = computed(() =>
+  [
+    { name: 'profile', label: 'Profile', icon: 'person' },
+    { name: 'security', label: 'Account & Security', icon: 'shield' },
+    {
+      name: 'admin',
+      label: 'Admin Panel',
+      icon: 'admin_panel_settings',
+      adminOnly: true
+    },
+    { name: 'about', label: 'About', icon: 'info' }
+  ].filter(item => !item.adminOnly || authStore.isAdmin)
+)
+
+const section = computed({
+  get: () =>
+    sections.value.some(item => item.name === route.query.section)
+      ? route.query.section
+      : 'profile',
+  set: name => router.replace({ query: { ...route.query, section: name } })
+})
 
 const roleLabels = {
   admin: 'Admin',
@@ -343,12 +370,35 @@ async function handleSignOut() {
   border-radius: 12px;
 }
 
-.full-height {
-  height: 100%;
-}
-
 .settings-card {
   background: #ffffff;
   border: 1px solid #eaedf3;
+  overflow: hidden;
+}
+
+.settings-tabs {
+  border-bottom: 1px solid #eaedf3;
+  background: #fcfafa;
+  padding: 0 8px;
+}
+
+.settings-content {
+  background: transparent;
+  min-height: 360px;
+}
+
+.settings-content :deep(.q-tab-panel) {
+  padding: 24px 28px;
+  max-width: 720px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #212121;
+  margin-bottom: 16px;
 }
 </style>
