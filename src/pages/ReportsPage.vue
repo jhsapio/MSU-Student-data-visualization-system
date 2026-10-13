@@ -92,15 +92,27 @@
             <q-icon name="description" class="text-maroon" size="22px" />
             <span>Report Preview</span>
           </div>
-          <q-btn
-            outline
-            no-caps
-            color="maroon"
-            icon="print"
-            label="Print"
-            :disable="!report"
-            @click="printReport"
-          />
+          <div class="row q-gutter-sm">
+            <q-btn
+              outline
+              no-caps
+              color="maroon"
+              icon="table_view"
+              label="Download Excel"
+              :disable="!report || stale"
+              :loading="downloading"
+              @click="downloadExcel"
+            />
+            <q-btn
+              outline
+              no-caps
+              color="maroon"
+              icon="print"
+              label="Print"
+              :disable="!report"
+              @click="printReport"
+            />
+          </div>
         </div>
 
         <q-banner
@@ -241,7 +253,9 @@ import { Chart } from 'chart.js'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import ActiveFilterChips from '../components/explore/ActiveFilterChips.vue'
 import ReportSection from '../components/reports/ReportSection.vue'
+import { useQuasar } from 'quasar'
 import { useAuthStore } from '../stores/authStore'
+import { downloadReportExcel } from '../data/reportExcel'
 import {
   SEXES,
   createFilters,
@@ -255,6 +269,7 @@ import {
   termLabel
 } from '../data/reportData'
 
+const $q = useQuasar()
 const authStore = useAuthStore()
 
 const formatNumber = n => n.toLocaleString('en-US')
@@ -564,6 +579,29 @@ onUnmounted(() => {
 
 function printReport() {
   window.print()
+}
+
+// ---- Excel download ----
+const downloading = ref(false)
+
+async function downloadExcel() {
+  downloading.value = true
+  try {
+    const term = report.value.termLabel.replace(/[^A-Za-z0-9]+/g, '-')
+    const date = new Date().toISOString().slice(0, 10)
+    await downloadReportExcel(
+      report.value,
+      `Student-Population-Report-${term}-${date}.xlsx`
+    )
+  } catch (error) {
+    console.error('Excel download failed:', error)
+    $q.notify({
+      type: 'negative',
+      message: "Couldn't create the Excel file. Please try again."
+    })
+  } finally {
+    downloading.value = false
+  }
 }
 </script>
 
