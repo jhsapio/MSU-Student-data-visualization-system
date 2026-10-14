@@ -244,7 +244,12 @@ const roleGroups = computed(() => {
 
 async function loadUsers() {
   const snapshot = await getDocs(collection(db, 'users'))
-  users.value = snapshot.docs.map(userDoc => {
+  // Pending and rejected requests belong on Pending Requests, not here
+  const accounts = snapshot.docs.filter(userDoc => {
+    const user = userDoc.data()
+    return !user.pendingApproval && !user.rejected
+  })
+  users.value = accounts.map(userDoc => {
     const user = userDoc.data()
     return {
       id: userDoc.id,

@@ -60,6 +60,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../firebase/config.js'
+import { listPendingRequests } from '../services/userService.js'
 
 const router = useRouter()
 const users = ref([])
@@ -98,11 +99,7 @@ async function loadUsers() {
 }
 
 async function loadPendingRequests() {
-  const snapshot = await getDocs(collection(db, 'accountRequests'))
-  pendingRequests.value = snapshot.docs.map(requestDoc => ({
-    id: requestDoc.id,
-    ...requestDoc.data()
-  }))
+  pendingRequests.value = await listPendingRequests()
 }
 
 function goToUsers() {

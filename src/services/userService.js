@@ -7,11 +7,16 @@ import {
 } from 'firebase/auth'
 
 import {
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
   serverTimestamp,
-  setDoc
+  setDoc,
+  updateDoc,
+  where
 } from 'firebase/firestore'
 
 import { db, secondaryAuth, secondaryDb } from '../firebase/config.js'
@@ -252,4 +257,62 @@ export async function rejectAccountRequest(requestId) {
 
     throw new Error(error.message)
   }
+}
+
+// ---- Pending account requests (Admin) ----
+// Self-registered users waiting for approval, plus any old-style requests
+// still in `accountRequests` (made before registration verified emails).
+// Each item: { id, source: 'registration' | 'legacy', firstName, middleName,
+//   lastName, email, role, college, contact, emailVerified, createdAt }
+export async function listPendingRequests() {
+  const [pendingUsers, legacyRequests] = await Promise.all([
+    getDocs(
+      query(collection(db, 'users'), where('pendingApproval', '==', true))
+    ),
+    getDocs(collection(db, 'accountRequests'))
+  ])
+  const toItem = (snapshot, source) => {
+    const data = snapshot.data()
+    return {
+      id: snapshot.id,
+      source,
+      firstName: data.firstName || '',
+      middleName: data.middleName || '',
+      lastName: data.lastName || '',
+      email: data.email || '',
+      role: data.role || 'faculty',
+      college: data.college || '',
+      contact: data.contact || '',
+      // Old requests were never verified
+      emailVerified: source === 'registration' && data.emailVerified === true,
+      createdAt: data.createdAt?.toDate?.() ?? null,
+      // Old requests need the whole doc (incl. password) to be approved
+      legacyData: source === 'legacy' ? data : null
+    }
+  }
+  return [
+    ...pendingUsers.docs.map(snapshot => toItem(snapshot, 'registration')),
+    ...legacyRequests.docs.map(snapshot => toItem(snapshot, 'legacy'))
+  ].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+}
+
+// Approves a self-registered user with the role the admin chose
+export async function approveRegistration(uid, role) {
+  await updateDoc(doc(db, 'users', uid), {
+    role,
+    pendingApproval: false,
+    isActive: true,
+    approvedAt: serverTimestamp()
+  })
+}
+
+// Marks the request rejected. The user can't log in, and
+// scripts/cleanupRejectedUsers.js deletes the Firebase Auth account later.
+export async function rejectRegistration(uid) {
+  await updateDoc(doc(db, 'users', uid), {
+    pendingApproval: false,
+    isActive: false,
+    rejected: true,
+    rejectedAt: serverTimestamp()
+  })
 }
