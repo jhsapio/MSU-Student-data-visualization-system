@@ -6,15 +6,7 @@ import {
   sendPasswordResetEmail
 } from 'firebase/auth'
 
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  updateDoc,
-  where
-} from 'firebase/firestore'
+import { doc, getDoc, updateDoc } from 'firebase/firestore'
 import { verificationLinkSettings } from './userService.js'
 
 // An Error with a `code` the login page can react to
@@ -25,17 +17,9 @@ export async function loginUser(email, password) {
   try {
     const normalizedEmail = (email || '').trim().toLowerCase()
 
-    const pendingRequestQuery = query(
-      collection(db, 'accountRequests'),
-      where('email', '==', normalizedEmail)
-    )
-    const pendingRequestsSnapshot = await getDocs(pendingRequestQuery)
-
-    if (!pendingRequestsSnapshot.empty) {
-      await logoutUser()
-      throw new Error('Account pending approval. Contact your administrator.')
-    }
-
+    // (Old-style requests in `accountRequests` have no Firebase Auth account
+    // until approved, so their sign-in fails below; the security rules don't
+    // let signed-out visitors read that collection.)
     const userCredential = await signInWithEmailAndPassword(
       auth,
       normalizedEmail,

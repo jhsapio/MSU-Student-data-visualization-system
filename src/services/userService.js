@@ -143,6 +143,9 @@ export async function completeRegistration(userData) {
   }
 
   try {
+    // Refresh the sign-in token so Firestore sees the verified email (the
+    // security rules require it to create the request)
+    await user.getIdToken(true)
     await setDoc(doc(secondaryDb, 'users', user.uid), {
       firstName: userData.firstName.trim(),
       middleName: (userData.middleName || '').trim(),
@@ -185,7 +188,9 @@ export async function createUser(userData) {
 
     const uid = userCredential.user.uid
 
-    await setDoc(doc(secondaryDb, 'users', uid), {
+    // Written as the signed-in admin (the security rules only let a new
+    // user create their own doc as a pending request)
+    await setDoc(doc(db, 'users', uid), {
       firstName: userData.firstName,
       lastName: userData.lastName,
       email: normalizedEmail,
@@ -222,7 +227,9 @@ export async function approveAccountRequest(requestId, requestData) {
 
     const uid = userCredential.user.uid
 
-    await setDoc(doc(secondaryDb, 'users', uid), {
+    // Written as the signed-in admin (the security rules only let a new
+    // user create their own doc as a pending request)
+    await setDoc(doc(db, 'users', uid), {
       firstName: requestData.firstName,
       lastName: requestData.lastName,
       email: normalizedEmail,
