@@ -64,6 +64,18 @@
                 class="text-negative text-caption q-mb-sm"
               >
                 {{ errorMessage }}
+                <q-btn
+                  v-if="needsVerification"
+                  flat
+                  dense
+                  no-caps
+                  color="primary"
+                  icon="forward_to_inbox"
+                  label="Resend verification email"
+                  class="q-mt-xs"
+                  :loading="isResending"
+                  @click="handleResend"
+                />
               </div>
 
               <q-btn
@@ -98,27 +110,58 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { loginUser } from '../../services/authService.js'
+import { useQuasar } from 'quasar'
+import {
+  loginUser,
+  resendVerificationEmail
+} from '../../services/authService.js'
 import RegisterDialog from '../../components/auth/RegisterDialog.vue'
 
 const router = useRouter()
+const $q = useQuasar()
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const isLoading = ref(false)
 const errorMessage = ref('')
 const showRegister = ref(false)
+// Set when login failed because the email isn't verified yet
+const needsVerification = ref(false)
+const isResending = ref(false)
 
 async function handleLogin() {
   isLoading.value = true
   errorMessage.value = ''
+  needsVerification.value = false
   const result = await loginUser(email.value, password.value)
   if (result.success) {
     router.push('/dashboard')
   } else {
     errorMessage.value = result.message
+    needsVerification.value = result.code === 'email-not-verified'
   }
   isLoading.value = false
+}
+
+async function handleResend() {
+  isResending.value = true
+  const result = await resendVerificationEmail(email.value, password.value)
+  isResending.value = false
+  if (!result.success) {
+    $q.notify({ type: 'negative', message: result.message })
+  } else if (result.alreadyVerified) {
+    needsVerification.value = false
+    errorMessage.value = ''
+    $q.notify({
+      type: 'positive',
+      message: 'Your email is already verified. You can log in now.'
+    })
+  } else {
+    $q.notify({
+      type: 'positive',
+      message: `Verification link sent to ${email.value.trim()}.`
+    })
+  }
 }
 </script>
 

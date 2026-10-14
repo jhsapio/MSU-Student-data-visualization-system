@@ -1,0 +1,85 @@
+rules_version = '2';
+
+// Firestore security rules for the MSU Student Data Visualization System.
+// Deploy by pasting this file into Firebase Console → Firestore Database →
+// Rules → Publish (it isn't deployed from the repo).
+//
+// - users/{uid}: each user reads their own profile; admins manage everyone.
+//   A new user can only create their own profile as a pending request with a
+//   verified email and a non-admin role, and can never change their own
+//   role or status.
+// - accountRequests: old-style requests (before email verification); admins
+//   only, and no new ones can be created.
+// - Everything else is denied until a feature adds its own rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // An active admin, according to their own users doc
+    function isAdmin() {
+      let me = /databases/$(database)/documents/users/$(request.auth.uid);
+      return isSignedIn()
+        && exists(me)
+        && get(me).data.role == 'admin'
+        && get(me).data.isActive == true;
+    }
+
+    // Fields a user may change on their own profile
+    function ownProfileFields() {
+      return ['firstName', 'middleName', 'lastName', 'contact', 'college',
+              'lastLogin', 'emailVerified'];
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Admins create accounts (Add User, approving old requests). A new
+      // user creates only their own pending request after verifying email.
+      allow create: if isAdmin() || (
+        isOwner(uid)
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+             'firstName', 'middleName', 'lastName', 'email', 'role',
+             'college', 'contact', 'isActive', 'pendingApproval',
+             'emailVerified', 'createdAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role in ['registrar', 'faculty', 'policy_maker']
+        && request.resource.data.pendingApproval == true
+        && request.resource.data.isActive == false
+      );
+
+      // Admins change anything (approve, reject, role, status). Users only
+      // change their own profile fields, never role or status, and can mark
+      // their email verified only if it really is.
+      allow update: if isAdmin() || (
+        isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(ownProfileFields())
+        && (
+          !('emailVerified' in request.resource.data.diff(resource.data).affectedKeys())
+          || (request.resource.data.emailVerified == true
+              && request.auth.token.email_verified == true)
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /accountRequests/{requestId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if false;
+    }
+
+    // Deny everything not matched above
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

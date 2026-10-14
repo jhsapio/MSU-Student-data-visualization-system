@@ -26,7 +26,8 @@ export default route(function () {
       return next('/login')
     }
 
-    if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    // Pages limited to some roles (see data/permissions.js)
+    if (to.meta.permission && !authStore.can(to.meta.permission)) {
       return next('/unauthorized')
     }
 

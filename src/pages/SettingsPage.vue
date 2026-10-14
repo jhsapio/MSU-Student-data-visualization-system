@@ -140,7 +140,7 @@
         </q-tab-panel>
 
         <!-- ADMIN PANEL (admin only) -->
-        <q-tab-panel v-if="authStore.isAdmin" name="admin">
+        <q-tab-panel v-if="authStore.can('manageUsers')" name="admin">
           <div class="section-title">
             <q-icon name="admin_panel_settings" class="text-maroon" />
             <span>Admin Panel</span>
@@ -275,7 +275,7 @@ const sections = computed(() =>
       adminOnly: true
     },
     { name: 'about', label: 'About', icon: 'info' }
-  ].filter(item => !item.adminOnly || authStore.isAdmin)
+  ].filter(item => !item.adminOnly || authStore.can('manageUsers'))
 )
 
 const section = computed({

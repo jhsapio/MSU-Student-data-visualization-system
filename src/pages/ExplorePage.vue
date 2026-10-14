@@ -562,7 +562,7 @@ const trendAriaLabel = computed(() =>
 
 // ---- Student table ----
 // Names and IDs are personal data; policy makers only see aggregates
-const canViewRecords = computed(() => authStore.role !== 'policy_maker')
+const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
 
 const tableSearch = ref('')
 

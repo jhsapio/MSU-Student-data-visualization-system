@@ -1,15 +1,180 @@
-import { createUserWithEmailAndPassword, signOut } from 'firebase/auth'
+import {
+  createUserWithEmailAndPassword,
+  deleteUser,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signOut
+} from 'firebase/auth'
 
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
+  getDoc,
+  getDocs,
+  query,
   serverTimestamp,
-  setDoc
+  setDoc,
+  updateDoc,
+  where
 } from 'firebase/firestore'
 
 import { db, secondaryAuth, secondaryDb } from '../firebase/config.js'
+import { SELF_REGISTER_ROLES, isAllowedEmail } from '../data/registration.js'
+
+// Where the "Verify your email" link sends the user afterwards
+export const verificationLinkSettings = () => ({
+  url: `${window.location.origin}${window.location.pathname}#/login`,
+  handleCodeInApp: false
+})
+
+const REGISTER_ERRORS = {
+  'auth/email-already-in-use':
+    'An account with this email already exists. Try logging in instead.',
+  'auth/invalid-email': 'Please enter a valid email address.',
+  'auth/weak-password': 'Password must be at least 8 characters.',
+  'auth/too-many-requests':
+    'Too many attempts. Please wait a few minutes and try again.',
+  'auth/network-request-failed':
+    'Network error. Check your internet connection.'
+}
+
+const registerError = error =>
+  new Error(REGISTER_ERRORS[error.code] || error.message)
+
+async function sendVerificationLink(user) {
+  try {
+    await sendEmailVerification(user, verificationLinkSettings())
+  } catch (error) {
+    if (error.code === 'auth/too-many-requests') throw error
+    // e.g. the redirect URL isn't authorized: send the plain link instead
+    await sendEmailVerification(user)
+  }
+}
+
+// ---- Self-registration ----
+// The email is verified BEFORE the account request is created:
+//   1. startEmailVerification(): creates the Firebase Auth account on the
+//      secondary app (no session starts on this device) and emails a
+//      verification link. No users/{uid} doc yet, so admins don't see it.
+//   2. checkEmailVerified(): polled until the link has been clicked.
+//   3. completeRegistration(): creates the pending users/{uid} doc that
+//      admins approve. The password is never stored in Firestore.
+// cancelRegistration() cleans up when the form is closed early.
+
+// Step 1. Starting again with the same email and password resumes an
+// unfinished registration (e.g. after a page refresh).
+export async function startEmailVerification(email, password) {
+  const normalizedEmail = (email || '').trim().toLowerCase()
+  if (!isAllowedEmail(normalizedEmail)) {
+    throw new Error('Please use your institutional email address.')
+  }
+
+  let user
+  try {
+    user = (
+      await createUserWithEmailAndPassword(
+        secondaryAuth,
+        normalizedEmail,
+        password
+      )
+    ).user
+  } catch (error) {
+    if (error.code !== 'auth/email-already-in-use') throw registerError(error)
+    user = await resumeRegistration(normalizedEmail, password)
+  }
+
+  if (user.emailVerified) return { verified: true }
+  try {
+    await sendVerificationLink(user)
+  } catch (error) {
+    throw registerError(error)
+  }
+  return { verified: false }
+}
+
+// The email already has an Auth account: continue only if it's this user's
+// unfinished registration (right password, no profile yet)
+async function resumeRegistration(email, password) {
+  const alreadyRegistered = new Error(
+    REGISTER_ERRORS['auth/email-already-in-use']
+  )
+  let user
+  try {
+    user = (await signInWithEmailAndPassword(secondaryAuth, email, password))
+      .user
+  } catch {
+    throw alreadyRegistered
+  }
+  const profile = await getDoc(doc(secondaryDb, 'users', user.uid))
+  if (profile.exists()) {
+    await signOut(secondaryAuth).catch(() => {})
+    throw alreadyRegistered
+  }
+  return user
+}
+
+// Step 2. True once the verification link has been clicked
+export async function checkEmailVerified() {
+  const user = secondaryAuth.currentUser
+  if (!user) return false
+  await user.reload()
+  return secondaryAuth.currentUser.emailVerified
+}
+
+export async function resendRegistrationEmail() {
+  const user = secondaryAuth.currentUser
+  if (!user) throw new Error('Please start the registration again.')
+  try {
+    await sendVerificationLink(user)
+  } catch (error) {
+    throw registerError(error)
+  }
+}
+
+// Step 3. Creates the pending account request for an admin to approve
+export async function completeRegistration(userData) {
+  const user = secondaryAuth.currentUser
+  if (!user || !(await checkEmailVerified())) {
+    throw new Error('Please verify your email first.')
+  }
+  if (!SELF_REGISTER_ROLES.some(role => role.value === userData.role)) {
+    throw new Error('Please choose a valid role.')
+  }
+
+  try {
+    // Refresh the sign-in token so Firestore sees the verified email (the
+    // security rules require it to create the request)
+    await user.getIdToken(true)
+    await setDoc(doc(secondaryDb, 'users', user.uid), {
+      firstName: userData.firstName.trim(),
+      middleName: (userData.middleName || '').trim(),
+      lastName: userData.lastName.trim(),
+      email: user.email,
+      role: userData.role,
+      college: userData.college || '',
+      contact: userData.contact || '',
+      isActive: false,
+      pendingApproval: true,
+      emailVerified: true,
+      createdAt: serverTimestamp()
+    })
+  } catch (error) {
+    console.error('Registration failed:', error)
+    throw registerError(error)
+  }
+  await signOut(secondaryAuth).catch(() => {})
+  return { success: true, uid: user.uid }
+}
+
+// The form was closed before finishing. An unverified account is deleted
+// (nothing is lost); a verified one is kept so it can be resumed.
+export async function cancelRegistration() {
+  const user = secondaryAuth.currentUser
+  if (!user) return
+  if (!user.emailVerified) await deleteUser(user).catch(() => {})
+  await signOut(secondaryAuth).catch(() => {})
+}
 
 export async function createUser(userData) {
   try {
@@ -23,7 +188,9 @@ export async function createUser(userData) {
 
     const uid = userCredential.user.uid
 
-    await setDoc(doc(secondaryDb, 'users', uid), {
+    // Written as the signed-in admin (the security rules only let a new
+    // user create their own doc as a pending request)
+    await setDoc(doc(db, 'users', uid), {
       firstName: userData.firstName,
       lastName: userData.lastName,
       email: normalizedEmail,
@@ -48,34 +215,6 @@ export async function createUser(userData) {
   }
 }
 
-export async function createAccountRequest(userData) {
-  try {
-    const normalizedEmail = (userData.email || '').trim().toLowerCase()
-
-    const requestDoc = await addDoc(collection(db, 'accountRequests'), {
-      firstName: userData.firstName,
-      lastName: userData.lastName,
-      email: normalizedEmail,
-      password: userData.password,
-      college: userData.college || '',
-      contact: userData.contact || '',
-      role: userData.role || 'faculty',
-      isActive: false,
-      pendingApproval: true,
-      createdAt: serverTimestamp()
-    })
-
-    return {
-      success: true,
-      requestId: requestDoc.id
-    }
-  } catch (error) {
-    console.error('Create account request failed:', error)
-
-    throw new Error(error.message)
-  }
-}
-
 export async function approveAccountRequest(requestId, requestData) {
   try {
     const normalizedEmail = (requestData.email || '').trim().toLowerCase()
@@ -88,7 +227,9 @@ export async function approveAccountRequest(requestId, requestData) {
 
     const uid = userCredential.user.uid
 
-    await setDoc(doc(secondaryDb, 'users', uid), {
+    // Written as the signed-in admin (the security rules only let a new
+    // user create their own doc as a pending request)
+    await setDoc(doc(db, 'users', uid), {
       firstName: requestData.firstName,
       lastName: requestData.lastName,
       email: normalizedEmail,
@@ -123,4 +264,62 @@ export async function rejectAccountRequest(requestId) {
 
     throw new Error(error.message)
   }
+}
+
+// ---- Pending account requests (Admin) ----
+// Self-registered users waiting for approval, plus any old-style requests
+// still in `accountRequests` (made before registration verified emails).
+// Each item: { id, source: 'registration' | 'legacy', firstName, middleName,
+//   lastName, email, role, college, contact, emailVerified, createdAt }
+export async function listPendingRequests() {
+  const [pendingUsers, legacyRequests] = await Promise.all([
+    getDocs(
+      query(collection(db, 'users'), where('pendingApproval', '==', true))
+    ),
+    getDocs(collection(db, 'accountRequests'))
+  ])
+  const toItem = (snapshot, source) => {
+    const data = snapshot.data()
+    return {
+      id: snapshot.id,
+      source,
+      firstName: data.firstName || '',
+      middleName: data.middleName || '',
+      lastName: data.lastName || '',
+      email: data.email || '',
+      role: data.role || 'faculty',
+      college: data.college || '',
+      contact: data.contact || '',
+      // Old requests were never verified
+      emailVerified: source === 'registration' && data.emailVerified === true,
+      createdAt: data.createdAt?.toDate?.() ?? null,
+      // Old requests need the whole doc (incl. password) to be approved
+      legacyData: source === 'legacy' ? data : null
+    }
+  }
+  return [
+    ...pendingUsers.docs.map(snapshot => toItem(snapshot, 'registration')),
+    ...legacyRequests.docs.map(snapshot => toItem(snapshot, 'legacy'))
+  ].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+}
+
+// Approves a self-registered user with the role the admin chose
+export async function approveRegistration(uid, role) {
+  await updateDoc(doc(db, 'users', uid), {
+    role,
+    pendingApproval: false,
+    isActive: true,
+    approvedAt: serverTimestamp()
+  })
+}
+
+// Marks the request rejected. The user can't log in, and
+// scripts/cleanupRejectedUsers.js deletes the Firebase Auth account later.
+export async function rejectRegistration(uid) {
+  await updateDoc(doc(db, 'users', uid), {
+    pendingApproval: false,
+    isActive: false,
+    rejected: true,
+    rejectedAt: serverTimestamp()
+  })
 }

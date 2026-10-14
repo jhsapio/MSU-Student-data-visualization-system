@@ -68,7 +68,12 @@
         <q-item-section> Address </q-item-section>
       </q-item>
 
-      <q-item clickable v-ripple to="/upload">
+      <q-item
+        v-if="authStore.can('uploadData')"
+        clickable
+        v-ripple
+        to="/upload"
+      >
         <q-item-section avatar>
           <q-icon name="upload_file" />
         </q-item-section>
