@@ -1,4 +1,9 @@
-import { createUserWithEmailAndPassword, signOut } from 'firebase/auth'
+import {
+  createUserWithEmailAndPassword,
+  deleteUser,
+  sendEmailVerification,
+  signOut
+} from 'firebase/auth'
 
 import {
   addDoc,
@@ -10,6 +15,81 @@ import {
 } from 'firebase/firestore'
 
 import { db, secondaryAuth, secondaryDb } from '../firebase/config.js'
+import { SELF_REGISTER_ROLES, isAllowedEmail } from '../data/registration.js'
+
+// Where the "Verify your email" link sends the user afterwards
+export const verificationLinkSettings = () => ({
+  url: `${window.location.origin}${window.location.pathname}#/login`,
+  handleCodeInApp: false
+})
+
+const REGISTER_ERRORS = {
+  'auth/email-already-in-use':
+    'An account with this email already exists. Try logging in instead.',
+  'auth/invalid-email': 'Please enter a valid email address.',
+  'auth/weak-password': 'Password must be at least 8 characters.',
+  'auth/network-request-failed':
+    'Network error. Check your internet connection.'
+}
+
+// Self-registration: creates the Firebase Auth account and a pending
+// users/{uid} doc, then emails a verification link. Uses the secondary app,
+// so no session starts on this device. The password is never stored in
+// Firestore. An admin approves the account before the user can log in.
+export async function registerUser(userData) {
+  const email = (userData.email || '').trim().toLowerCase()
+  if (!isAllowedEmail(email)) {
+    throw new Error('Please use your institutional email address.')
+  }
+  if (!SELF_REGISTER_ROLES.some(role => role.value === userData.role)) {
+    throw new Error('Please choose a valid role.')
+  }
+
+  let user = null
+  let profileSaved = false
+  try {
+    const credential = await createUserWithEmailAndPassword(
+      secondaryAuth,
+      email,
+      userData.password
+    )
+    user = credential.user
+
+    await setDoc(doc(secondaryDb, 'users', user.uid), {
+      firstName: userData.firstName.trim(),
+      middleName: (userData.middleName || '').trim(),
+      lastName: userData.lastName.trim(),
+      email,
+      role: userData.role,
+      college: userData.college || '',
+      contact: userData.contact || '',
+      isActive: false,
+      pendingApproval: true,
+      emailVerified: false,
+      createdAt: serverTimestamp()
+    })
+    profileSaved = true
+
+    try {
+      await sendEmailVerification(user, verificationLinkSettings())
+    } catch {
+      // e.g. the redirect URL isn't authorized: send the plain link instead
+      await sendEmailVerification(user)
+    }
+
+    return { success: true, uid: user.uid }
+  } catch (error) {
+    // Don't leave a half-created account behind
+    if (profileSaved) {
+      await deleteDoc(doc(secondaryDb, 'users', user.uid)).catch(() => {})
+    }
+    if (user) await deleteUser(user).catch(() => {})
+    console.error('Registration failed:', error)
+    throw new Error(REGISTER_ERRORS[error.code] || error.message)
+  } finally {
+    await signOut(secondaryAuth).catch(() => {})
+  }
+}
 
 export async function createUser(userData) {
   try {
