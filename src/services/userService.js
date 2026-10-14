@@ -6,8 +6,6 @@ import {
 } from 'firebase/auth'
 
 import {
-  addDoc,
-  collection,
   deleteDoc,
   doc,
   serverTimestamp,
@@ -123,34 +121,6 @@ export async function createUser(userData) {
     }
   } catch (error) {
     console.error('Create user failed:', error)
-
-    throw new Error(error.message)
-  }
-}
-
-export async function createAccountRequest(userData) {
-  try {
-    const normalizedEmail = (userData.email || '').trim().toLowerCase()
-
-    const requestDoc = await addDoc(collection(db, 'accountRequests'), {
-      firstName: userData.firstName,
-      lastName: userData.lastName,
-      email: normalizedEmail,
-      password: userData.password,
-      college: userData.college || '',
-      contact: userData.contact || '',
-      role: userData.role || 'faculty',
-      isActive: false,
-      pendingApproval: true,
-      createdAt: serverTimestamp()
-    })
-
-    return {
-      success: true,
-      requestId: requestDoc.id
-    }
-  } catch (error) {
-    console.error('Create account request failed:', error)
 
     throw new Error(error.message)
   }
