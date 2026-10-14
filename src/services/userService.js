@@ -2,12 +2,14 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   sendEmailVerification,
+  signInWithEmailAndPassword,
   signOut
 } from 'firebase/auth'
 
 import {
   deleteDoc,
   doc,
+  getDoc,
   serverTimestamp,
   setDoc
 } from 'firebase/firestore'
@@ -26,67 +28,144 @@ const REGISTER_ERRORS = {
     'An account with this email already exists. Try logging in instead.',
   'auth/invalid-email': 'Please enter a valid email address.',
   'auth/weak-password': 'Password must be at least 8 characters.',
+  'auth/too-many-requests':
+    'Too many attempts. Please wait a few minutes and try again.',
   'auth/network-request-failed':
     'Network error. Check your internet connection.'
 }
 
-// Self-registration: creates the Firebase Auth account and a pending
-// users/{uid} doc, then emails a verification link. Uses the secondary app,
-// so no session starts on this device. The password is never stored in
-// Firestore. An admin approves the account before the user can log in.
-export async function registerUser(userData) {
-  const email = (userData.email || '').trim().toLowerCase()
-  if (!isAllowedEmail(email)) {
+const registerError = error =>
+  new Error(REGISTER_ERRORS[error.code] || error.message)
+
+async function sendVerificationLink(user) {
+  try {
+    await sendEmailVerification(user, verificationLinkSettings())
+  } catch (error) {
+    if (error.code === 'auth/too-many-requests') throw error
+    // e.g. the redirect URL isn't authorized: send the plain link instead
+    await sendEmailVerification(user)
+  }
+}
+
+// ---- Self-registration ----
+// The email is verified BEFORE the account request is created:
+//   1. startEmailVerification(): creates the Firebase Auth account on the
+//      secondary app (no session starts on this device) and emails a
+//      verification link. No users/{uid} doc yet, so admins don't see it.
+//   2. checkEmailVerified(): polled until the link has been clicked.
+//   3. completeRegistration(): creates the pending users/{uid} doc that
+//      admins approve. The password is never stored in Firestore.
+// cancelRegistration() cleans up when the form is closed early.
+
+// Step 1. Starting again with the same email and password resumes an
+// unfinished registration (e.g. after a page refresh).
+export async function startEmailVerification(email, password) {
+  const normalizedEmail = (email || '').trim().toLowerCase()
+  if (!isAllowedEmail(normalizedEmail)) {
     throw new Error('Please use your institutional email address.')
+  }
+
+  let user
+  try {
+    user = (
+      await createUserWithEmailAndPassword(
+        secondaryAuth,
+        normalizedEmail,
+        password
+      )
+    ).user
+  } catch (error) {
+    if (error.code !== 'auth/email-already-in-use') throw registerError(error)
+    user = await resumeRegistration(normalizedEmail, password)
+  }
+
+  if (user.emailVerified) return { verified: true }
+  try {
+    await sendVerificationLink(user)
+  } catch (error) {
+    throw registerError(error)
+  }
+  return { verified: false }
+}
+
+// The email already has an Auth account: continue only if it's this user's
+// unfinished registration (right password, no profile yet)
+async function resumeRegistration(email, password) {
+  const alreadyRegistered = new Error(
+    REGISTER_ERRORS['auth/email-already-in-use']
+  )
+  let user
+  try {
+    user = (await signInWithEmailAndPassword(secondaryAuth, email, password))
+      .user
+  } catch {
+    throw alreadyRegistered
+  }
+  const profile = await getDoc(doc(secondaryDb, 'users', user.uid))
+  if (profile.exists()) {
+    await signOut(secondaryAuth).catch(() => {})
+    throw alreadyRegistered
+  }
+  return user
+}
+
+// Step 2. True once the verification link has been clicked
+export async function checkEmailVerified() {
+  const user = secondaryAuth.currentUser
+  if (!user) return false
+  await user.reload()
+  return secondaryAuth.currentUser.emailVerified
+}
+
+export async function resendRegistrationEmail() {
+  const user = secondaryAuth.currentUser
+  if (!user) throw new Error('Please start the registration again.')
+  try {
+    await sendVerificationLink(user)
+  } catch (error) {
+    throw registerError(error)
+  }
+}
+
+// Step 3. Creates the pending account request for an admin to approve
+export async function completeRegistration(userData) {
+  const user = secondaryAuth.currentUser
+  if (!user || !(await checkEmailVerified())) {
+    throw new Error('Please verify your email first.')
   }
   if (!SELF_REGISTER_ROLES.some(role => role.value === userData.role)) {
     throw new Error('Please choose a valid role.')
   }
 
-  let user = null
-  let profileSaved = false
   try {
-    const credential = await createUserWithEmailAndPassword(
-      secondaryAuth,
-      email,
-      userData.password
-    )
-    user = credential.user
-
     await setDoc(doc(secondaryDb, 'users', user.uid), {
       firstName: userData.firstName.trim(),
       middleName: (userData.middleName || '').trim(),
       lastName: userData.lastName.trim(),
-      email,
+      email: user.email,
       role: userData.role,
       college: userData.college || '',
       contact: userData.contact || '',
       isActive: false,
       pendingApproval: true,
-      emailVerified: false,
+      emailVerified: true,
       createdAt: serverTimestamp()
     })
-    profileSaved = true
-
-    try {
-      await sendEmailVerification(user, verificationLinkSettings())
-    } catch {
-      // e.g. the redirect URL isn't authorized: send the plain link instead
-      await sendEmailVerification(user)
-    }
-
-    return { success: true, uid: user.uid }
   } catch (error) {
-    // Don't leave a half-created account behind
-    if (profileSaved) {
-      await deleteDoc(doc(secondaryDb, 'users', user.uid)).catch(() => {})
-    }
-    if (user) await deleteUser(user).catch(() => {})
     console.error('Registration failed:', error)
-    throw new Error(REGISTER_ERRORS[error.code] || error.message)
-  } finally {
-    await signOut(secondaryAuth).catch(() => {})
+    throw registerError(error)
   }
+  await signOut(secondaryAuth).catch(() => {})
+  return { success: true, uid: user.uid }
+}
+
+// The form was closed before finishing. An unverified account is deleted
+// (nothing is lost); a verified one is kept so it can be resumed.
+export async function cancelRegistration() {
+  const user = secondaryAuth.currentUser
+  if (!user) return
+  if (!user.emailVerified) await deleteUser(user).catch(() => {})
+  await signOut(secondaryAuth).catch(() => {})
 }
 
 export async function createUser(userData) {

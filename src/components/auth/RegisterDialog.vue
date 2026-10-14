@@ -1,5 +1,5 @@
 <template>
-  <q-dialog v-model="dialog" @before-show="reset">
+  <q-dialog v-model="dialog" @before-show="reset" @hide="onHide">
     <q-card class="register-card">
       <q-card-section class="row items-center justify-between no-wrap">
         <div>
@@ -14,7 +14,7 @@
       <q-separator />
 
       <!-- FORM -->
-      <q-card-section v-if="!submittedEmail" class="register-body">
+      <q-card-section v-if="step !== 'done'" class="register-body">
         <div class="step-title">1. Your name</div>
         <div class="row q-col-gutter-md q-mb-md">
           <div class="col-12 col-sm-4">
@@ -66,7 +66,7 @@
           </div>
         </q-slide-transition>
 
-        <div class="step-title q-mt-md">3. Account details</div>
+        <div class="step-title q-mt-md">3. Email and password</div>
         <div class="row q-col-gutter-md">
           <div class="col-12">
             <q-input
@@ -78,6 +78,7 @@
               type="email"
               label="Email *"
               :hint="emailHint"
+              :readonly="emailLocked"
             >
               <template #prepend>
                 <q-icon name="mail" />
@@ -94,6 +95,7 @@
               type="password"
               label="Password *"
               hint="At least 8 characters"
+              :readonly="emailLocked"
             />
           </div>
           <div class="col-12 col-sm-6">
@@ -105,9 +107,82 @@
               autocomplete="new-password"
               type="password"
               label="Confirm password *"
+              :readonly="emailLocked"
             />
           </div>
-          <div class="col-12 col-sm-6">
+        </div>
+
+        <!-- Email verification -->
+        <div class="verify-box q-mt-md">
+          <template v-if="step === 'form'">
+            <q-btn
+              unelevated
+              no-caps
+              color="maroon"
+              icon="forward_to_inbox"
+              label="Send verification link"
+              :loading="busy"
+              @click="sendLink"
+            />
+            <div class="text-caption text-grey-7 q-mt-xs">
+              We'll email you a link. Click it to verify your email, then come
+              back here.
+            </div>
+          </template>
+
+          <template v-else-if="step === 'waiting'">
+            <div class="row items-center no-wrap q-gutter-sm">
+              <q-spinner-dots color="maroon" size="24px" />
+              <div>
+                <div class="text-weight-medium">
+                  Waiting for you to verify {{ form.email.trim() }}
+                </div>
+                <div class="text-caption text-grey-7">
+                  Open the email we sent and click the link. This updates by
+                  itself. Check Spam if you can't find it.
+                </div>
+              </div>
+            </div>
+            <div class="row q-gutter-sm q-mt-sm">
+              <q-btn
+                outline
+                no-caps
+                dense
+                color="maroon"
+                label="I've verified"
+                :loading="checking"
+                @click="checkNow(true)"
+              />
+              <q-btn
+                flat
+                no-caps
+                dense
+                color="grey-8"
+                :label="resendIn ? `Resend (${resendIn}s)` : 'Resend link'"
+                :disable="resendIn > 0"
+                :loading="busy"
+                @click="resend"
+              />
+              <q-btn
+                flat
+                no-caps
+                dense
+                color="grey-8"
+                label="Change email"
+                @click="changeEmail"
+              />
+            </div>
+          </template>
+
+          <div v-else class="row items-center q-gutter-sm text-positive">
+            <q-icon name="verified" size="24px" />
+            <span class="text-weight-medium">Email verified</span>
+          </div>
+        </div>
+
+        <q-slide-transition>
+          <div v-if="step === 'verified'">
+            <div class="step-title q-mt-lg">4. Phone number</div>
             <q-input
               outlined
               dense
@@ -117,13 +192,14 @@
               mask="###########"
               fill-mask=""
               hint="11 digits, starting with 09"
+              class="phone-input"
             >
               <template #prepend>
                 <q-icon name="phone" />
               </template>
             </q-input>
           </div>
-        </div>
+        </q-slide-transition>
       </q-card-section>
 
       <!-- DONE -->
@@ -131,35 +207,30 @@
         v-else
         class="register-body column items-center text-center"
       >
-        <q-icon name="mark_email_unread" size="64px" class="text-maroon" />
-        <div class="text-h6 text-weight-bold q-mt-sm">Check your email</div>
+        <q-icon name="how_to_reg" size="64px" class="text-maroon" />
+        <div class="text-h6 text-weight-bold q-mt-sm">Account created</div>
         <div class="text-body2 text-grey-8 q-mb-md">
-          We sent a verification link to
-          <strong>{{ submittedEmail }}</strong
-          >.
+          Your request has been sent to the administrator.
         </div>
         <ol class="next-steps text-left">
-          <li>Open the email and click the verification link.</li>
           <li>Wait for an administrator to approve your account.</li>
-          <li>Log in with your email and password.</li>
+          <li>Then log in with your email and password.</li>
         </ol>
-        <div class="text-caption text-grey-6">
-          Can't find it? Check your Spam or Promotions folder.
-        </div>
       </q-card-section>
 
       <q-separator />
 
       <q-card-actions align="right">
-        <template v-if="!submittedEmail">
+        <template v-if="step !== 'done'">
           <q-btn flat no-caps color="grey-8" label="Cancel" v-close-popup />
           <q-btn
             unelevated
             no-caps
             color="maroon"
             icon="person_add"
-            label="Register"
-            :loading="loading"
+            label="Create account"
+            :disable="step !== 'verified'"
+            :loading="busy && step === 'verified'"
             @click="submit"
           />
         </template>
@@ -177,9 +248,15 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
-import { registerUser } from '../../services/userService.js'
+import {
+  cancelRegistration,
+  checkEmailVerified,
+  completeRegistration,
+  resendRegistrationEmail,
+  startEmailVerification
+} from '../../services/userService.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
 import {
   ALLOWED_EMAIL_DOMAINS,
@@ -192,10 +269,12 @@ const dialog = defineModel()
 const emit = defineEmits(['requested'])
 const $q = useQuasar()
 
-const loading = ref(false)
+// 'form' → 'waiting' (link sent) → 'verified' → 'done'
+const step = ref('form')
+const busy = ref(false)
+const checking = ref(false)
 const confirmPassword = ref('')
-// Set after a successful registration: shows the "check your email" screen
-const submittedEmail = ref('')
+const resendIn = ref(0)
 
 const emptyForm = () => ({
   lastName: '',
@@ -210,6 +289,8 @@ const emptyForm = () => ({
 const form = reactive(emptyForm())
 
 const needsCollege = computed(() => ROLES_WITH_COLLEGE.includes(form.role))
+// The email and password can't change once the link is sent
+const emailLocked = computed(() => step.value !== 'form')
 
 // A college only applies to roles that have one
 watch(needsCollege, needed => {
@@ -222,19 +303,49 @@ const emailHint = computed(() =>
     : "We'll send a verification link to this email"
 )
 
-function reset() {
-  Object.assign(form, emptyForm())
-  confirmPassword.value = ''
-  submittedEmail.value = ''
+const notifyError = message => $q.notify({ type: 'negative', message })
+
+// ---- Timers: check for verification, and the resend cooldown ----
+let pollTimer = null
+let resendTimer = null
+
+function stopTimers() {
+  clearInterval(pollTimer)
+  clearInterval(resendTimer)
+  pollTimer = resendTimer = null
 }
 
-// First problem with the form, or '' when it's ready to submit
-function validate() {
-  if (!form.lastName.trim() || !form.firstName.trim()) {
-    return 'Please enter your last and first name.'
-  }
-  if (!form.role) return 'Please choose your role.'
-  if (needsCollege.value && !form.college) return 'Please choose your college.'
+function startResendCooldown() {
+  resendIn.value = 30
+  clearInterval(resendTimer)
+  resendTimer = setInterval(() => {
+    if (--resendIn.value <= 0) clearInterval(resendTimer)
+  }, 1000)
+}
+
+function startPolling() {
+  clearInterval(pollTimer)
+  pollTimer = setInterval(() => checkNow(false), 4000)
+}
+
+onUnmounted(stopTimers)
+
+function reset() {
+  stopTimers()
+  Object.assign(form, emptyForm())
+  confirmPassword.value = ''
+  step.value = 'form'
+  resendIn.value = 0
+}
+
+// Closing early removes an unverified account, so the email can be reused
+async function onHide() {
+  stopTimers()
+  if (step.value !== 'done') await cancelRegistration()
+}
+
+// ---- Steps ----
+function emailProblem() {
   if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
     return 'Please enter a valid email address.'
   }
@@ -245,6 +356,74 @@ function validate() {
     return 'Password must be at least 8 characters.'
   }
   if (form.password !== confirmPassword.value) return 'Passwords do not match.'
+  return ''
+}
+
+async function sendLink() {
+  const problem = emailProblem()
+  if (problem) return notifyError(problem)
+
+  busy.value = true
+  try {
+    const { verified } = await startEmailVerification(form.email, form.password)
+    if (verified) {
+      // Resumed a registration whose email was already verified
+      step.value = 'verified'
+    } else {
+      step.value = 'waiting'
+      startPolling()
+      startResendCooldown()
+    }
+  } catch (error) {
+    notifyError(error.message)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function checkNow(manual) {
+  if (step.value !== 'waiting' || checking.value) return
+  checking.value = true
+  try {
+    if (await checkEmailVerified()) {
+      stopTimers()
+      step.value = 'verified'
+    } else if (manual) {
+      notifyError('Not verified yet. Click the link in the email we sent.')
+    }
+  } catch (error) {
+    if (manual) notifyError(error.message)
+  } finally {
+    checking.value = false
+  }
+}
+
+async function resend() {
+  busy.value = true
+  try {
+    await resendRegistrationEmail()
+    startResendCooldown()
+    $q.notify({ type: 'positive', message: 'Verification link sent again.' })
+  } catch (error) {
+    notifyError(error.message)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function changeEmail() {
+  stopTimers()
+  await cancelRegistration()
+  step.value = 'form'
+}
+
+// First problem with the rest of the form, or '' when ready
+function formProblem() {
+  if (!form.lastName.trim() || !form.firstName.trim()) {
+    return 'Please enter your last and first name.'
+  }
+  if (!form.role) return 'Please choose your role.'
+  if (needsCollege.value && !form.college) return 'Please choose your college.'
   if (!/^09\d{9}$/.test(form.contact)) {
     return 'Phone number must be 11 digits and start with 09.'
   }
@@ -252,24 +431,18 @@ function validate() {
 }
 
 async function submit() {
-  const problem = validate()
-  if (problem) {
-    $q.notify({ type: 'negative', message: problem })
-    return
-  }
+  const problem = formProblem()
+  if (problem) return notifyError(problem)
 
-  loading.value = true
+  busy.value = true
   try {
-    await registerUser({ ...form })
-    submittedEmail.value = form.email.trim().toLowerCase()
+    await completeRegistration({ ...form })
+    step.value = 'done'
     emit('requested')
   } catch (error) {
-    $q.notify({
-      type: 'negative',
-      message: error.message || 'Unable to register. Please try again.'
-    })
+    notifyError(error.message || 'Unable to create the account.')
   } finally {
-    loading.value = false
+    busy.value = false
   }
 }
 </script>
@@ -293,6 +466,17 @@ async function submit() {
   text-transform: uppercase;
   color: #757575;
   margin-bottom: 8px;
+}
+
+.verify-box {
+  padding: 12px 14px;
+  border: 1px solid #eaedf3;
+  border-radius: 10px;
+  background: #fcfafa;
+}
+
+.phone-input {
+  max-width: 300px;
 }
 
 .next-steps {
