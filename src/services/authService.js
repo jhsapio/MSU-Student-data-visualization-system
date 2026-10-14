@@ -1,5 +1,6 @@
-import { auth, db } from '../firebase/config.js'
+import { auth, db, secondaryAuth } from '../firebase/config.js'
 import {
+  sendEmailVerification,
   signInWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail
@@ -11,8 +12,14 @@ import {
   getDoc,
   getDocs,
   query,
+  updateDoc,
   where
 } from 'firebase/firestore'
+import { verificationLinkSettings } from './userService.js'
+
+// An Error with a `code` the login page can react to
+const loginError = (code, message) =>
+  Object.assign(new Error(message), { code })
 
 export async function loginUser(email, password) {
   try {
@@ -46,9 +53,34 @@ export async function loginUser(email, password) {
 
     const userData = userDoc.data()
 
+    // Only self-registered accounts are created with emailVerified: false.
+    // Accounts made by an admin, and older ones, have no such field and
+    // aren't asked to verify.
+    const needsVerification = userData.emailVerified === false
+    if (needsVerification && !user.emailVerified) {
+      await logoutUser()
+      throw loginError(
+        'email-not-verified',
+        'Please verify your email first. Open the link we sent to your inbox.'
+      )
+    }
+    if (needsVerification && user.emailVerified) {
+      // Lets the admin see the email is verified on Pending Requests
+      await updateDoc(userRef, { emailVerified: true }).catch(() => {})
+    }
+
+    if (userData.rejected) {
+      await logoutUser()
+      throw new Error(
+        'Your account request was not approved. Contact your administrator.'
+      )
+    }
+
     if (userData.pendingApproval) {
       await logoutUser()
-      throw new Error('Account pending approval. Contact your administrator.')
+      throw new Error(
+        'Your account is waiting for admin approval. Please try again later.'
+      )
     }
 
     if (!userData.isActive) {
@@ -64,8 +96,34 @@ export async function loginUser(email, password) {
   } catch (error) {
     return {
       success: false,
+      code: error.code,
       message: getErrorMessage(error)
     }
+  }
+}
+
+// Sends the verification link again. Signs in on the secondary app (needed
+// to send it), so no session starts on this device.
+export async function resendVerificationEmail(email, password) {
+  try {
+    const { user } = await signInWithEmailAndPassword(
+      secondaryAuth,
+      (email || '').trim().toLowerCase(),
+      password
+    )
+    if (user.emailVerified) return { success: true, alreadyVerified: true }
+    try {
+      await sendEmailVerification(user, verificationLinkSettings())
+    } catch (error) {
+      if (error.code === 'auth/too-many-requests') throw error
+      // e.g. the redirect URL isn't authorized: send the plain link instead
+      await sendEmailVerification(user)
+    }
+    return { success: true }
+  } catch (error) {
+    return { success: false, message: getErrorMessage(error) }
+  } finally {
+    await signOut(secondaryAuth).catch(() => {})
   }
 }
 
