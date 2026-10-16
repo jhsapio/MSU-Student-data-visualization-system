@@ -153,35 +153,6 @@
 
           <AdminOverview />
         </q-tab-panel>
-
-        <!-- ABOUT -->
-        <q-tab-panel name="about">
-          <div class="section-title">
-            <q-icon name="info" class="text-maroon" />
-            <span>About</span>
-          </div>
-
-          <div class="q-gutter-sm">
-            <div>
-              <div class="text-caption text-grey-6">System Name</div>
-              <div class="text-body2 text-grey-9"
-                >MSU Student Data Visualization System</div
-              >
-            </div>
-            <div>
-              <div class="text-caption text-grey-6">System Version</div>
-              <div class="text-body2 text-grey-9">0.0.1</div>
-            </div>
-            <div>
-              <div class="text-caption text-grey-6">About</div>
-              <div class="text-body2 text-grey-9">
-                A centralized platform for visualizing and reporting student
-                demographic and academic data at Mindanao State University –
-                Main Campus, Marawi City.
-              </div>
-            </div>
-          </div>
-        </q-tab-panel>
       </q-tab-panels>
     </q-card>
 
@@ -267,8 +238,7 @@ const sections = computed(() =>
       label: 'Admin Panel',
       icon: 'admin_panel_settings',
       adminOnly: true
-    },
-    { name: 'about', label: 'About', icon: 'info' }
+    }
   ].filter(item => !item.adminOnly || authStore.can('manageUsers'))
 )
 
