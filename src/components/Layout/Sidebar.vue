@@ -19,7 +19,7 @@
     <q-separator />
 
     <!-- Navigation -->
-    <q-list padding>
+    <q-list padding class="col">
       <q-item clickable v-ripple to="/dashboard">
         <q-item-section avatar>
           <q-icon name="dashboard" />
@@ -92,16 +92,14 @@
 
     <q-separator />
 
-    <!-- Bottom -->
-    <q-list>
-      <q-item clickable v-ripple>
+    <!-- Bottom: pinned to the very bottom of the sidebar -->
+    <q-list padding>
+      <q-item clickable v-ripple @click="handleSignOut">
         <q-item-section avatar>
           <q-icon name="logout" style="color: red" />
         </q-item-section>
 
-        <q-item-section @click="handleLogout" class="text-red">
-          Logout
-        </q-item-section>
+        <q-item-section class="text-red"> Sign Out </q-item-section>
       </q-item>
     </q-list>
   </q-drawer>
@@ -127,7 +125,7 @@ import { useRouter } from 'vue-router'
 const authStore = useAuthStore()
 const router = useRouter()
 
-async function handleLogout() {
+async function handleSignOut() {
   await logoutUser()
   authStore.clearUser()
   router.push('/login')
@@ -145,6 +143,12 @@ async function handleLogout() {
 :deep(.q-drawer__content) {
   background-color: #800000 !important; /* Maroon */
   color: white !important;
+}
+
+/* Column layout so the navigation list grows and Sign Out sits at the bottom */
+:deep(.q-drawer__content) {
+  display: flex;
+  flex-direction: column;
 }
 
 :deep(.q-item.q-router-link--active),
