@@ -1,0 +1,140 @@
+<template>
+  <div class="row q-col-gutter-md">
+    <div v-for="card in cards" :key="card.route" class="col-12 col-sm-4">
+      <q-card
+        flat
+        class="stat-card cursor-pointer"
+        @click="router.push({ name: card.route })"
+      >
+        <q-card-section>
+          <div class="row items-center justify-between no-wrap">
+            <div class="text-grey-7 text-weight-medium">{{ card.label }}</div>
+            <q-avatar size="40px" :class="card.iconClass">
+              <q-icon :name="card.icon" size="22px" />
+            </q-avatar>
+          </div>
+
+          <div class="text-h3 text-weight-bold text-grey-9 q-mt-sm">
+            <q-spinner v-if="loading" size="32px" color="grey-5" />
+            <template v-else>{{ card.count }}</template>
+          </div>
+
+          <div class="text-caption text-grey-7 q-mt-xs">
+            {{ card.caption }}
+          </div>
+
+          <div class="view-link q-mt-md">
+            {{ card.action }}
+            <q-icon name="arrow_forward" size="16px" />
+          </div>
+        </q-card-section>
+      </q-card>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { collection, getDocs } from 'firebase/firestore'
+import { db } from '../../firebase/config.js'
+import { listPendingRequests } from '../../services/userService.js'
+
+const router = useRouter()
+const loading = ref(true)
+const totalUsers = ref(0)
+const pendingCount = ref(0)
+// Activity logs aren't stored in Firestore yet: same mock list as
+// ActivityLogsPage.vue
+const logsCount = ref(4)
+
+const cards = computed(() => [
+  {
+    label: 'Total Users',
+    count: totalUsers.value,
+    caption: 'Active and inactive accounts, by role.',
+    action: 'Manage users',
+    icon: 'group',
+    iconClass: 'icon--users',
+    route: 'admin-users'
+  },
+  {
+    label: 'Pending Requests',
+    count: pendingCount.value,
+    caption: 'New accounts waiting for approval.',
+    action: 'Review requests',
+    icon: 'how_to_reg',
+    iconClass: 'icon--pending',
+    route: 'admin-pending-requests'
+  },
+  {
+    label: 'Activity Logs',
+    count: logsCount.value,
+    caption: 'Recent system activity and user actions.',
+    action: 'View logs',
+    icon: 'history',
+    iconClass: 'icon--logs',
+    route: 'admin-activity-logs'
+  }
+])
+
+async function loadCounts() {
+  try {
+    const [usersSnapshot, pendingRequests] = await Promise.all([
+      getDocs(collection(db, 'users')),
+      listPendingRequests()
+    ])
+    // Pending and rejected requests aren't users yet
+    totalUsers.value = usersSnapshot.docs.filter(userDoc => {
+      const user = userDoc.data()
+      return !user.pendingApproval && !user.rejected
+    }).length
+    pendingCount.value = pendingRequests.length
+  } catch (error) {
+    console.error('Loading admin counts failed:', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadCounts)
+</script>
+
+<style scoped>
+.stat-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+
+.view-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #800000;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.icon--users {
+  background: #f6e7e7;
+  color: #800000;
+}
+
+.icon--pending {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.icon--logs {
+  background: #e7f6ec;
+  color: #1e7b3c;
+}
+</style>

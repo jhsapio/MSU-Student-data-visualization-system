@@ -151,14 +151,7 @@
             logs.
           </div>
 
-          <q-btn
-            unelevated
-            class="bg-maroon text-white"
-            icon="admin_panel_settings"
-            label="Go to Admin Panel"
-            no-caps
-            to="/admin"
-          />
+          <AdminOverview />
         </q-tab-panel>
 
         <!-- ABOUT -->
@@ -257,6 +250,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
 import { resetPassword } from '../services/authService.js'
 import { COLLEGE_OPTIONS } from '../data/collegeData'
+import AdminOverview from '../components/admin/AdminOverview.vue'
 
 const $q = useQuasar()
 const route = useRoute()
