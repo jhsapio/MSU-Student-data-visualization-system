@@ -232,8 +232,13 @@ const matchesQuery = (college, q) =>
   college.label.toLowerCase().includes(q) ||
   college.name.toLowerCase().includes(q)
 
+// Largest colleges first (copied so the shared list keeps its order)
+const collegesBySize = [...colleges].sort((a, b) => b.value - a.value)
+
 const filteredColleges = computed(() =>
-  query.value ? colleges.filter(c => matchesQuery(c, query.value)) : colleges
+  query.value
+    ? collegesBySize.filter(c => matchesQuery(c, query.value))
+    : collegesBySize
 )
 
 // Live suggestions for what's being typed, before it's submitted.
@@ -243,7 +248,7 @@ const activeSuggestion = ref(-1)
 const suggestions = computed(() => {
   const q = (searchInput.value ?? '').trim().toLowerCase()
   if (!q) return []
-  return colleges.filter(c => matchesQuery(c, q)).slice(0, 6)
+  return collegesBySize.filter(c => matchesQuery(c, q)).slice(0, 6)
 })
 
 const showSuggestions = computed(
