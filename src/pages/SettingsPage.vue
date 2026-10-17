@@ -186,6 +186,7 @@
             label="Contact Number"
           />
           <q-select
+            v-if="hasCollege"
             outlined
             dense
             v-model="editForm.college"
@@ -221,6 +222,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
 import { resetPassword } from '../services/authService.js'
 import { COLLEGE_OPTIONS } from '../data/collegeData'
+import { ROLES_WITH_COLLEGE } from '../data/registration.js'
 import AdminOverview from '../components/admin/AdminOverview.vue'
 
 const $q = useQuasar()
@@ -265,11 +267,16 @@ const roleLabel = computed(
 const collegeLabel = code =>
   COLLEGE_OPTIONS.find(option => option.value === code)?.label || code
 
+const hasCollege = computed(() => ROLES_WITH_COLLEGE.includes(authStore.role))
+
 const profileDetails = computed(() => [
   { label: 'First Name', value: authStore.user?.firstName },
   { label: 'Last Name', value: authStore.user?.lastName },
   { label: 'Contact Number', value: authStore.user?.contact },
-  { label: 'College', value: collegeLabel(authStore.user?.college) }
+  // Only Faculty belong to a college; other roles see their role instead
+  hasCollege.value
+    ? { label: 'College', value: collegeLabel(authStore.user?.college) }
+    : { label: 'Role', value: roleLabel.value }
 ])
 
 const initials = computed(() => {
