@@ -88,6 +88,7 @@
     <q-card
       ref="previewCard"
       class="shadow-1 report-card border-radius-12 report-preview-card"
+      :class="{ 'report-preview-card--new': highlight }"
     >
       <q-card-section>
         <div class="row items-center justify-between q-mb-md no-print">
@@ -395,6 +396,9 @@ const generating = ref(false)
 const report = ref(null)
 const stale = ref(false)
 const previewCard = ref(null)
+// Briefly true after Generate Report, to play the "new report" animation
+const highlight = ref(false)
+let highlightTimer
 
 function buildSections(snapshot, wanted, students, trend) {
   const sections = []
@@ -517,6 +521,13 @@ async function generateAndShow() {
   if (!(await generate())) return
   await nextTick()
   previewCard.value?.$el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+  // Restart the animation even if Generate is clicked again quickly
+  clearTimeout(highlightTimer)
+  highlight.value = false
+  await nextTick()
+  highlight.value = true
+  highlightTimer = setTimeout(() => (highlight.value = false), 1600)
 }
 
 async function buildReport(snapshot, wanted) {
@@ -605,6 +616,7 @@ onMounted(() => {
   generate()
 })
 onUnmounted(() => {
+  clearTimeout(highlightTimer)
   document.body.classList.remove('reports-print-mode')
   window.removeEventListener('beforeprint', resizeCharts)
   window.removeEventListener('afterprint', resizeCharts)
@@ -646,6 +658,44 @@ async function downloadExcel() {
 /* Room for the page header when scrolled to after Generate Report */
 .report-preview-card {
   scroll-margin-top: 90px;
+}
+
+/* After Generate Report: the card glows maroon and the report slides up */
+.report-preview-card--new {
+  animation: report-glow 1.6s ease-out;
+}
+
+.report-preview-card--new .report-document {
+  animation: report-rise 0.6s ease-out 0.25s backwards;
+}
+
+@keyframes report-glow {
+  0%,
+  30% {
+    box-shadow: 0 0 0 3px rgba(128, 0, 0, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgba(128, 0, 0, 0);
+  }
+}
+
+@keyframes report-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* No motion for users who turned animations off in their device settings */
+@media (prefers-reduced-motion: reduce) {
+  .report-preview-card--new,
+  .report-preview-card--new .report-document {
+    animation: none;
+  }
 }
 
 .report-card {
