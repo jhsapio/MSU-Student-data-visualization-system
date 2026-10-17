@@ -78,14 +78,17 @@
             icon="assessment"
             label="Generate Report"
             :loading="generating"
-            @click="generate"
+            @click="generateAndShow"
           />
         </div>
       </q-card-section>
     </q-card>
 
     <!-- 3. REPORT -->
-    <q-card class="shadow-1 report-card border-radius-12 report-preview-card">
+    <q-card
+      ref="previewCard"
+      class="shadow-1 report-card border-radius-12 report-preview-card"
+    >
       <q-card-section>
         <div class="row items-center justify-between q-mb-md no-print">
           <div class="section-title q-mb-none">
@@ -248,7 +251,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Chart } from 'chart.js'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import ActiveFilterChips from '../components/explore/ActiveFilterChips.vue'
@@ -372,9 +375,7 @@ const PARTS = [
   }
 ]
 
-const included = ref(
-  PARTS.filter(part => !part.pending).map(part => part.key)
-)
+const included = ref(PARTS.filter(part => !part.pending).map(part => part.key))
 
 const partOptions = computed(() =>
   PARTS.map(part => ({
@@ -393,6 +394,7 @@ function selectAll() {
 const generating = ref(false)
 const report = ref(null)
 const stale = ref(false)
+const previewCard = ref(null)
 
 function buildSections(snapshot, wanted, students, trend) {
   const sections = []
@@ -496,6 +498,7 @@ async function generate() {
   try {
     report.value = await buildReport({ ...filters.value }, [...included.value])
     stale.value = false
+    return true
   } catch (error) {
     // Keep the previous report (if any) so the page doesn't go blank
     console.error('Report generation failed:', error)
@@ -506,6 +509,14 @@ async function generate() {
   } finally {
     generating.value = false
   }
+  return false
+}
+
+// The Generate Report button: generates, then scrolls down to the report
+async function generateAndShow() {
+  if (!(await generate())) return
+  await nextTick()
+  previewCard.value?.$el.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 async function buildReport(snapshot, wanted) {
@@ -630,6 +641,11 @@ async function downloadExcel() {
 <style scoped>
 .border-radius-12 {
   border-radius: 12px;
+}
+
+/* Room for the page header when scrolled to after Generate Report */
+.report-preview-card {
+  scroll-margin-top: 90px;
 }
 
 .report-card {
