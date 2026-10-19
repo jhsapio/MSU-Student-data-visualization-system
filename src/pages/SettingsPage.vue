@@ -11,192 +11,150 @@
       </div>
     </div>
 
-    <div class="row q-col-gutter-md">
-      <!-- 1. PROFILE -->
-      <div class="col-12 col-md-6">
-        <q-card class="settings-card shadow-1 border-radius-12 full-height">
-          <q-card-section>
-            <div
-              class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
-            >
-              <q-icon name="person" class="text-maroon" />
-              <span>Profile</span>
-            </div>
+    <q-card class="settings-card shadow-1 border-radius-12">
+      <!-- SECTION TABS -->
+      <q-tabs
+        v-model="section"
+        align="left"
+        no-caps
+        inline-label
+        outside-arrows
+        mobile-arrows
+        active-color="maroon"
+        indicator-color="maroon"
+        class="settings-tabs text-grey-8"
+      >
+        <q-tab
+          v-for="item in sections"
+          :key="item.name"
+          :name="item.name"
+          :icon="item.icon"
+          :label="item.label"
+        />
+      </q-tabs>
 
-            <div class="row items-center q-gutter-md q-mb-md">
-              <q-avatar size="64px" color="maroon" text-color="white">
-                <img
-                  v-if="authStore.user?.photoURL"
-                  :src="authStore.user.photoURL"
-                />
-                <span v-else>{{ initials }}</span>
-              </q-avatar>
-              <div>
+      <q-tab-panels v-model="section" animated class="settings-content">
+        <!-- PROFILE -->
+        <q-tab-panel name="profile">
+          <div class="section-title">
+            <q-icon name="person" class="text-maroon" />
+            <span>Profile</span>
+          </div>
+
+          <div class="row items-center q-gutter-md q-mb-md">
+            <q-avatar size="64px" color="maroon" text-color="white">
+              <img
+                v-if="authStore.user?.photoURL"
+                :src="authStore.user.photoURL"
+              />
+              <span v-else>{{ initials }}</span>
+            </q-avatar>
+            <div>
+              <div class="row items-center q-gutter-sm">
                 <div class="text-subtitle1 text-weight-bold text-grey-9">{{
                   authStore.user?.displayName
                 }}</div>
                 <q-badge color="maroon" text-color="white" :label="roleLabel" />
               </div>
+              <div class="text-body2 text-grey-7">{{
+                authStore.user?.email || '—'
+              }}</div>
             </div>
+          </div>
 
-            <q-separator class="q-mb-md" />
+          <q-separator class="q-mb-md" />
 
-            <div class="q-gutter-sm q-mb-md">
-              <div>
-                <div class="text-caption text-grey-6">Full Name</div>
-                <div class="text-body2 text-grey-9">{{
-                  authStore.user?.displayName || '—'
-                }}</div>
-              </div>
-              <div>
-                <div class="text-caption text-grey-6">Email</div>
-                <div class="text-body2 text-grey-9">{{
-                  authStore.user?.email || '—'
-                }}</div>
-              </div>
-              <div>
-                <div class="text-caption text-grey-6">Current Role</div>
-                <div class="text-body2 text-grey-9">{{ roleLabel }}</div>
-              </div>
-            </div>
+          <dl class="detail-list q-mb-lg">
+            <template v-for="item in profileDetails" :key="item.label">
+              <dt>{{ item.label }}</dt>
+              <dd>{{ item.value || '—' }}</dd>
+            </template>
+          </dl>
 
-            <q-btn
-              outline
-              class="text-maroon"
-              icon="edit"
-              label="Edit Profile"
-              no-caps
-              @click="showEditProfile = true"
-            />
-          </q-card-section>
-        </q-card>
-      </div>
+          <q-btn
+            outline
+            class="text-maroon"
+            icon="edit"
+            label="Edit Profile"
+            no-caps
+            @click="showEditProfile = true"
+          />
+        </q-tab-panel>
 
-      <!-- 2. ACCOUNT & SECURITY -->
-      <div class="col-12 col-md-6">
-        <q-card class="settings-card shadow-1 border-radius-12 full-height">
-          <q-card-section>
-            <div
-              class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
-            >
-              <q-icon name="shield" class="text-maroon" />
-              <span>Account &amp; Security</span>
-            </div>
+        <!-- ACCOUNT & SECURITY -->
+        <q-tab-panel name="security">
+          <div class="section-title">
+            <q-icon name="shield" class="text-maroon" />
+            <span>Account &amp; Security</span>
+          </div>
 
-            <!-- Change Password -->
-            <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
-              >Change Password</div
-            >
-            <div class="text-caption text-grey-6 q-mb-sm">
-              We'll send a password reset link to your registered email
-              address.
-            </div>
-            <div
-              v-if="resetMessage"
-              :class="resetSuccess ? 'text-positive' : 'text-negative'"
-              class="text-caption q-mb-sm"
-            >
-              {{ resetMessage }}
-            </div>
-            <q-btn
-              unelevated
-              class="bg-maroon text-white q-mb-md"
-              icon="mail"
-              label="Send Password Reset Email"
-              no-caps
-              :loading="resetLoading"
-              @click="handleSendReset"
-            />
+          <!-- Change Password -->
+          <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
+            >Change Password</div
+          >
+          <div class="text-caption text-grey-6 q-mb-sm">
+            We'll send a password reset link to your registered email address.
+          </div>
+          <div
+            v-if="resetMessage"
+            :class="resetSuccess ? 'text-positive' : 'text-negative'"
+            class="text-caption q-mb-sm"
+          >
+            {{ resetMessage }}
+          </div>
+          <q-btn
+            unelevated
+            class="bg-maroon text-white q-mb-md"
+            icon="mail"
+            label="Send Password Reset Email"
+            no-caps
+            :loading="resetLoading"
+            @click="handleSendReset"
+          />
 
-            <q-separator class="q-mb-md" />
+          <q-separator class="q-mb-md" />
 
-            <!-- Account Information -->
-            <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
-              >Account Information</div
-            >
-            <div class="row items-center justify-between q-mb-md">
-              <div class="text-body2 text-grey-8">Account Status</div>
-              <q-badge color="positive" text-color="white" label="Active" />
-            </div>
+          <!-- Account Information -->
+          <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
+            >Account Information</div
+          >
+          <dl class="detail-list q-mt-sm">
+            <dt>Account Status</dt>
+            <dd>
+              <q-badge
+                :color="authStore.user?.isActive ? 'positive' : 'negative'"
+                text-color="white"
+                :label="authStore.user?.isActive ? 'Active' : 'Inactive'"
+              />
+            </dd>
+            <dt>Role</dt>
+            <dd>{{ roleLabel }}</dd>
+            <dt>Member since</dt>
+            <dd>{{ formatDate(authStore.user?.createdAt) }}</dd>
+            <dt>Last sign-in</dt>
+            <dd>
+              {{ formatDate(authStore.user?.lastLogin, true) }}
+              <div class="text-caption text-grey-6">Before this session</div>
+            </dd>
+          </dl>
+        </q-tab-panel>
 
-            <q-separator class="q-mb-md" />
+        <!-- ADMIN PANEL (admin only) -->
+        <q-tab-panel v-if="authStore.can('manageUsers')" name="admin">
+          <div class="section-title">
+            <q-icon name="admin_panel_settings" class="text-maroon" />
+            <span>Admin Panel</span>
+          </div>
 
-            <!-- Sign Out -->
-            <q-btn
-              outline
-              color="negative"
-              icon="logout"
-              label="Sign Out"
-              no-caps
-              @click="handleSignOut"
-            />
-          </q-card-section>
-        </q-card>
-      </div>
+          <div class="text-body2 text-grey-7 q-mb-md">
+            Manage system users, roles, pending account requests, and activity
+            logs.
+          </div>
 
-      <!-- ADMIN PANEL (admin only) -->
-      <div v-if="authStore.isAdmin" class="col-12 col-md-6">
-        <q-card class="settings-card shadow-1 border-radius-12 full-height">
-          <q-card-section>
-            <div
-              class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
-            >
-              <q-icon name="admin_panel_settings" class="text-maroon" />
-              <span>Admin Panel</span>
-            </div>
-
-            <div class="text-body2 text-grey-7 q-mb-md">
-              Manage system users, roles, pending account requests, and
-              activity logs.
-            </div>
-
-            <q-btn
-              unelevated
-              class="bg-maroon text-white"
-              icon="admin_panel_settings"
-              label="Go to Admin Panel"
-              no-caps
-              to="/admin"
-            />
-          </q-card-section>
-        </q-card>
-      </div>
-
-      <!-- 3. SYSTEM INFORMATION -->
-      <div class="col-12" :class="authStore.isAdmin ? 'col-md-6' : 'col-md-12'">
-        <q-card class="settings-card shadow-1 border-radius-12 full-height">
-          <q-card-section>
-            <div
-              class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
-            >
-              <q-icon name="info" class="text-maroon" />
-              <span>System Information</span>
-            </div>
-
-            <div class="q-gutter-sm">
-              <div>
-                <div class="text-caption text-grey-6">System Name</div>
-                <div class="text-body2 text-grey-9"
-                  >MSU Student Data Visualization System</div
-                >
-              </div>
-              <div>
-                <div class="text-caption text-grey-6">System Version</div>
-                <div class="text-body2 text-grey-9">0.0.1</div>
-              </div>
-              <div>
-                <div class="text-caption text-grey-6">About</div>
-                <div class="text-body2 text-grey-9">
-                  A centralized platform for visualizing and reporting
-                  student demographic and academic data at Mindanao State
-                  University – Main Campus, Marawi City.
-                </div>
-              </div>
-            </div>
-          </q-card-section>
-        </q-card>
-      </div>
-    </div>
+          <AdminOverview />
+        </q-tab-panel>
+      </q-tab-panels>
+    </q-card>
 
     <!-- EDIT PROFILE DIALOG (UI only, no save wired yet) -->
     <q-dialog v-model="showEditProfile">
@@ -221,8 +179,22 @@
             v-model="editForm.lastName"
             label="Last Name"
           />
-          <q-input outlined dense v-model="editForm.contact" label="Contact Number" />
-          <q-input outlined dense v-model="editForm.college" label="College" />
+          <q-input
+            outlined
+            dense
+            v-model="editForm.contact"
+            label="Contact Number"
+          />
+          <q-select
+            v-if="hasCollege"
+            outlined
+            dense
+            v-model="editForm.college"
+            :options="COLLEGE_OPTIONS"
+            emit-value
+            map-options
+            label="College"
+          />
         </q-card-section>
 
         <q-card-actions align="right">
@@ -246,13 +218,39 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
-import { resetPassword, logoutUser } from '../services/authService.js'
+import { resetPassword } from '../services/authService.js'
+import { COLLEGE_OPTIONS } from '../data/collegeData'
+import { ROLES_WITH_COLLEGE } from '../data/registration.js'
+import AdminOverview from '../components/admin/AdminOverview.vue'
 
 const $q = useQuasar()
+const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+
+// ---- Sections (kept in the URL, e.g. #/settings?section=security) ----
+const sections = computed(() =>
+  [
+    { name: 'profile', label: 'Profile', icon: 'person' },
+    { name: 'security', label: 'Account & Security', icon: 'shield' },
+    {
+      name: 'admin',
+      label: 'Admin Panel',
+      icon: 'admin_panel_settings',
+      adminOnly: true
+    }
+  ].filter(item => !item.adminOnly || authStore.can('manageUsers'))
+)
+
+const section = computed({
+  get: () =>
+    sections.value.some(item => item.name === route.query.section)
+      ? route.query.section
+      : 'profile',
+  set: name => router.replace({ query: { ...route.query, section: name } })
+})
 
 const roleLabels = {
   admin: 'Admin',
@@ -263,6 +261,23 @@ const roleLabels = {
 const roleLabel = computed(
   () => roleLabels[authStore.role] || authStore.role || '—'
 )
+
+// The user doc stores the college code (e.g. "CICS"); show its full name.
+// Codes no longer in the list (e.g. "CAS") are shown as they are.
+const collegeLabel = code =>
+  COLLEGE_OPTIONS.find(option => option.value === code)?.label || code
+
+const hasCollege = computed(() => ROLES_WITH_COLLEGE.includes(authStore.role))
+
+const profileDetails = computed(() => [
+  { label: 'First Name', value: authStore.user?.firstName },
+  { label: 'Last Name', value: authStore.user?.lastName },
+  { label: 'Contact Number', value: authStore.user?.contact },
+  // Only Faculty belong to a college; other roles see their role instead
+  hasCollege.value
+    ? { label: 'College', value: collegeLabel(authStore.user?.college) }
+    : { label: 'Role', value: roleLabel.value }
+])
 
 const initials = computed(() => {
   const name = authStore.user?.displayName || ''
@@ -322,11 +337,14 @@ async function handleSendReset() {
   resetLoading.value = false
 }
 
-// Sign Out
-async function handleSignOut() {
-  await logoutUser()
-  authStore.clearUser()
-  router.push('/login')
+// "September 20, 2026" (or with the time); accounts created before these
+// fields were saved have no date
+function formatDate(date, withTime = false) {
+  if (!date) return 'Not recorded'
+  return date.toLocaleString('en-PH', {
+    dateStyle: 'long',
+    ...(withTime && { timeStyle: 'short' })
+  })
 }
 </script>
 
@@ -343,12 +361,63 @@ async function handleSignOut() {
   border-radius: 12px;
 }
 
-.full-height {
-  height: 100%;
-}
-
 .settings-card {
   background: #ffffff;
   border: 1px solid #eaedf3;
+  overflow: hidden;
+}
+
+.settings-tabs {
+  border-bottom: 1px solid #eaedf3;
+  background: #fcfafa;
+  padding: 0 8px;
+}
+
+.settings-content {
+  background: transparent;
+  min-height: 360px;
+}
+
+.settings-content :deep(.q-tab-panel) {
+  padding: 24px 28px;
+  max-width: 720px;
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.detail-list dt {
+  color: #757575;
+  font-size: 0.85rem;
+}
+
+.detail-list dd {
+  margin: 0;
+  color: #212121;
+}
+
+@media (max-width: 600px) {
+  .detail-list {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .detail-list dd {
+    margin-bottom: 8px;
+  }
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #212121;
+  margin-bottom: 16px;
 }
 </style>

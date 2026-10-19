@@ -41,6 +41,6 @@ const logs = ref([
 ])
 
 function goBack() {
-  router.push({ name: 'admin' })
+  router.push({ name: 'settings', query: { section: 'admin' } })
 }
 </script>

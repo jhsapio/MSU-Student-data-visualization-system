@@ -197,7 +197,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 
 // ---- Student list (individual records are hidden from policy makers) ----
-const canViewStudents = computed(() => authStore.role !== 'policy_maker')
+const canViewStudents = computed(() => authStore.can('viewStudentRecords'))
 const studentsOpen = ref(false)
 const studentsPlace = ref(null)
 const studentsFilters = ref({})

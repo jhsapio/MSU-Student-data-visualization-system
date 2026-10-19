@@ -1,105 +1,112 @@
 <template>
-  <q-page padding>
-    <div class="row items-center justify-between q-mb-lg">
-      <div>
-        <div class="text-h4 text-weight-bold">Users</div>
-        <div class="text-grey-7"
-          >List of registered users and their information.</div
-        >
-      </div>
-      <q-btn
-        color="primary"
-        icon="arrow_back"
-        label="Back"
-        @click="goBack"
-      />
-    </div>
+  <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg">
+    <h1 class="text-h4 text-weight-bold q-mt-none q-mb-lg text-grey-9">
+      Manage user accounts
+    </h1>
 
     <q-input
-      outlined
       v-model="search"
-      label="Search user..."
+      outlined
       dense
-      class="q-mb-md"
+      clearable
+      bg-color="white"
+      placeholder="Search by name or email..."
+      class="search-box q-mb-md"
     >
       <template #prepend>
         <q-icon name="search" />
       </template>
     </q-input>
 
-    <div v-for="roleGroup in roleGroups" :key="roleGroup.role" class="q-mb-lg">
-      <q-card class="group-card">
-        <q-card-section class="group-card__header">
-          <div class="text-h6 text-capitalize role-title">{{ roleGroup.label }}</div>
-        </q-card-section>
+    <q-card flat class="users-card">
+      <q-tabs
+        v-model="activeRole"
+        align="left"
+        no-caps
+        outside-arrows
+        mobile-arrows
+        active-color="maroon"
+        indicator-color="maroon"
+        class="role-tabs text-grey-8"
+      >
+        <q-tab v-for="tab in roleTabs" :key="tab.role" :name="tab.role">
+          <div class="row items-center no-wrap q-gutter-x-sm">
+            <span>{{ tab.label }}</span>
+            <span class="count-pill">{{ tab.users.length }}</span>
+          </div>
+        </q-tab>
+      </q-tabs>
 
-        <q-table
-          :rows="roleGroup.users"
-          :columns="columns"
-          row-key="email"
-          :pagination="{ rowsPerPage: 0 }"
-          :rows-per-page-options="[]"
-          hide-pagination
-          class="users-table"
-        >
-          <template #body-cell-name="props">
-            <q-td class="name-cell">
-              <div class="text-weight-medium">{{ props.value }}</div>
-            </q-td>
-          </template>
+      <q-separator />
 
-          <template #body-cell-email="props">
-            <q-td class="email-cell">
-              <div class="text-grey-8">{{ props.value }}</div>
-            </q-td>
-          </template>
+      <q-table
+        flat
+        :rows="activeUsers"
+        :columns="activeColumns"
+        row-key="id"
+        :loading="loading"
+        :pagination="{ rowsPerPage: 0 }"
+        :rows-per-page-options="[]"
+        hide-pagination
+        :no-data-label="
+          search ? 'No users match your search.' : 'No users in this role yet.'
+        "
+        class="users-table"
+      >
+        <template #body-cell-name="props">
+          <q-td :props="props">
+            <div class="row items-center no-wrap q-gutter-x-sm">
+              <q-avatar size="34px" class="initials">
+                {{ initialsOf(props.row) }}
+              </q-avatar>
+              <span class="text-weight-medium text-grey-9">{{
+                props.row.name
+              }}</span>
+            </div>
+          </q-td>
+        </template>
 
-          <template #body-cell-actions="props">
-            <q-td class="actions-cell">
-              <div class="row items-center justify-center no-wrap">
-                <q-btn
-                  flat
-                  round
-                  color="primary"
-                  icon="edit"
-                  @click="editUser(props.row)"
-                />
+        <template #body-cell-status="props">
+          <q-td :props="props">
+            <span
+              class="status-pill"
+              :class="
+                props.row.isActive ? 'status-pill--on' : 'status-pill--off'
+              "
+            >
+              {{ props.row.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </q-td>
+        </template>
 
-                <q-btn
-                  flat
-                  round
-                  color="negative"
-                  icon="delete"
-                  @click="confirmDeleteUser(props.row)"
-                />
-              </div>
-            </q-td>
-          </template>
-          <template #body-cell-role="props">
-            <q-td class="role-cell">
-              <div class="row justify-center">
-                <q-chip color="primary" text-color="white">{{
-                  props.row.role
-                }}</q-chip>
-              </div>
-            </q-td>
-          </template>
-
-          <template #body-cell-status="props">
-            <q-td class="status-cell">
-              <div class="row justify-center">
-                <q-chip
-                  :color="props.row.status === 'Active' ? 'green' : 'red'"
-                  text-color="white"
-                >
-                  {{ props.row.status }}
-                </q-chip>
-              </div>
-            </q-td>
-          </template>
-        </q-table>
-      </q-card>
-    </div>
+        <template #body-cell-actions="props">
+          <q-td :props="props">
+            <q-btn
+              flat
+              round
+              dense
+              size="sm"
+              color="grey-8"
+              icon="edit"
+              @click="editUser(props.row)"
+            >
+              <q-tooltip>Edit role and status</q-tooltip>
+            </q-btn>
+            <q-btn
+              flat
+              round
+              dense
+              size="sm"
+              color="negative"
+              icon="delete_outline"
+              @click="confirmDeleteUser(props.row)"
+            >
+              <q-tooltip>Delete user</q-tooltip>
+            </q-btn>
+          </q-td>
+        </template>
+      </q-table>
+    </q-card>
 
     <q-dialog v-model="showEditDialog">
       <q-card style="min-width: 420px; border-radius: 16px">
@@ -137,11 +144,7 @@
             color="grey"
             @click="showEditDialog = false"
           />
-          <q-btn
-            color="primary"
-            label="Save Changes"
-            @click="saveUserChanges"
-          />
+          <q-btn color="maroon" label="Save Changes" @click="saveUserChanges" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -173,7 +176,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
-import { useRouter } from 'vue-router'
 import {
   collection,
   deleteDoc,
@@ -182,11 +184,13 @@ import {
   updateDoc
 } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
+import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
 
-const router = useRouter()
 const $q = useQuasar()
 const users = ref([])
+const loading = ref(false)
 const search = ref('')
+const activeRole = ref('admin')
 const showEditDialog = ref(false)
 const showDeleteDialog = ref(false)
 const editingUser = ref(null)
@@ -195,7 +199,7 @@ const editForm = ref({ role: '', status: true })
 
 const roleOptions = [
   { label: 'Admin', value: 'admin' },
-  { label: 'Registrar', value: 'registrar' },
+  { label: 'Registrar Staff', value: 'registrar' },
   { label: 'Faculty', value: 'faculty' },
   { label: 'Policy Maker', value: 'policy_maker' }
 ]
@@ -205,64 +209,118 @@ const statusOptions = [
   { label: 'Inactive', value: false }
 ]
 
-const columns = [
-  { name: 'name', label: 'Name', field: 'name', align: 'left', style: 'width: 220px;' },
-  { name: 'email', label: 'Email', field: 'email', align: 'left', style: 'width: 280px;' },
-  { name: 'role', label: 'Role', field: 'role', align: 'center', style: 'width: 140px;' },
-  { name: 'status', label: 'Status', field: 'status', align: 'center', style: 'width: 120px;' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center', style: 'width: 120px;' }
-]
+const nameColumn = { name: 'name', label: 'Name', field: 'name', align: 'left' }
+const emailColumn = {
+  name: 'email',
+  label: 'Email',
+  field: 'email',
+  align: 'left'
+}
+const collegeColumn = {
+  name: 'college',
+  label: 'College',
+  field: row => row.college || '—',
+  align: 'left'
+}
+const statusColumn = {
+  name: 'status',
+  label: 'Status',
+  field: 'isActive',
+  align: 'left'
+}
+const actionsColumn = {
+  name: 'actions',
+  label: 'Action',
+  field: 'id',
+  align: 'center'
+}
+
+// College is only shown for roles that belong to one college (Faculty)
+const activeColumns = computed(() => [
+  nameColumn,
+  emailColumn,
+  ...(ROLES_WITH_COLLEGE.includes(activeRole.value) ? [collegeColumn] : []),
+  statusColumn,
+  actionsColumn
+])
 
 const filteredUsers = computed(() => {
-  const query = search.value.toLowerCase()
-
-  return users.value.filter(user => {
-    return (
+  const query = (search.value || '').trim().toLowerCase()
+  if (!query) return users.value
+  return users.value.filter(
+    user =>
       user.name.toLowerCase().includes(query) ||
       user.email.toLowerCase().includes(query)
-    )
-  })
+  )
 })
 
-const roleGroups = computed(() => {
-  const groups = [
-    { role: 'admin', label: 'Admin', users: [] },
-    { role: 'registrar', label: 'Registrar', users: [] },
-    { role: 'faculty', label: 'Faculty', users: [] },
-    { role: 'policy_maker', label: 'Policy Maker', users: [] }
-  ]
+// One tab per role, each with its (search-filtered) users
+const roleTabs = computed(() =>
+  roleOptions.map(option => ({
+    role: option.value,
+    label: option.label,
+    users: filteredUsers.value.filter(user => user.role === option.value)
+  }))
+)
 
-  filteredUsers.value.forEach(user => {
-    const group = groups.find(item => item.role === user.role)
-    if (group) {
-      group.users.push(user)
-    }
-  })
+const activeUsers = computed(
+  () => roleTabs.value.find(tab => tab.role === activeRole.value)?.users ?? []
+)
 
-  return groups.filter(group => group.users.length)
-})
+function initialsOf(user) {
+  const parts = user.name.split(' ').filter(Boolean)
+  const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : parts
+  return (
+    letters
+      .map(part => part[0])
+      .join('')
+      .toUpperCase() || '?'
+  )
+}
 
 async function loadUsers() {
-  const snapshot = await getDocs(collection(db, 'users'))
-  users.value = snapshot.docs.map(userDoc => {
-    const user = userDoc.data()
-    return {
-      id: userDoc.id,
-      name:
-        user.displayName ||
-        `${user.firstName || ''} ${user.lastName || ''}`.trim(),
-      email: user.email,
-      role: user.role || 'faculty',
-      status: user.isActive ? 'Active' : 'Inactive'
-    }
-  })
+  loading.value = true
+  try {
+    const snapshot = await getDocs(collection(db, 'users'))
+    // Pending and rejected requests belong on Pending Requests, not here
+    const accounts = snapshot.docs.filter(userDoc => {
+      const user = userDoc.data()
+      return !user.pendingApproval && !user.rejected
+    })
+    users.value = accounts
+      .map(userDoc => {
+        const user = userDoc.data()
+        return {
+          id: userDoc.id,
+          name:
+            user.displayName ||
+            [user.firstName, user.middleName, user.lastName]
+              .filter(Boolean)
+              .join(' ')
+              .trim() ||
+            user.email,
+          email: user.email || '',
+          role: user.role || 'faculty',
+          college: user.college || '',
+          isActive: !!user.isActive
+        }
+      })
+      .sort((a, b) => a.name.localeCompare(b.name))
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to load users.'
+    })
+  } finally {
+    loading.value = false
+  }
 }
 
 function editUser(user) {
   editingUser.value = user
   editForm.value = {
     role: user.role,
-    status: user.status === 'Active'
+    status: user.isActive
   }
   showEditDialog.value = true
 }
@@ -312,79 +370,85 @@ async function deleteUser() {
   }
 }
 
-function goBack() {
-  router.push({ name: 'admin' })
-}
-
 onMounted(loadUsers)
 </script>
 
 <style scoped>
-:deep(.q-table__bottom) {
-  display: none;
+.search-box {
+  max-width: 420px;
 }
 
-:deep(.users-table .q-table__middle) {
+.users-card {
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
   overflow: hidden;
 }
 
-:deep(.users-table th),
-:deep(.users-table td) {
-  vertical-align: middle;
+.role-tabs :deep(.q-tab) {
+  padding: 0 20px;
+  min-height: 52px;
 }
 
-:deep(.users-table thead th) {
-  background: #f5f7ff;
-  color: #34495e;
-  font-weight: 700;
-  font-size: 0.92rem;
-  padding-left: 16px;
-  padding-right: 16px;
+.role-tabs :deep(.q-tab__label) {
+  font-weight: 600;
 }
 
-:deep(.users-table tbody tr) {
-  transition: background-color 0.2s ease;
-}
-
-:deep(.users-table tbody tr:hover) {
-  background: #f9fbff;
-}
-
-:deep(.users-table td) {
-  padding-top: 12px;
-  padding-bottom: 12px;
-  padding-left: 16px;
-  padding-right: 16px;
-}
-
-.name-cell {
-  width: 220px;
-}
-
-.email-cell {
-  width: 280px;
-}
-
-.role-cell,
-.status-cell,
-.actions-cell {
-  width: 120px;
+.count-pill {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f1f1f1;
+  color: #555;
+  font-size: 0.75rem;
+  font-weight: 600;
   text-align: center;
 }
 
-.group-card {
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+.role-tabs :deep(.q-tab--active) .count-pill {
+  background: #800000;
+  color: #fff;
 }
 
-.group-card__header {
-  background: linear-gradient(90deg, #800000 0%, #a00000 100%);
-  border-bottom: 1px solid #e6ebf5;
+.users-table :deep(thead th) {
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 12px 16px;
 }
 
-.role-title {
-  color: #ffffff;
+.users-table :deep(tbody td) {
+  padding: 10px 16px;
+  height: 56px;
+}
+
+.users-table :deep(tbody tr:hover) {
+  background: #fdf6f6;
+}
+
+.initials {
+  background: #f6e7e7;
+  color: #800000;
+  font-size: 0.8rem;
   font-weight: 700;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.status-pill--on {
+  background: #e7f6ec;
+  color: #1e7b3c;
+}
+
+.status-pill--off {
+  background: #f1f1f1;
+  color: #6b7280;
 }
 </style>

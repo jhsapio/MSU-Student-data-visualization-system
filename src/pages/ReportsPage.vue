@@ -78,29 +78,45 @@
             icon="assessment"
             label="Generate Report"
             :loading="generating"
-            @click="generate"
+            @click="generateAndShow"
           />
         </div>
       </q-card-section>
     </q-card>
 
     <!-- 3. REPORT -->
-    <q-card class="shadow-1 report-card border-radius-12 report-preview-card">
+    <q-card
+      ref="previewCard"
+      class="shadow-1 report-card border-radius-12 report-preview-card"
+      :class="{ 'report-preview-card--new': highlight }"
+    >
       <q-card-section>
         <div class="row items-center justify-between q-mb-md no-print">
           <div class="section-title q-mb-none">
             <q-icon name="description" class="text-maroon" size="22px" />
             <span>Report Preview</span>
           </div>
-          <q-btn
-            outline
-            no-caps
-            color="maroon"
-            icon="print"
-            label="Print"
-            :disable="!report"
-            @click="printReport"
-          />
+          <div class="row q-gutter-sm">
+            <q-btn
+              outline
+              no-caps
+              color="maroon"
+              icon="table_view"
+              label="Download Excel"
+              :disable="!report || stale"
+              :loading="downloading"
+              @click="downloadExcel"
+            />
+            <q-btn
+              outline
+              no-caps
+              color="maroon"
+              icon="print"
+              label="Print"
+              :disable="!report"
+              @click="printReport"
+            />
+          </div>
         </div>
 
         <q-banner
@@ -236,12 +252,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Chart } from 'chart.js'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import ActiveFilterChips from '../components/explore/ActiveFilterChips.vue'
 import ReportSection from '../components/reports/ReportSection.vue'
+import { useQuasar } from 'quasar'
 import { useAuthStore } from '../stores/authStore'
+import { downloadReportExcel } from '../data/reportExcel'
 import {
   SEXES,
   createFilters,
@@ -255,6 +273,7 @@ import {
   termLabel
 } from '../data/reportData'
 
+const $q = useQuasar()
 const authStore = useAuthStore()
 
 const formatNumber = n => n.toLocaleString('en-US')
@@ -336,20 +355,28 @@ const PARTS = [
     label: 'Enrollment Trend',
     note: () => 'Student count per term'
   },
+  // Not in the student records yet: listed, but left unchecked by default
   {
     key: 'status',
     label: 'Enrollment Status (Retention)',
-    note: () => 'No data yet'
+    note: () => 'No data yet',
+    pending: true
   },
-  { key: 'graduates', label: 'Graduates', note: () => 'No data yet' },
+  {
+    key: 'graduates',
+    label: 'Graduates',
+    note: () => 'No data yet',
+    pending: true
+  },
   {
     key: 'grades',
     label: 'Academic Performance (Grades)',
-    note: () => 'No data yet'
+    note: () => 'No data yet',
+    pending: true
   }
 ]
 
-const included = ref(PARTS.map(part => part.key))
+const included = ref(PARTS.filter(part => !part.pending).map(part => part.key))
 
 const partOptions = computed(() =>
   PARTS.map(part => ({
@@ -368,6 +395,10 @@ function selectAll() {
 const generating = ref(false)
 const report = ref(null)
 const stale = ref(false)
+const previewCard = ref(null)
+// Briefly true after Generate Report, to play the "new report" animation
+const highlight = ref(false)
+let highlightTimer
 
 function buildSections(snapshot, wanted, students, trend) {
   const sections = []
@@ -468,8 +499,38 @@ function buildSections(snapshot, wanted, students, trend) {
 
 async function generate() {
   generating.value = true
-  const snapshot = { ...filters.value }
-  const wanted = [...included.value]
+  try {
+    report.value = await buildReport({ ...filters.value }, [...included.value])
+    stale.value = false
+    return true
+  } catch (error) {
+    // Keep the previous report (if any) so the page doesn't go blank
+    console.error('Report generation failed:', error)
+    $q.notify({
+      type: 'negative',
+      message: "Couldn't generate the report. Please try again."
+    })
+  } finally {
+    generating.value = false
+  }
+  return false
+}
+
+// The Generate Report button: generates, then scrolls down to the report
+async function generateAndShow() {
+  if (!(await generate())) return
+  await nextTick()
+  previewCard.value?.$el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+  // Restart the animation even if Generate is clicked again quickly
+  clearTimeout(highlightTimer)
+  highlight.value = false
+  await nextTick()
+  highlight.value = true
+  highlightTimer = setTimeout(() => (highlight.value = false), 1600)
+}
+
+async function buildReport(snapshot, wanted) {
   const [students, trend] = await Promise.all([
     queryStudents(snapshot),
     wanted.includes('trend') ? countByTerm(snapshot) : []
@@ -486,7 +547,7 @@ async function generate() {
   const sections = buildSections(snapshot, wanted, students, trend)
   const hasSummary = wanted.includes('summary')
 
-  report.value = {
+  return {
     termLabel: termLabel(snapshot.term),
     // Listed in the order they appear in the report
     contents: [
@@ -530,8 +591,6 @@ async function generate() {
       : null,
     sections
   }
-  stale.value = false
-  generating.value = false
 }
 
 watch(
@@ -557,6 +616,7 @@ onMounted(() => {
   generate()
 })
 onUnmounted(() => {
+  clearTimeout(highlightTimer)
   document.body.classList.remove('reports-print-mode')
   window.removeEventListener('beforeprint', resizeCharts)
   window.removeEventListener('afterprint', resizeCharts)
@@ -565,11 +625,77 @@ onUnmounted(() => {
 function printReport() {
   window.print()
 }
+
+// ---- Excel download ----
+const downloading = ref(false)
+
+async function downloadExcel() {
+  downloading.value = true
+  try {
+    const term = report.value.termLabel.replace(/[^A-Za-z0-9]+/g, '-')
+    const date = new Date().toISOString().slice(0, 10)
+    await downloadReportExcel(
+      report.value,
+      `Student-Population-Report-${term}-${date}.xlsx`
+    )
+  } catch (error) {
+    console.error('Excel download failed:', error)
+    $q.notify({
+      type: 'negative',
+      message: "Couldn't create the Excel file. Please try again."
+    })
+  } finally {
+    downloading.value = false
+  }
+}
 </script>
 
 <style scoped>
 .border-radius-12 {
   border-radius: 12px;
+}
+
+/* Room for the page header when scrolled to after Generate Report */
+.report-preview-card {
+  scroll-margin-top: 90px;
+}
+
+/* After Generate Report: the card glows maroon and the report slides up */
+.report-preview-card--new {
+  animation: report-glow 1.6s ease-out;
+}
+
+.report-preview-card--new .report-document {
+  animation: report-rise 0.6s ease-out 0.25s backwards;
+}
+
+@keyframes report-glow {
+  0%,
+  30% {
+    box-shadow: 0 0 0 3px rgba(128, 0, 0, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgba(128, 0, 0, 0);
+  }
+}
+
+@keyframes report-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* No motion for users who turned animations off in their device settings */
+@media (prefers-reduced-motion: reduce) {
+  .report-preview-card--new,
+  .report-preview-card--new .report-document {
+    animation: none;
+  }
 }
 
 .report-card {

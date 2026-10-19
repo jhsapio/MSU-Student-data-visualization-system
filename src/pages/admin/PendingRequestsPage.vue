@@ -31,25 +31,84 @@
       <q-table
         :rows="filteredRequests"
         :columns="columns"
-        row-key="email"
+        row-key="id"
+        :loading="loading"
         :pagination="{ rowsPerPage: 0 }"
         :rows-per-page-options="[]"
         hide-pagination
+        no-data-label="No pending requests."
       >
+        <template #body-cell-name="props">
+          <q-td :props="props">
+            <div class="text-weight-medium">{{ props.row.name }}</div>
+            <div class="text-caption text-grey-7">
+              {{ props.row.contact || '—' }}
+            </div>
+            <q-badge
+              v-if="props.row.source === 'legacy'"
+              outline
+              color="orange-9"
+              label="Old request"
+              class="q-mt-xs"
+            >
+              <q-tooltip max-width="260px">
+                Made before email verification was added. Its password is stored
+                in plain text; approving or rejecting removes it.
+              </q-tooltip>
+            </q-badge>
+          </q-td>
+        </template>
+
+        <template #body-cell-role="props">
+          <q-td :props="props">
+            <q-select
+              v-model="props.row.role"
+              :options="ROLE_OPTIONS"
+              emit-value
+              map-options
+              dense
+              outlined
+              options-dense
+              class="role-select"
+            />
+          </q-td>
+        </template>
+
+        <template #body-cell-emailVerified="props">
+          <q-td :props="props">
+            <q-badge
+              v-if="props.row.emailVerified"
+              color="positive"
+              label="Verified"
+            />
+            <q-badge v-else color="grey-6" label="Not verified">
+              <q-tooltip>
+                They'll need to verify their email before they can log in.
+              </q-tooltip>
+            </q-badge>
+          </q-td>
+        </template>
+
         <template #body-cell-actions="props">
-          <q-td class="text-center">
+          <q-td :props="props">
             <q-btn
               dense
+              unelevated
+              no-caps
               color="primary"
               label="Approve"
+              :loading="busyId === props.row.id"
+              :disable="!!busyId"
               @click="approveRequest(props.row)"
             />
             <q-btn
               dense
-              color="negative"
               flat
+              no-caps
+              color="negative"
               label="Reject"
               class="q-ml-sm"
+              :disable="!!busyId"
               @click="rejectRequest(props.row)"
             />
           </q-td>
@@ -63,77 +122,132 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
-import { collection, getDocs } from 'firebase/firestore'
-import { db } from '../../firebase/config.js'
 import {
   approveAccountRequest,
-  rejectAccountRequest
+  approveRegistration,
+  listPendingRequests,
+  rejectAccountRequest,
+  rejectRegistration
 } from '../../services/userService.js'
+import { SELF_REGISTER_ROLES } from '../../data/registration.js'
+import { COLLEGE_OPTIONS } from '../../data/collegeData'
 
 const router = useRouter()
 const $q = useQuasar()
 const requests = ref([])
 const search = ref('')
+const loading = ref(false)
+// The request being approved/rejected right now
+const busyId = ref('')
+
+// Admins can be made from the Users page; requests get the other roles
+const ROLE_OPTIONS = SELF_REGISTER_ROLES
+
+const collegeLabel = code =>
+  COLLEGE_OPTIONS.find(option => option.value === code)?.label || code || '—'
 
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left' },
-  { name: 'email', label: 'Email', field: 'email' },
-  { name: 'role', label: 'Role', field: 'role' },
-  { name: 'actions', label: 'Actions', field: 'actions' }
+  { name: 'email', label: 'Email', field: 'email', align: 'left' },
+  {
+    name: 'college',
+    label: 'College',
+    field: 'college',
+    format: collegeLabel,
+    align: 'left'
+  },
+  { name: 'role', label: 'Role', field: 'role', align: 'left' },
+  {
+    name: 'emailVerified',
+    label: 'Email',
+    field: 'emailVerified',
+    align: 'center'
+  },
+  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' }
 ]
 
 const filteredRequests = computed(() => {
   const query = search.value.toLowerCase()
-
-  return requests.value.filter(request => {
-    return (
+  return requests.value.filter(
+    request =>
       request.name.toLowerCase().includes(query) ||
       request.email.toLowerCase().includes(query)
-    )
-  })
+  )
 })
 
 async function loadRequests() {
-  const snapshot = await getDocs(collection(db, 'accountRequests'))
-  requests.value = snapshot.docs.map(requestDoc => ({
-    id: requestDoc.id,
-    name: `${requestDoc.data().firstName || ''} ${requestDoc.data().lastName || ''}`.trim(),
-    email: requestDoc.data().email,
-    role: requestDoc.data().role || 'faculty',
-    password: requestDoc.data().password,
-    college: requestDoc.data().college || '',
-    contact: requestDoc.data().contact || ''
-  }))
+  loading.value = true
+  try {
+    const items = await listPendingRequests()
+    requests.value = items.map(item => ({
+      ...item,
+      name: [item.firstName, item.middleName, item.lastName]
+        .filter(Boolean)
+        .join(' ')
+    }))
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to load requests.'
+    })
+  } finally {
+    loading.value = false
+  }
 }
 
 async function approveRequest(request) {
+  busyId.value = request.id
   try {
-    await approveAccountRequest(request.id, request)
+    if (request.source === 'legacy') {
+      await approveAccountRequest(request.id, {
+        ...request.legacyData,
+        role: request.role
+      })
+    } else {
+      await approveRegistration(request.id, request.role)
+    }
     await loadRequests()
-    $q.notify({ type: 'positive', message: 'User approved.' })
+    $q.notify({ type: 'positive', message: `${request.name} approved.` })
   } catch (error) {
     $q.notify({
       type: 'negative',
       message: error.message || 'Unable to approve.'
     })
+  } finally {
+    busyId.value = ''
   }
 }
 
-async function rejectRequest(request) {
-  try {
-    await rejectAccountRequest(request.id)
-    await loadRequests()
-    $q.notify({ type: 'positive', message: 'Request rejected.' })
-  } catch (error) {
-    $q.notify({
-      type: 'negative',
-      message: error.message || 'Unable to reject.'
-    })
-  }
+function rejectRequest(request) {
+  $q.dialog({
+    title: 'Reject request?',
+    message: `${request.name} (${request.email}) won't be able to log in.`,
+    cancel: { flat: true, noCaps: true, label: 'Cancel' },
+    ok: { color: 'negative', noCaps: true, label: 'Reject' },
+    persistent: true
+  }).onOk(async () => {
+    busyId.value = request.id
+    try {
+      if (request.source === 'legacy') {
+        await rejectAccountRequest(request.id)
+      } else {
+        await rejectRegistration(request.id)
+      }
+      await loadRequests()
+      $q.notify({ type: 'positive', message: 'Request rejected.' })
+    } catch (error) {
+      $q.notify({
+        type: 'negative',
+        message: error.message || 'Unable to reject.'
+      })
+    } finally {
+      busyId.value = ''
+    }
+  })
 }
 
 function goBack() {
-  router.push({ name: 'admin' })
+  router.push({ name: 'settings', query: { section: 'admin' } })
 }
 
 onMounted(loadRequests)
@@ -142,5 +256,9 @@ onMounted(loadRequests)
 <style scoped>
 :deep(.q-table__bottom) {
   display: none;
+}
+
+.role-select {
+  min-width: 170px;
 }
 </style>

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { db } from '../firebase/config.js'
 import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore'
+import { hasPermission } from '../data/permissions.js'
 
 export const useAuthStore = defineStore('auth', () => {
 
@@ -13,6 +14,9 @@ export const useAuthStore = defineStore('auth', () => {
   const isAdmin = computed(() => role.value === 'admin')
   const isRegistrar = computed(() => role.value === 'registrar')
   const isFaculty = computed(() => role.value === 'faculty')
+
+  // Whether the signed-in user's role allows a permission (data/permissions.js)
+  const can = permission => hasPermission(role.value, permission)
 
   async function fetchUserRole(firebaseUser) {
     try {
@@ -32,7 +36,12 @@ export const useAuthStore = defineStore('auth', () => {
           firstName: data.firstName || '',
           lastName: data.lastName || '',
           contact: data.contact || '',
-          college: data.college || ''
+          college: data.college || '',
+          // Firestore Timestamps → Date; null when the account predates them
+          createdAt: data.createdAt?.toDate?.() ?? null,
+          // The sign-in before this one (lastLogin is updated just below)
+          lastLogin: data.lastLogin?.toDate?.() ?? null,
+          isActive: data.isActive !== false
         }
         role.value = data.role
         await updateDoc(doc(db, 'users', firebaseUser.uid), {
@@ -60,6 +69,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAdmin,
     isRegistrar,
     isFaculty,
+    can,
     fetchUserRole,
     clearUser
   }

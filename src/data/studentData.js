@@ -277,7 +277,11 @@ async function generateTerm(termKey) {
         // getProgramHistory() is oldest first
         const history = getProgramHistory(program, TERM_COUNT)
         const count = history[history.length - 1 - termIndex].value
-        const breakdown = getProgramBreakdown(college, { value: count })
+        // Keeps the program's real year levels for the current semester
+        const breakdown = getProgramBreakdown(college, {
+          ...program,
+          value: count
+        })
 
         breakdown.forEach((year, yearIndex) => {
           const sexes = shuffle(random, [

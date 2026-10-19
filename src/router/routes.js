@@ -91,13 +91,17 @@ const routes = [
         path: 'upload',
         name: 'upload',
         component: () => import('../pages/UploadPage.vue'),
+<<<<<<< HEAD
         meta: { requiresAuth: true, roles: ['admin', 'registrar'] }
+=======
+        meta: { requiresAuth: true, permission: 'uploadData' }
+>>>>>>> 84bdeb3f865af7b821132e1d7792395f73d34e2b
       },
       {
         path: 'records',
         name: 'records',
         component: () => import('../pages/RecordsPage.vue'),
-        meta: { requiresAuth: true }
+        meta: { requiresAuth: true, permission: 'manageStudentRecords' }
       },
       {
         path: 'address',
@@ -133,25 +137,25 @@ const routes = [
         path: 'admin',
         name: 'admin',
         component: () => import('../pages/AdminPage.vue'),
-        meta: { requiresAuth: true, requiresAdmin: true }
+        meta: { requiresAuth: true, permission: 'manageUsers' }
       },
       {
         path: 'admin/users',
         name: 'admin-users',
         component: () => import('../pages/admin/UsersPage.vue'),
-        meta: { requiresAuth: true, requiresAdmin: true }
+        meta: { requiresAuth: true, permission: 'manageUsers' }
       },
       {
         path: 'admin/pending-requests',
         name: 'admin-pending-requests',
         component: () => import('../pages/admin/PendingRequestsPage.vue'),
-        meta: { requiresAuth: true, requiresAdmin: true }
+        meta: { requiresAuth: true, permission: 'manageUsers' }
       },
       {
         path: 'admin/activity-logs',
         name: 'admin-activity-logs',
         component: () => import('../pages/admin/ActivityLogsPage.vue'),
-        meta: { requiresAuth: true, requiresAdmin: true }
+        meta: { requiresAuth: true, permission: 'viewActivityLogs' }
       }
     ]
   },
