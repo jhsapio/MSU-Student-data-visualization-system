@@ -47,18 +47,17 @@
           @click="openCollege(college)"
           @keydown.enter.self="openCollege(college)"
         >
-          <span
-            class="college-badge"
-            :style="{ background: college.color + '1f' }"
+          <div
+            class="college-header"
+            :style="{
+              background: college.color,
+              color: textColorOn(college.color)
+            }"
           >
-            <span
-              class="college-badge__dot"
-              :style="{ background: college.color }"
-            ></span>
-            {{ college.label }}
-          </span>
-          <div class="college-name" :title="college.name">
-            {{ college.name }}
+            <div class="college-header__code">{{ college.label }}</div>
+            <div class="college-header__name" :title="college.name">
+              {{ college.name }}
+            </div>
           </div>
 
           <div class="college-stats">
@@ -126,6 +125,25 @@ const programCount = college =>
 
 const formatNumber = n => n.toLocaleString()
 
+// White or near-black, whichever has more contrast on the college color
+// (white is unreadable on the lighter ones like CBAA's amber)
+const DARK_TEXT = '#111827'
+
+const luminance = hex => {
+  const channels = [1, 3, 5].map(i => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+}
+
+const textColorOn = hex => {
+  const bg = luminance(hex)
+  const onWhite = 1.05 / (bg + 0.05)
+  const onDark = (bg + 0.05) / (luminance(DARK_TEXT) + 0.05)
+  return onWhite >= onDark ? '#ffffff' : DARK_TEXT
+}
+
 // Counted from the student records themselves, so each card matches the
 // number of rows on that college's records page
 const loading = ref(true)
@@ -177,34 +195,28 @@ function openCollege(college) {
   color: var(--text-muted);
 }
 
-/* Dark text on a light tint of the college color keeps contrast readable
-   for every college color */
-.college-badge {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: var(--text-strong);
+/* Colored band across the top of the card; the negative margins stretch it
+   over the card's 16px padding so it reaches the rounded edges */
+.college-header {
+  margin: -16px -16px 0;
+  padding: 14px 16px 12px;
+  border-radius: 14px 14px 0 0;
 }
 
-.college-badge__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.college-header__code {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
 }
 
-.college-name {
-  margin-top: 8px;
+.college-header__name {
+  margin-top: 4px;
   min-height: 2.5em;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 500;
   line-height: 1.25;
-  color: var(--text-body);
+  opacity: 0.92;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -218,8 +230,6 @@ function openCollege(college) {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-divider);
 }
 
 .college-stats__value {
