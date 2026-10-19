@@ -91,16 +91,18 @@ const routes = [
         path: 'upload',
         name: 'upload',
         component: () => import('../pages/UploadPage.vue'),
-<<<<<<< HEAD
-        meta: { requiresAuth: true, roles: ['admin', 'registrar'] }
-=======
         meta: { requiresAuth: true, permission: 'uploadData' }
->>>>>>> 84bdeb3f865af7b821132e1d7792395f73d34e2b
       },
       {
         path: 'records',
         name: 'records',
         component: () => import('../pages/RecordsPage.vue'),
+        meta: { requiresAuth: true, permission: 'manageStudentRecords' }
+      },
+      {
+        path: 'records/:college',
+        name: 'college-records',
+        component: () => import('../pages/records/CollegeRecordsPage.vue'),
         meta: { requiresAuth: true, permission: 'manageStudentRecords' }
       },
       {
