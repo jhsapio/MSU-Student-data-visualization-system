@@ -106,6 +106,12 @@ const routes = [
         meta: { requiresAuth: true, permission: 'manageStudentRecords' }
       },
       {
+        path: 'reports',
+        name: 'reports',
+        component: () => import('../pages/ReportsPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
         path: 'address',
         name: 'address',
         component: () => import('../pages/AddressPage.vue'),
