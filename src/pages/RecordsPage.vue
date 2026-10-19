@@ -47,7 +47,11 @@
           @click="openCollege(college)"
           @keydown.enter.self="openCollege(college)"
         >
-          <div class="college-header" :style="{ background: college.color }">
+          <div
+            class="college-header"
+            :style="{ background: headerBackground(college.color) }"
+          >
+            <q-icon name="school" class="college-header__mark" />
             <div class="college-header__code">{{ college.label }}</div>
             <div class="college-header__name" :title="college.name">
               {{ college.name }}
@@ -119,6 +123,24 @@ const programCount = college =>
 
 const formatNumber = n => n.toLocaleString()
 
+// The college colors are bright chart colors. The header softens them a
+// little (a light slate blend) and fades to the plain color on the right,
+// so it reads calm without turning dark or pastel
+const SLATE = [51, 65, 85] // #334155
+
+const blend = (hex, amount) =>
+  'rgb(' +
+  [1, 3, 5]
+    .map((start, i) => {
+      const channel = parseInt(hex.slice(start, start + 2), 16)
+      return Math.round(channel * (1 - amount) + SLATE[i] * amount)
+    })
+    .join(', ') +
+  ')'
+
+const headerBackground = hex =>
+  `linear-gradient(135deg, ${blend(hex, 0.22)} 0%, ${blend(hex, 0.05)} 100%)`
+
 // Counted from the student records themselves, so each card matches the
 // number of rows on that college's records page
 const loading = ref(true)
@@ -170,28 +192,43 @@ function openCollege(college) {
   color: var(--text-muted);
 }
 
-/* Solid college color behind the acronym and name. The negative margins
+/* Muted college color behind the acronym and name. The negative margins
    stretch it over the card's 16px padding to the top and side edges */
 .college-header {
+  position: relative;
+  overflow: hidden;
   margin: -16px -16px 0;
-  padding: 12px 16px;
+  padding: 16px 64px 16px 16px;
   border-radius: 14px 14px 0 0;
   color: #ffffff;
-  /* Keeps the white text readable on the lighter college colors */
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  /* Keeps the white text readable on the lighter colors (e.g. CBAA) */
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.3);
+}
+
+/* Faint oversized icon tucked into the right corner for a little depth */
+.college-header__mark {
+  position: absolute;
+  right: -10px;
+  bottom: -14px;
+  font-size: 84px;
+  opacity: 0.14;
+  text-shadow: none;
+  pointer-events: none;
 }
 
 .college-header__code {
-  font-size: 1.35rem;
+  font-size: 1.15rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
   line-height: 1.2;
 }
 
 .college-header__name {
   margin-top: 2px;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 400;
-  line-height: 1.25;
+  line-height: 1.3;
+  opacity: 0.95;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -208,8 +245,8 @@ function openCollege(college) {
 }
 
 .college-stats__value {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 600;
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
 }
