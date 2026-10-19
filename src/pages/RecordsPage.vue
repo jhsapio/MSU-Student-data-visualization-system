@@ -42,18 +42,16 @@
         class="col-12 col-sm-6 col-md-4 col-xl-3"
       >
         <q-card
-          class="dash-card dash-card--clickable"
+          class="dash-card dash-card--clickable college-card"
+          :style="{
+            background: college.color,
+            color: textColorOn(college.color)
+          }"
           tabindex="0"
           @click="openCollege(college)"
           @keydown.enter.self="openCollege(college)"
         >
-          <div
-            class="college-header"
-            :style="{
-              background: college.color,
-              color: textColorOn(college.color)
-            }"
-          >
+          <div class="college-header">
             <div class="college-header__code">{{ college.label }}</div>
             <div class="college-header__name" :title="college.name">
               {{ college.name }}
@@ -195,16 +193,31 @@ function openCollege(college) {
   color: var(--text-muted);
 }
 
-/* Colored band across the top of the card; the negative margins stretch it
-   over the card's 16px padding so it reaches the rounded edges */
-.college-header {
-  margin: -16px -16px 0;
-  padding: 14px 16px 12px;
-  border-radius: 14px 14px 0 0;
+/* The whole card is the college's solid color. Text, dividers and the
+   footer follow the card's text color (white or dark, set per college) */
+.college-card {
+  border-color: transparent;
+}
+
+.college-card .dash-card__footer {
+  color: inherit;
+  border-top-color: currentColor;
+  border-top-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.college-card .dash-card__cta,
+.college-card.dash-card--clickable:hover .dash-card__cta,
+.college-card.dash-card--clickable:focus-visible .dash-card__cta {
+  color: inherit;
+}
+
+.college-card:focus-visible {
+  outline: 3px solid var(--msu-maroon);
+  outline-offset: 2px;
 }
 
 .college-header__code {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1.2;
@@ -213,10 +226,9 @@ function openCollege(college) {
 .college-header__name {
   margin-top: 4px;
   min-height: 2.5em;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.25;
-  opacity: 0.92;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -230,17 +242,19 @@ function openCollege(college) {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid currentColor;
+  border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent);
 }
 
 .college-stats__value {
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--text-strong);
   font-variant-numeric: tabular-nums;
 }
 
 .college-stats__label {
   font-size: 0.75rem;
-  color: var(--text-muted);
+  font-weight: 500;
 }
 </style>
