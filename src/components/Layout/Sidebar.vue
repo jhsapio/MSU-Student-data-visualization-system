@@ -95,6 +95,7 @@ const navItems = computed(() => {
     { to: '/age-distribution', icon: 'cake', label: 'Age Distribution' },
     { to: '/grade-distribution', icon: 'grading', label: 'Grades by Subject' },
     { to: '/address', icon: 'location_on', label: 'Address' },
+    { to: '/reports', icon: 'description', label: 'Reports' },
     {
       to: '/upload',
       icon: 'upload_file',
