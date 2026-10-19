@@ -194,6 +194,13 @@ const CHARTS = [
     keywords: ['custom', 'advanced', 'filter', 'query', 'list', 'export'],
     card: 'card-custom-search',
     block: 'start'
+  },
+  {
+    title: 'Reports',
+    caption: 'Generate a report and download it as Excel or print it',
+    icon: 'description',
+    keywords: ['report', 'generate', 'download', 'excel', 'print', 'pdf'],
+    route: { name: 'reports' }
   }
 ].map(chart => ({ ...chart, key: `chart:${chart.title}`, group: 'chart' }))
 
