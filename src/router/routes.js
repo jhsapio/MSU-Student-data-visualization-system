@@ -82,6 +82,12 @@ const routes = [
         meta: { requiresAuth: true }
       },
       {
+        path: 'grade-distribution',
+        name: 'grade-distribution',
+        component: () => import('../pages/GradeDistributionPage.vue'),
+        meta: { requiresAuth: true }
+      },
+      {
         path: 'upload',
         name: 'upload',
         component: () => import('../pages/UploadPage.vue'),
@@ -94,10 +100,10 @@ const routes = [
         meta: { requiresAuth: true, permission: 'manageStudentRecords' }
       },
       {
-        path: 'reports',
-        name: 'reports',
-        component: () => import('../pages/ReportsPage.vue'),
-        meta: { requiresAuth: true }
+        path: 'records/:college',
+        name: 'college-records',
+        component: () => import('../pages/records/CollegeRecordsPage.vue'),
+        meta: { requiresAuth: true, permission: 'manageStudentRecords' }
       },
       {
         path: 'address',

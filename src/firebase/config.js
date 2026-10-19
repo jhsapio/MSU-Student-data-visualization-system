@@ -1,5 +1,10 @@
 import { initializeApp, getApps, getApp } from 'firebase/app'
-import { getAuth, setPersistence, inMemoryPersistence } from 'firebase/auth'
+import {
+  getAuth,
+  setPersistence,
+  inMemoryPersistence,
+  browserSessionPersistence
+} from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
 const firebaseConfig = {
@@ -16,7 +21,7 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig)
 
 // Main Auth (used for login)
 export const auth = getAuth(app)
-setPersistence(auth, inMemoryPersistence).catch(error => {
+setPersistence(auth, browserSessionPersistence).catch(error => {
   console.error('Failed to set auth persistence:', error)
 })
 

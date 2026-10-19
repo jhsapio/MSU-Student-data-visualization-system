@@ -458,6 +458,82 @@
         </q-card>
       </div>
     </div>
+
+    <!-- CGPA distribution -->
+    <q-card
+      id="card-cgpa"
+      class="dash-card dash-card--clickable q-mt-md"
+      tabindex="0"
+      @click="goToGradeDistribution"
+      @keydown.enter.self="goToGradeDistribution"
+    >
+      <div class="dash-card__menu">
+        <q-btn
+          flat
+          round
+          dense
+          icon="more_vert"
+          size="sm"
+          color="grey-7"
+          aria-label="More actions"
+          @click.stop
+        >
+          <q-menu anchor="bottom right" self="top right">
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                @click.stop="downloadSummaryReport('CGPA')"
+              >
+                <q-item-section>Download Summary Report</q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-btn>
+      </div>
+
+      <div class="dash-card__header">
+        <div class="dash-card__title">Students by CGPA</div>
+        <div class="dash-card__subtitle">Cumulative Grade Point Average</div>
+        <div class="age-summary">
+          <span>
+            <strong>{{ formatNumber(cgpaStats.total) }}</strong>
+            students
+          </span>
+          <span class="age-summary__dot">·</span>
+          <span>
+            Average CGPA <strong>{{ cgpaStats.average.toFixed(2) }}</strong>
+          </span>
+          <span class="age-summary__dot">·</span>
+          <span>
+            Median <strong>{{ cgpaStats.median.toFixed(2) }}</strong>
+          </span>
+        </div>
+      </div>
+
+      <div class="dash-card__body">
+        <div class="cgpa-chart">
+          <div v-if="cgpaError" class="cgpa-chart__error">
+            Couldn't load student CGPAs.
+          </div>
+          <Bar
+            v-else
+            :data="cgpaChartData"
+            :options="cgpaChartOptions"
+            aria-label="Number of students per CGPA range"
+          />
+          <q-inner-loading :showing="cgpaLoading" color="maroon" />
+        </div>
+      </div>
+
+      <div class="dash-card__footer">
+        <span class="dash-card__cta">
+          View grades by subject
+          <q-icon name="chevron_right" size="18px" />
+        </span>
+      </div>
+    </q-card>
+
     <!-- Custom search -->
     <q-card id="card-custom-search" class="dash-card q-mt-md">
       <div class="dash-card__header">
@@ -499,16 +575,31 @@ import {
   CORE_AGE_RANGE,
   getAgeStats
 } from '../data/ageData'
+import { getCgpaDistribution, getCgpaStats } from '../data/cgpaData'
+import { Bar } from 'vue-chartjs'
+import {
+  Chart as ChartJS,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip
+} from 'chart.js'
 import AgeHistogram from '../components/charts/AgeHistogram.vue'
 import DashboardSearch from '../components/DashboardSearch.vue'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
-import { createFilters, filtersToQuery } from '../data/studentData'
+import { createFilters, filtersToQuery, getStudents } from '../data/studentData'
 import { highlightCard } from '../utils/highlightCard'
+
+ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
 const router = useRouter()
 
 function goToAgeDistribution() {
   router.push('/age-distribution')
+}
+
+function goToGradeDistribution() {
+  router.push('/grade-distribution')
 }
 
 function goToAddress() {
@@ -617,6 +708,68 @@ const yearLevelBars = computed(() => {
 // Age distribution by gender — see src/data/ageData.js
 const ageGroups = ref(ageData)
 const ageStats = computed(() => getAgeStats(ageGroups.value))
+
+// Students per CGPA range, from each student's exact CGPA (1.00 to 3.00) —
+// see src/data/cgpaData.js. Uses the current term's student records.
+const cgpaStudents = ref([])
+const cgpaLoading = ref(true)
+const cgpaError = ref(false)
+
+getStudents()
+  .then(students => {
+    cgpaStudents.value = students
+  })
+  .catch(() => {
+    cgpaError.value = true
+  })
+  .finally(() => {
+    cgpaLoading.value = false
+  })
+
+const cgpaGroups = computed(() => getCgpaDistribution(cgpaStudents.value))
+const cgpaStats = computed(() => getCgpaStats(cgpaStudents.value))
+const cgpaChartData = computed(() => ({
+  labels: cgpaGroups.value.map(g => g.label),
+  datasets: [
+    {
+      label: 'Students',
+      data: cgpaGroups.value.map(g => g.value),
+      backgroundColor: '#800000',
+      hoverBackgroundColor: '#a52a2a',
+      borderRadius: 4,
+      maxBarThickness: 56
+    }
+  ]
+}))
+const cgpaChartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        title: items => `CGPA ${items[0].label}`,
+        label: context => {
+          const count = context.parsed.y
+          const total = cgpaStats.value.total
+          const share = total ? ((count / total) * 100).toFixed(1) : '0.0'
+          return `${formatNumber(count)} students · ${share}%`
+        }
+      }
+    }
+  },
+  scales: {
+    x: {
+      grid: { display: false },
+      title: { display: true, text: 'CGPA range' }
+    },
+    y: {
+      beginAtZero: true,
+      ticks: { precision: 0 },
+      title: { display: true, text: 'Number of students' }
+    }
+  }
+}
 
 // Called when "Download Summary Report" is clicked from a card's menu.
 // Wire this up to your actual export/report-generation logic.
@@ -1000,5 +1153,20 @@ function downloadSummaryReport(cardName) {
 
 .age-card__chart {
   margin-top: auto;
+}
+
+/* CGPA distribution chart */
+.cgpa-chart {
+  position: relative;
+  height: 260px;
+}
+
+.cgpa-chart__error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 </style>

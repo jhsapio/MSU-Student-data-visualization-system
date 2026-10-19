@@ -14,9 +14,11 @@
 // { id, studentId, firstName, lastName, name, sex, age, yearLevel,
 //   collegeSlug, collegeLabel, collegeName, departmentSlug, departmentLabel,
 //   programSlug, programLabel, regionCode, regionName, divisionCode,
-//   divisionName, cityCode, cityName }
+//   divisionName, cityCode, cityName, cgpa }
 // `cityCode`/`cityName` are null when the student's home is a place with no
 // subdivisions directly under a region (e.g. an independent city).
+// `cgpa` is the cumulative grade point average, 1.00 (highest) to 3.00, to two
+// decimals — see CGPA_LIMITS.
 
 import {
   colleges,
@@ -46,6 +48,11 @@ const AGE_BUCKET_RANGES = [
   [25, 30]
 ]
 export const AGE_LIMITS = [17, 30]
+
+// CGPA always falls in this range, failing grades included
+export const CGPA_LIMITS = [1, 3]
+const CGPA_MEAN = 2.15
+const CGPA_SD = 0.4
 
 const LAST_NAMES = [
   'Abdullah',
@@ -164,6 +171,17 @@ function shuffle(random, list) {
     ;[list[i], list[j]] = [list[j], list[i]]
   }
   return list
+}
+
+// Normally distributed around CGPA_MEAN, clamped to CGPA_LIMITS and rounded
+// to two decimals. Seeded by student so it doesn't shift the other fields.
+function randomCgpa(seed) {
+  const random = createRandom(hashString(seed))
+  const normal =
+    Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+  const [min, max] = CGPA_LIMITS
+  const cgpa = Math.min(max, Math.max(min, CGPA_MEAN + normal * CGPA_SD))
+  return Math.round(cgpa * 100) / 100
 }
 
 // ---- Home addresses ----
@@ -300,7 +318,8 @@ async function generateTerm(termKey) {
               departmentLabel: department.label,
               programSlug,
               programLabel: program.label,
-              ...pickPlace(random, homePlaces)
+              ...pickPlace(random, homePlaces),
+              cgpa: randomCgpa(`${termKey}/${studentId}/cgpa`)
             })
           })
         })
