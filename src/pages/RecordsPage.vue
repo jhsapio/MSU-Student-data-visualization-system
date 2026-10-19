@@ -47,13 +47,7 @@
           @click="openCollege(college)"
           @keydown.enter.self="openCollege(college)"
         >
-          <div
-            class="college-header"
-            :style="{
-              background: college.color,
-              color: textColorOn(college.color)
-            }"
-          >
+          <div class="college-header" :style="{ background: college.color }">
             <div class="college-header__code">{{ college.label }}</div>
             <div class="college-header__name" :title="college.name">
               {{ college.name }}
@@ -125,25 +119,6 @@ const programCount = college =>
 
 const formatNumber = n => n.toLocaleString()
 
-// White or near-black, whichever has more contrast on the college color
-// (white is unreadable on the lighter ones like CBAA's amber)
-const DARK_TEXT = '#111827'
-
-const luminance = hex => {
-  const channels = [1, 3, 5].map(i => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
-}
-
-const textColorOn = hex => {
-  const bg = luminance(hex)
-  const onWhite = 1.05 / (bg + 0.05)
-  const onDark = (bg + 0.05) / (luminance(DARK_TEXT) + 0.05)
-  return onWhite >= onDark ? '#ffffff' : DARK_TEXT
-}
-
 // Counted from the student records themselves, so each card matches the
 // number of rows on that college's records page
 const loading = ref(true)
@@ -201,6 +176,9 @@ function openCollege(college) {
   margin: -16px -16px 0;
   padding: 12px 16px;
   border-radius: 14px 14px 0 0;
+  color: #ffffff;
+  /* Keeps the white text readable on the lighter college colors */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .college-header__code {
