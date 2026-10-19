@@ -232,8 +232,13 @@ const matchesQuery = (college, q) =>
   college.label.toLowerCase().includes(q) ||
   college.name.toLowerCase().includes(q)
 
-// Largest colleges first (copied so the shared list keeps its order)
-const collegesBySize = [...colleges].sort((a, b) => b.value - a.value)
+// Largest colleges first, and in each card the largest departments first
+// (copied so the shared lists keep their order)
+const bySize = (a, b) => b.value - a.value
+const collegesBySize = [...colleges].sort(bySize).map(college => ({
+  ...college,
+  departments: [...college.departments].sort(bySize)
+}))
 
 const filteredColleges = computed(() =>
   query.value
