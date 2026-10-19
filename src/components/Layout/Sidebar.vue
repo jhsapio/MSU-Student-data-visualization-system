@@ -47,19 +47,19 @@
 
     <!-- Bottom -->
     <q-list>
-      <q-item clickable v-ripple @click="handleLogout">
+      <q-item clickable v-ripple @click="handleSignOut">
         <q-item-section avatar>
           <q-icon name="logout" style="color: red" />
         </q-item-section>
 
-        <q-item-section class="text-red"> Logout </q-item-section>
+        <q-item-section class="text-red"> Sign Out </q-item-section>
 
         <q-tooltip
           v-if="mini && !mobile"
           anchor="center right"
           self="center left"
         >
-          Logout
+          Sign Out
         </q-tooltip>
       </q-item>
     </q-list>
@@ -121,7 +121,7 @@ const navItems = computed(() => {
   )
 })
 
-async function handleLogout() {
+async function handleSignOut() {
   await logoutUser()
   authStore.clearUser()
   router.push('/login')
