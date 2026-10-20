@@ -83,13 +83,36 @@
             type="email"
             label="Login email *"
             autocomplete="email"
-            hint="You'll use this email the next time you sign in."
+            hint="We'll email a verification link. The change finishes only after you click it."
             :rules="[required, emailRule]"
           >
             <template #prepend>
               <q-icon name="mail" />
             </template>
           </q-input>
+
+          <q-banner v-if="pendingEmail" dense class="email-pending q-mt-md">
+            <template #avatar>
+              <q-icon name="mark_email_unread" color="maroon" />
+            </template>
+            <div class="text-weight-bold">Verification email sent</div>
+            <div>
+              Open the link sent to <strong>{{ pendingEmail }}</strong> to
+              finish changing your login email.
+            </div>
+            <div>
+              Until you click it, sign in with
+              <strong>{{ authStore.user?.email }}.</strong>
+            </div>
+            <div>
+              After you click it, sign in with
+              <strong>{{ pendingEmail }}.</strong>
+            </div>
+            <div class="text-caption q-mt-xs">
+              Didn't get it? Check your spam folder. If it still doesn't arrive,
+              the address may already belong to another account.
+            </div>
+          </q-banner>
 
           <q-input
             v-model="form.contact"
@@ -145,22 +168,34 @@
       <q-separator />
 
       <q-card-actions align="right">
-        <q-btn
-          flat
-          no-caps
-          color="grey-8"
-          label="Cancel"
-          :disable="saving"
-          v-close-popup
-        />
-        <q-btn
-          unelevated
-          no-caps
-          class="bg-maroon text-white"
-          label="Save Changes"
-          :loading="saving"
-          @click="submit"
-        />
+        <template v-if="pendingEmail">
+          <q-btn
+            flat
+            no-caps
+            color="grey-8"
+            label="Close"
+            :disable="saving"
+            v-close-popup
+          />
+        </template>
+        <template v-else>
+          <q-btn
+            flat
+            no-caps
+            color="grey-8"
+            label="Cancel"
+            :disable="saving"
+            v-close-popup
+          />
+          <q-btn
+            unelevated
+            no-caps
+            class="bg-maroon text-white"
+            label="Save Changes"
+            :loading="saving"
+            @click="submit"
+          />
+        </template>
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -187,6 +222,7 @@ const formRef = ref(null)
 const saving = ref(false)
 const currentPassword = ref('')
 const showPassword = ref(false)
+const pendingEmail = ref('')
 
 const form = reactive({
   firstName: '',
@@ -238,6 +274,7 @@ function resetForm() {
   form.college = authStore.user?.college || ''
   currentPassword.value = ''
   showPassword.value = false
+  pendingEmail.value = ''
   formRef.value?.resetValidation()
 }
 
@@ -263,9 +300,7 @@ async function submit() {
       $q.notify({
         type: 'warning',
         icon: 'warning',
-        message: result.emailUpdated
-          ? `Your profile and login email were updated, but the user record could not be fully synced. ${result.message}`
-          : `Your profile details were saved, but the login email was not changed. ${result.message}`,
+        message: `Your profile details were saved, but the email change could not be started. ${result.message}`,
         timeout: 8000
       })
     } else {
@@ -280,11 +315,19 @@ async function submit() {
     displayName: result.displayName
   })
 
+  if (result.emailChangePending) {
+    pendingEmail.value = result.pendingEmail
+    // Keep showing the still-active login email so the pending one isn't
+    // mistaken for an already-completed change.
+    form.email = result.email || form.email
+    currentPassword.value = ''
+    formRef.value?.resetValidation()
+    return
+  }
+
   $q.notify({
     type: 'positive',
-    message: result.emailUpdated
-      ? 'Profile updated. Use your new email the next time you sign in.'
-      : 'Profile updated successfully.'
+    message: 'Profile updated successfully.'
   })
   dialog.value = false
 }
@@ -311,5 +354,12 @@ async function submit() {
   border-radius: 10px;
   background: #fcf6f6;
   color: #5d2020;
+}
+
+.email-pending {
+  border: 1px solid #cfe3d4;
+  border-radius: 10px;
+  background: #f3faf5;
+  color: #1f4d2b;
 }
 </style>
