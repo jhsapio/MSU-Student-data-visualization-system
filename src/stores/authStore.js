@@ -51,6 +51,20 @@ export const useAuthStore = defineStore('auth', () => {
         await updateDoc(doc(db, 'users', firebaseUser.uid), {
           lastLogin: serverTimestamp()
         })
+
+        // A verified email change updates Firebase Auth first. Keep the
+        // Firestore profile in step the next time the user signs in.
+        if (firebaseUser.email && data.email !== firebaseUser.email) {
+          try {
+            // Firestore rules compare the new email with the token's email
+            await firebaseUser.getIdToken(true)
+            await updateDoc(doc(db, 'users', firebaseUser.uid), {
+              email: firebaseUser.email
+            })
+          } catch (error) {
+            console.error('Error syncing profile email:', error)
+          }
+        }
       }
     } catch (error) {
       console.error('Error fetching user role:', error)
