@@ -134,15 +134,11 @@ export async function resetPassword(email) {
   }
 
   try {
-    const actionCodeSettings = {
-      url:
-        typeof window !== 'undefined'
-          ? `${window.location.origin}/login`
-          : 'http://localhost:9000/login',
-      handleCodeInApp: false
-    }
-
-    await sendPasswordResetEmail(auth, normalizedEmail, actionCodeSettings)
+    await sendPasswordResetEmail(
+      auth,
+      normalizedEmail,
+      verificationLinkSettings()
+    )
     return { success: true }
   } catch (error) {
     return {
