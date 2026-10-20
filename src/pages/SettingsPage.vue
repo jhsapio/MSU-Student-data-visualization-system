@@ -46,6 +46,7 @@
               <img
                 v-if="authStore.user?.photoURL"
                 :src="authStore.user.photoURL"
+                :alt="authStore.user?.displayName"
               />
               <span v-else>{{ initials }}</span>
             </q-avatar>
@@ -64,12 +65,18 @@
 
           <q-separator class="q-mb-md" />
 
-          <dl class="detail-list q-mb-lg">
+          <dl class="detail-list q-mb-md">
             <template v-for="item in profileDetails" :key="item.label">
               <dt>{{ item.label }}</dt>
               <dd>{{ item.value || '—' }}</dd>
             </template>
           </dl>
+
+          <div class="text-caption text-grey-6 q-mb-lg">
+            <q-icon name="info" size="15px" class="q-mr-xs" />
+            Your role is managed by the system and can't be changed from your
+            profile.
+          </div>
 
           <q-btn
             outline
@@ -89,35 +96,75 @@
           </div>
 
           <!-- Change Password -->
-          <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
-            >Change Password</div
-          >
-          <div class="text-caption text-grey-6 q-mb-sm">
-            We'll send a password reset link to your registered email address.
+          <div class="security-row">
+            <div class="row items-start no-wrap q-gutter-md">
+              <q-avatar size="42px" class="security-icon">
+                <q-icon name="lock" size="21px" />
+              </q-avatar>
+              <div>
+                <div class="text-subtitle2 text-weight-bold text-grey-8">
+                  Change Password
+                </div>
+                <div class="text-caption text-grey-6">
+                  Choose a new password for your account. You'll stay signed in
+                  on this device.
+                </div>
+              </div>
+            </div>
+            <q-btn
+              unelevated
+              no-caps
+              class="bg-maroon text-white"
+              icon="lock_reset"
+              label="Change Password"
+              @click="showChangePassword = true"
+            />
           </div>
-          <div
-            v-if="resetMessage"
-            :class="resetSuccess ? 'text-positive' : 'text-negative'"
-            class="text-caption q-mb-sm"
-          >
-            {{ resetMessage }}
-          </div>
-          <q-btn
-            unelevated
-            class="bg-maroon text-white q-mb-md"
-            icon="mail"
-            label="Send Password Reset Email"
-            no-caps
-            :loading="resetLoading"
-            @click="handleSendReset"
-          />
 
-          <q-separator class="q-mb-md" />
+          <q-separator class="q-my-md" />
+
+          <!-- Password reset fallback -->
+          <div class="security-row">
+            <div class="row items-start no-wrap q-gutter-md">
+              <q-avatar size="42px" class="security-icon">
+                <q-icon name="mail" size="21px" />
+              </q-avatar>
+              <div>
+                <div class="text-subtitle2 text-weight-bold text-grey-8">
+                  Forgot your current password?
+                </div>
+                <div class="text-caption text-grey-6">
+                  We'll send a password reset link to
+                  {{
+                    authStore.user?.email || 'your registered email address'
+                  }}.
+                </div>
+                <div
+                  v-if="resetMessage"
+                  :class="resetSuccess ? 'text-positive' : 'text-negative'"
+                  class="text-caption q-mt-xs"
+                >
+                  {{ resetMessage }}
+                </div>
+              </div>
+            </div>
+            <q-btn
+              outline
+              no-caps
+              class="text-maroon"
+              icon="mail"
+              label="Send Reset Email"
+              :loading="resetLoading"
+              @click="handleSendReset"
+            />
+          </div>
+
+          <q-separator class="q-my-md" />
 
           <!-- Account Information -->
-          <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs"
-            >Account Information</div
-          >
+          <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-xs">
+            Account Information
+          </div>
           <dl class="detail-list q-mt-sm">
             <dt>Account Status</dt>
             <dd>
@@ -156,76 +203,22 @@
       </q-tab-panels>
     </q-card>
 
-    <!-- EDIT PROFILE DIALOG (UI only, no save wired yet) -->
-    <q-dialog v-model="showEditProfile">
-      <q-card style="min-width: 420px; border-radius: 16px">
-        <q-card-section>
-          <div class="text-h6">Edit Profile</div>
-          <div class="text-grey-7">Update your profile information.</div>
-        </q-card-section>
-
-        <q-separator />
-
-        <q-card-section class="q-gutter-md">
-          <q-input
-            outlined
-            dense
-            v-model="editForm.firstName"
-            label="First Name"
-          />
-          <q-input
-            outlined
-            dense
-            v-model="editForm.lastName"
-            label="Last Name"
-          />
-          <q-input
-            outlined
-            dense
-            v-model="editForm.contact"
-            label="Contact Number"
-          />
-          <q-select
-            v-if="hasCollege"
-            outlined
-            dense
-            v-model="editForm.college"
-            :options="COLLEGE_OPTIONS"
-            emit-value
-            map-options
-            label="College"
-          />
-        </q-card-section>
-
-        <q-card-actions align="right">
-          <q-btn
-            flat
-            label="Cancel"
-            color="grey"
-            @click="showEditProfile = false"
-          />
-          <q-btn
-            color="primary"
-            label="Save Changes"
-            @click="handleSaveProfile"
-          />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
+    <EditProfileDialog v-model="showEditProfile" />
+    <ChangePasswordDialog v-model="showChangePassword" />
   </q-page>
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
-import { useQuasar } from 'quasar'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
 import { resetPassword } from '../services/authService.js'
 import { COLLEGE_OPTIONS } from '../data/collegeData'
 import { ROLES_WITH_COLLEGE } from '../data/registration.js'
 import AdminOverview from '../components/admin/AdminOverview.vue'
+import EditProfileDialog from '../components/settings/EditProfileDialog.vue'
+import ChangePasswordDialog from '../components/settings/ChangePasswordDialog.vue'
 
-const $q = useQuasar()
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
@@ -269,15 +262,23 @@ const collegeLabel = code =>
 
 const hasCollege = computed(() => ROLES_WITH_COLLEGE.includes(authStore.role))
 
-const profileDetails = computed(() => [
-  { label: 'First Name', value: authStore.user?.firstName },
-  { label: 'Last Name', value: authStore.user?.lastName },
-  { label: 'Contact Number', value: authStore.user?.contact },
-  // Only Faculty belong to a college; other roles see their role instead
-  hasCollege.value
-    ? { label: 'College', value: collegeLabel(authStore.user?.college) }
-    : { label: 'Role', value: roleLabel.value }
-])
+const profileDetails = computed(() => {
+  const details = [
+    { label: 'First Name', value: authStore.user?.firstName },
+    { label: 'Middle Name', value: authStore.user?.middleName },
+    { label: 'Last Name', value: authStore.user?.lastName },
+    { label: 'Login Email', value: authStore.user?.email },
+    { label: 'Contact Number', value: authStore.user?.contact }
+  ]
+  if (hasCollege.value) {
+    details.push({
+      label: 'College',
+      value: collegeLabel(authStore.user?.college)
+    })
+  }
+  details.push({ label: 'Role', value: roleLabel.value })
+  return details
+})
 
 const initials = computed(() => {
   const name = authStore.user?.displayName || ''
@@ -290,39 +291,21 @@ const initials = computed(() => {
   return letters || 'U'
 })
 
-// Edit Profile dialog (UI only — no Firestore write yet)
+// Edit profile and change password dialogs
 const showEditProfile = ref(false)
-const editForm = reactive({
-  firstName: '',
-  lastName: '',
-  contact: '',
-  college: ''
-})
+const showChangePassword = ref(false)
 
-watch(showEditProfile, open => {
-  if (open) {
-    editForm.firstName = authStore.user?.firstName || ''
-    editForm.lastName = authStore.user?.lastName || ''
-    editForm.contact = authStore.user?.contact || ''
-    editForm.college = authStore.user?.college || ''
-  }
-})
-
-function handleSaveProfile() {
-  showEditProfile.value = false
-  $q.notify({
-    type: 'info',
-    message: 'Profile editing will be available in a future update.'
-  })
-}
-
-// Change Password
+// Password reset email (fallback when the current password is forgotten)
 const resetLoading = ref(false)
 const resetMessage = ref('')
 const resetSuccess = ref(false)
 
 async function handleSendReset() {
-  if (!authStore.user?.email) return
+  if (!authStore.user?.email) {
+    resetSuccess.value = false
+    resetMessage.value = 'No login email was found for this account.'
+    return
+  }
 
   resetLoading.value = true
   resetMessage.value = ''
@@ -400,6 +383,19 @@ function formatDate(date, withTime = false) {
   color: #212121;
 }
 
+.security-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.security-icon {
+  background: #f6e7e7;
+  color: #800000;
+}
+
 @media (max-width: 600px) {
   .detail-list {
     grid-template-columns: 1fr;
@@ -408,6 +404,10 @@ function formatDate(date, withTime = false) {
 
   .detail-list dd {
     margin-bottom: 8px;
+  }
+
+  .security-row {
+    align-items: flex-start;
   }
 }
 

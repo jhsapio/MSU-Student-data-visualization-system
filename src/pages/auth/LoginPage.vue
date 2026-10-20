@@ -32,6 +32,18 @@
           </q-card-section>
 
           <q-card-section>
+            <q-banner
+              v-if="emailChanged"
+              dense
+              class="email-changed-banner q-mb-md"
+            >
+              <template #avatar>
+                <q-icon name="mark_email_read" color="positive" />
+              </template>
+              Your login email has been changed. Sign in with your new email
+              address.
+            </q-banner>
+
             <q-form @submit.prevent="handleLogin">
               <q-input
                 v-model="email"
@@ -89,15 +101,18 @@
           </q-card-section>
 
           <q-card-section class="text-center q-pt-none">
-                      <div class="row items-center justify-between">
-                        <router-link to="/forgot-password" class="text-caption">
-                          Forgot Password?
-                        </router-link>
+            <div class="row items-center justify-between">
+              <router-link to="/forgot-password" class="text-caption">
+                Forgot Password?
+              </router-link>
 
-                        <a class="text-caption cursor-pointer" @click.prevent="showRegister = true">
-                          Create an account
-                        </a>
-                      </div>
+              <a
+                class="text-caption cursor-pointer"
+                @click.prevent="showRegister = true"
+              >
+                Create an account
+              </a>
+            </div>
           </q-card-section>
         </q-card>
       </div>
@@ -108,15 +123,17 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import {
   loginUser,
+  logoutUser,
   resendVerificationEmail
 } from '../../services/authService.js'
 import RegisterDialog from '../../components/auth/RegisterDialog.vue'
 
+const route = useRoute()
 const router = useRouter()
 const $q = useQuasar()
 const email = ref('')
@@ -128,6 +145,8 @@ const showRegister = ref(false)
 // Set when login failed because the email isn't verified yet
 const needsVerification = ref(false)
 const isResending = ref(false)
+// Set when Firebase redirects back after an email change
+const emailChanged = ref(route.query.emailChanged === '1')
 
 async function handleLogin() {
   isLoading.value = true
@@ -163,6 +182,17 @@ async function handleResend() {
     })
   }
 }
+
+onMounted(async () => {
+  if (!emailChanged.value) return
+
+  // The email change may leave the old session active. Clear it so the user
+  // signs in with the new address instead of being sent to the dashboard.
+  await logoutUser()
+
+  const newEmail = route.query.email
+  if (typeof newEmail === 'string' && newEmail) email.value = newEmail
+})
 </script>
 
 <style scoped>
@@ -219,6 +249,13 @@ async function handleResend() {
   height: 500px;
   border-radius: 18px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.email-changed-banner {
+  border: 1px solid #cfe3d4;
+  border-radius: 10px;
+  background: #f3faf5;
+  color: #1f4d2b;
 }
 
 @media (max-width: 900px) {

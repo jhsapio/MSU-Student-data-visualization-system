@@ -31,10 +31,12 @@ service cloud.firestore {
         && get(me).data.isActive == true;
     }
 
-    // Fields a user may change on their own profile
+    // Fields a user may change on their own profile. Role, status, and the
+    // approval flags are intentionally excluded, so nobody can promote
+    // themselves or reactivate their own account.
     function ownProfileFields() {
-      return ['firstName', 'middleName', 'lastName', 'contact', 'college',
-              'lastLogin', 'emailVerified'];
+      return ['firstName', 'middleName', 'lastName', 'displayName', 'contact',
+              'college', 'email', 'lastLogin', 'emailVerified'];
     }
 
     match /users/{uid} {
@@ -56,12 +58,18 @@ service cloud.firestore {
       );
 
       // Admins change anything (approve, reject, role, status). Users only
-      // change their own profile fields, never role or status, and can mark
-      // their email verified only if it really is.
+      // change their own profile fields, never role or status. An email
+      // change must match the freshly refreshed Firebase Auth email, and
+      // they can mark their email verified only if it really is.
       allow update: if isAdmin() || (
         isOwner(uid)
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(ownProfileFields())
+        && (
+          !('email' in request.resource.data.diff(resource.data).affectedKeys())
+          || request.resource.data.email.lower()
+             == request.auth.token.email.lower()
+        )
         && (
           !('emailVerified' in request.resource.data.diff(resource.data).affectedKeys())
           || (request.resource.data.emailVerified == true

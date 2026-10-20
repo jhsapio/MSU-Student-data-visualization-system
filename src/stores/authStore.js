@@ -5,7 +5,6 @@ import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore'
 import { hasPermission } from '../data/permissions.js'
 
 export const useAuthStore = defineStore('auth', () => {
-
   const user = ref(null)
   const role = ref(null)
   const isLoading = ref(true)
@@ -23,7 +22,7 @@ export const useAuthStore = defineStore('auth', () => {
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid))
       if (userDoc.exists()) {
         const data = userDoc.data()
-        const profileName = [data.firstName, data.lastName]
+        const profileName = [data.firstName, data.middleName, data.lastName]
           .filter(Boolean)
           .join(' ')
           .trim()
@@ -31,9 +30,14 @@ export const useAuthStore = defineStore('auth', () => {
         user.value = {
           uid: firebaseUser.uid,
           email: firebaseUser.email,
-          displayName: data.displayName || profileName || firebaseUser.displayName || 'User',
+          displayName:
+            data.displayName ||
+            profileName ||
+            firebaseUser.displayName ||
+            'User',
           photoURL: firebaseUser.photoURL,
           firstName: data.firstName || '',
+          middleName: data.middleName || '',
           lastName: data.lastName || '',
           contact: data.contact || '',
           college: data.college || '',
@@ -47,11 +51,51 @@ export const useAuthStore = defineStore('auth', () => {
         await updateDoc(doc(db, 'users', firebaseUser.uid), {
           lastLogin: serverTimestamp()
         })
+
+        // A verified email change updates Firebase Auth first. Keep the
+        // Firestore profile in step the next time the user signs in.
+        if (firebaseUser.email && data.email !== firebaseUser.email) {
+          try {
+            // Firestore rules compare the new email with the token's email
+            await firebaseUser.getIdToken(true)
+            await updateDoc(doc(db, 'users', firebaseUser.uid), {
+              email: firebaseUser.email
+            })
+          } catch (error) {
+            console.error('Error syncing profile email:', error)
+          }
+        }
       }
     } catch (error) {
       console.error('Error fetching user role:', error)
     } finally {
       isLoading.value = false
+    }
+  }
+
+  // Updates the in-memory profile after a successful edit, so the header and
+  // Settings page change immediately without re-reading (and re-touching
+  // lastLogin on) the user document.
+  function applyProfileUpdate(profile = {}) {
+    if (!user.value) return
+
+    const firstName = profile.firstName ?? user.value.firstName
+    const middleName = profile.middleName ?? user.value.middleName
+    const lastName = profile.lastName ?? user.value.lastName
+    const profileName = [firstName, middleName, lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim()
+
+    user.value = {
+      ...user.value,
+      firstName,
+      middleName,
+      lastName,
+      contact: profile.contact ?? user.value.contact,
+      college: profile.college ?? user.value.college,
+      email: profile.email || user.value.email,
+      displayName: profile.displayName || profileName || user.value.displayName
     }
   }
 
@@ -71,6 +115,7 @@ export const useAuthStore = defineStore('auth', () => {
     isFaculty,
     can,
     fetchUserRole,
+    applyProfileUpdate,
     clearUser
   }
 })
