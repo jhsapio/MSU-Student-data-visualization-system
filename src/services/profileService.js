@@ -2,9 +2,9 @@ import { auth, db } from '../firebase/config.js'
 import {
   EmailAuthProvider,
   reauthenticateWithCredential,
-  updateEmail,
   updatePassword,
-  updateProfile
+  updateProfile,
+  verifyBeforeUpdateEmail
 } from 'firebase/auth'
 import { doc, updateDoc } from 'firebase/firestore'
 import {
@@ -28,6 +28,14 @@ const PROFILE_ERRORS = {
     'Network error. Check your internet connection.',
   'auth/user-disabled': 'This account has been disabled.',
   'auth/user-token-expired': 'Your session expired. Please sign in again.',
+  'auth/operation-not-allowed':
+    'Firebase requires the new email to be verified before it can be changed. Please try again or contact an administrator.',
+  'auth/unauthorized-continue-uri':
+    'The verification link redirect is not allowed for this app. Add this domain to the Firebase authorized domains.',
+  'auth/invalid-continue-uri':
+    'The verification link redirect is not allowed for this app.',
+  'auth/missing-continue-uri':
+    'The verification link redirect is missing. Please contact an administrator.',
   'permission-denied':
     'Your profile could not be saved. Please contact an administrator.',
   'not-found':
@@ -52,6 +60,30 @@ async function reauthenticate(currentPassword) {
   const credential = EmailAuthProvider.credential(user.email, currentPassword)
   await reauthenticateWithCredential(user, credential)
   return user
+}
+
+// After the link is clicked, send the user to the login page with a notice
+// and their new address filled in. The hash route keeps the query string.
+const emailChangeLinkSettings = email => ({
+  url: `${window.location.origin}${window.location.pathname}#/login?emailChanged=1&email=${encodeURIComponent(email)}`,
+  handleCodeInApp: false
+})
+
+// Firebase changes the login email only after the link sent to the new
+// address is clicked. If the app's redirect URL isn't authorized, still send
+// the default Firebase link instead of failing the whole request.
+async function sendEmailChangeVerification(user, email) {
+  try {
+    await verifyBeforeUpdateEmail(user, email, emailChangeLinkSettings(email))
+  } catch (error) {
+    const continueUrlErrors = [
+      'auth/unauthorized-continue-uri',
+      'auth/invalid-continue-uri',
+      'auth/missing-continue-uri'
+    ]
+    if (!continueUrlErrors.includes(error.code)) throw error
+    await verifyBeforeUpdateEmail(user, email)
+  }
 }
 
 // Saves the signed-in user's own profile. The role is deliberately never
@@ -108,23 +140,22 @@ export async function saveProfile(form) {
     return { success: false, message: errorMessage(error) }
   }
 
-  let emailUpdated = false
+  let pendingEmail = null
 
   if (emailChanged) {
     try {
       await reauthenticate(form.currentPassword)
-      await updateEmail(user, email)
-      emailUpdated = true
-      // Refresh the token so Firestore's rules see the new email
-      await user.getIdToken(true)
-      await updateDoc(doc(db, 'users', user.uid), { email })
+      // The Auth email stays unchanged until the user clicks the link sent to
+      // the new address. Firestore keeps the current email until then too.
+      await sendEmailChangeVerification(user, email)
+      pendingEmail = email
     } catch (error) {
       return {
         success: false,
         message: errorMessage(error),
         // The name/phone update above already succeeded
         profileSaved: true,
-        emailUpdated,
+        pendingEmail: null,
         profile,
         email: user.email
       }
@@ -139,7 +170,8 @@ export async function saveProfile(form) {
     profile,
     email: user.email,
     displayName,
-    emailUpdated
+    emailChangePending: Boolean(pendingEmail),
+    pendingEmail
   }
 }
 
