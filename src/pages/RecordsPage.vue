@@ -97,11 +97,13 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
 import { colleges, getCollegeSlug } from '../data/collegeData'
 import { CURRENT_TERM, TERMS, getStudents } from '../data/studentData'
 
 const router = useRouter()
+const $q = useQuasar()
 
 const search = ref('')
 
@@ -147,13 +149,21 @@ const loading = ref(true)
 const studentCounts = ref({})
 
 onMounted(async () => {
-  const students = await getStudents(CURRENT_TERM)
-  const counts = {}
-  for (const student of students) {
-    counts[student.collegeLabel] = (counts[student.collegeLabel] ?? 0) + 1
+  try {
+    const students = await getStudents(CURRENT_TERM)
+    const counts = {}
+    for (const student of students) {
+      counts[student.collegeLabel] = (counts[student.collegeLabel] ?? 0) + 1
+    }
+    studentCounts.value = counts
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to load student records.'
+    })
+  } finally {
+    loading.value = false
   }
-  studentCounts.value = counts
-  loading.value = false
 })
 
 function openCollege(college) {

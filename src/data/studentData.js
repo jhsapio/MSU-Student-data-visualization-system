@@ -23,7 +23,10 @@
 import {
   colleges,
   getCollegeSlug,
+  getCollegeBySlug,
   getDepartmentSlug,
+  getDepartmentBySlug,
+  getProgramBySlug,
   getProgramSlug,
   getProgramBreakdown,
   getProgramHistory,
@@ -243,15 +246,221 @@ function pickPlace(random, { places, thresholds, total }) {
 
 // ---- Generation ----
 const studentsByTerm = new Map()
+const DELETED_STUDENTS_KEY = 'msu-sdvs-deleted-students'
+const EDITED_STUDENTS_KEY = 'msu-sdvs-edited-students'
 
-// All students enrolled in a term. Resolves to a cached array.
-export function getStudents(termKey = CURRENT_TERM) {
+function getGeneratedStudents(termKey) {
   if (!studentsByTerm.has(termKey)) {
     const request = generateTerm(termKey)
     request.catch(() => studentsByTerm.delete(termKey))
     studentsByTerm.set(termKey, request)
   }
   return studentsByTerm.get(termKey)
+}
+
+function readDeletedStudents() {
+  const stored = localStorage.getItem(DELETED_STUDENTS_KEY)
+  if (!stored) return new Set()
+
+  const deletedStudents = JSON.parse(stored)
+  if (
+    !Array.isArray(deletedStudents) ||
+    !deletedStudents.every(key => typeof key === 'string')
+  ) {
+    throw new Error('Saved deleted student records are invalid.')
+  }
+  return new Set(deletedStudents)
+}
+
+function readEditedStudents() {
+  const stored = localStorage.getItem(EDITED_STUDENTS_KEY)
+  if (!stored) return {}
+
+  const editedStudents = JSON.parse(stored)
+  if (
+    editedStudents === null ||
+    typeof editedStudents !== 'object' ||
+    Array.isArray(editedStudents)
+  ) {
+    throw new Error('Saved student edits are invalid.')
+  }
+  return editedStudents
+}
+
+const studentRecordKey = (termKey, studentId) =>
+  JSON.stringify([termKey, studentId])
+
+// All active students enrolled in a term. Generated records are cached.
+export async function getStudents(termKey = CURRENT_TERM) {
+  const students = await getGeneratedStudents(termKey)
+  const deletedStudents = readDeletedStudents()
+  const editedStudents = readEditedStudents()
+  return students.filter(
+    student => !deletedStudents.has(studentRecordKey(termKey, student.id))
+  ).map(student => {
+    const edits = editedStudents[studentRecordKey(termKey, student.id)]
+    return edits
+      ? {
+          ...student,
+          ...edits,
+          name: `${edits.lastName}, ${edits.firstName}`,
+          collegeLabel: edits.collegeLabel ?? student.collegeLabel,
+          collegeName: edits.collegeName ?? student.collegeName,
+          collegeSlug: edits.collegeSlug ?? student.collegeSlug,
+          departmentLabel: edits.departmentLabel ?? student.departmentLabel,
+          departmentSlug: edits.departmentSlug ?? student.departmentSlug,
+          programLabel: edits.programLabel ?? student.programLabel,
+          programSlug: edits.programSlug ?? student.programSlug
+        }
+      : student
+  })
+}
+
+export async function updateStudent(studentId, updates, termKey = CURRENT_TERM) {
+  if (typeof studentId !== 'string' || !studentId) {
+    throw new Error('A student ID is required.')
+  }
+  if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
+    throw new Error('Student changes are invalid.')
+  }
+
+  const students = await getStudents(termKey)
+  const currentStudent = students.find(student => student.id === studentId)
+  if (!currentStudent) {
+    throw new Error('The student record was not found.')
+  }
+
+  if (
+    typeof updates.firstName !== 'string' ||
+    typeof updates.lastName !== 'string'
+  ) {
+    throw new Error('First and last names are required.')
+  }
+  const firstName = updates.firstName.trim()
+  const lastName = updates.lastName.trim()
+  if (typeof updates.studentId !== 'string') {
+    throw new Error('Student ID is required.')
+  }
+  const editedStudentId = updates.studentId.trim()
+  if (!firstName || !lastName) {
+    throw new Error('First and last names are required.')
+  }
+  if (!editedStudentId) throw new Error('Student ID is required.')
+  if (editedStudentId.length > 40) throw new Error('Student ID is too long.')
+  if (
+    students.some(
+      student =>
+        student.id !== studentId && student.studentId === editedStudentId
+    )
+  ) {
+    throw new Error('Another student already has this student ID.')
+  }
+  if (!SEXES.includes(updates.sex)) {
+    throw new Error('Choose a valid sex.')
+  }
+  if (
+    !Number.isInteger(updates.age) ||
+    updates.age < AGE_LIMITS[0] ||
+    updates.age > AGE_LIMITS[1]
+  ) {
+    throw new Error(
+      `Age must be between ${AGE_LIMITS[0]} and ${AGE_LIMITS[1]}.`
+    )
+  }
+  if (
+    !Number.isInteger(updates.yearLevel) ||
+    updates.yearLevel < 1 ||
+    updates.yearLevel > YEAR_LEVELS.length
+  ) {
+    throw new Error('Choose a valid year level.')
+  }
+  if (
+    typeof updates.cgpa !== 'number' ||
+    !Number.isFinite(updates.cgpa) ||
+    updates.cgpa < CGPA_LIMITS[0] ||
+    updates.cgpa > CGPA_LIMITS[1]
+  ) {
+    throw new Error(
+      `CGPA must be between ${CGPA_LIMITS[0].toFixed(2)} and ${CGPA_LIMITS[1].toFixed(2)}.`
+    )
+  }
+
+  const college = getCollegeBySlug(updates.collegeSlug)
+  const department = getDepartmentBySlug(college, updates.departmentSlug)
+  const program = getProgramBySlug(department, updates.programSlug)
+  if (!college || !department || !program) {
+    throw new Error('Choose a valid college, department, and program.')
+  }
+
+  const places = await getSearchIndex()
+  const region = places.find(
+    place => place.type === 'region' && place.code === updates.regionCode
+  )
+  const division = places.find(
+    place =>
+      place.regionCode === updates.regionCode &&
+      place.divisionCode === updates.divisionCode &&
+      place.cityCode === null
+  )
+  const city = updates.cityCode
+    ? places.find(
+        place =>
+          place.regionCode === updates.regionCode &&
+          place.divisionCode === updates.divisionCode &&
+          place.cityCode === updates.cityCode
+      )
+    : null
+  if (!region || !division || (updates.cityCode && !city)) {
+    throw new Error('Choose a valid home address.')
+  }
+
+  const editedStudents = readEditedStudents()
+  editedStudents[studentRecordKey(termKey, studentId)] = {
+    studentId: editedStudentId,
+    firstName,
+    lastName,
+    sex: updates.sex,
+    age: updates.age,
+    yearLevel: updates.yearLevel,
+    cgpa: Math.round(updates.cgpa * 100) / 100,
+    collegeSlug: getCollegeSlug(college),
+    collegeLabel: college.label,
+    collegeName: college.name,
+    departmentSlug: updates.departmentSlug,
+    departmentLabel: department.label,
+    programSlug: updates.programSlug,
+    programLabel: program.label,
+    regionCode: region.code,
+    regionName: region.name,
+    divisionCode: division.code,
+    divisionName: division.name,
+    cityCode: city?.code ?? null,
+    cityName: city?.name ?? null
+  }
+  localStorage.setItem(EDITED_STUDENTS_KEY, JSON.stringify(editedStudents))
+}
+
+export async function deleteStudent(studentId, termKey = CURRENT_TERM) {
+  if (typeof studentId !== 'string' || !studentId) {
+    throw new Error('A student ID is required.')
+  }
+
+  const students = await getGeneratedStudents(termKey)
+  if (!students.some(student => student.id === studentId)) {
+    throw new Error('The student record was not found.')
+  }
+
+  const deletedStudents = readDeletedStudents()
+  const key = studentRecordKey(termKey, studentId)
+  if (deletedStudents.has(key)) {
+    throw new Error('The student record has already been deleted.')
+  }
+
+  deletedStudents.add(key)
+  localStorage.setItem(
+    DELETED_STUDENTS_KEY,
+    JSON.stringify([...deletedStudents])
+  )
 }
 
 async function generateTerm(termKey) {

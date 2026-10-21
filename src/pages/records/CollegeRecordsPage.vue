@@ -42,59 +42,6 @@
         <div class="text-h5 text-weight-bold">{{ college.name }}</div>
       </div>
 
-      <!-- Filters -->
-      <q-card class="dash-card q-mb-md">
-        <div class="filters">
-          <q-select
-            v-model="term"
-            :options="termOptions"
-            emit-value
-            map-options
-            outlined
-            dense
-            label="Term"
-          />
-          <q-select
-            v-model="department"
-            :options="departmentOptions"
-            emit-value
-            map-options
-            outlined
-            dense
-            clearable
-            label="Department"
-          />
-          <q-select
-            v-model="program"
-            :options="programOptions"
-            emit-value
-            map-options
-            outlined
-            dense
-            clearable
-            label="Program"
-          />
-          <q-select
-            v-model="yearLevel"
-            :options="yearLevelOptions"
-            emit-value
-            map-options
-            outlined
-            dense
-            clearable
-            label="Year level"
-          />
-          <q-select
-            v-model="sex"
-            :options="SEXES"
-            outlined
-            dense
-            clearable
-            label="Sex"
-          />
-        </div>
-      </q-card>
-
       <!-- Student table -->
       <q-card class="dash-card">
         <div class="dash-card__header row items-center justify-between">
@@ -107,6 +54,16 @@
             </div>
           </div>
           <div class="row items-center q-gutter-sm">
+            <q-btn
+              outline
+              no-caps
+              color="primary"
+              icon="filter_list"
+              label="Filter"
+              :aria-expanded="showFilters"
+              aria-controls="student-record-filters"
+              @click="showFilters = !showFilters"
+            />
             <q-input
               v-model="tableSearch"
               dense
@@ -130,6 +87,63 @@
             />
           </div>
         </div>
+
+        <q-card
+          v-if="showFilters"
+          id="student-record-filters"
+          flat
+          class="q-mb-md"
+        >
+          <div class="filters">
+            <q-select
+              v-model="term"
+              :options="termOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              label="Term"
+            />
+            <q-select
+              v-model="department"
+              :options="departmentOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              clearable
+              label="Department"
+            />
+            <q-select
+              v-model="program"
+              :options="programOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              clearable
+              label="Program"
+            />
+            <q-select
+              v-model="yearLevel"
+              :options="yearLevelOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              clearable
+              label="Year level"
+            />
+            <q-select
+              v-model="sex"
+              :options="SEXES"
+              outlined
+              dense
+              clearable
+              label="Sex"
+            />
+          </div>
+        </q-card>
 
         <q-table
           :rows="rows"
@@ -161,27 +175,229 @@
               </div>
             </q-td>
           </template>
+          <template #body-cell-actions="scope">
+            <q-td :props="scope" class="text-right">
+              <q-btn
+                flat
+                round
+                dense
+                color="primary"
+                icon="edit"
+                aria-label="Edit student record"
+                :disable="loading"
+                @click="editStudent(scope.row)"
+              >
+                <q-tooltip>Edit student record</q-tooltip>
+              </q-btn>
+              <q-btn
+                flat
+                round
+                dense
+                color="negative"
+                icon="delete"
+                aria-label="Delete student record"
+                :disable="loading"
+                @click="confirmDelete(scope.row)"
+              >
+                <q-tooltip>Delete student record</q-tooltip>
+              </q-btn>
+            </q-td>
+          </template>
         </q-table>
       </q-card>
+
+      <q-dialog v-model="showEditDialog" persistent>
+        <q-card class="edit-dialog">
+          <q-form @submit.prevent="saveStudent">
+            <q-card-section>
+              <div class="text-h6">Edit student record</div>
+            </q-card-section>
+
+            <q-card-section class="edit-fields">
+              <q-input
+                v-model="editForm.studentId"
+                outlined
+                dense
+                label="Student ID"
+                maxlength="40"
+                :rules="[
+                  value => !!value?.trim() || 'Student ID is required'
+                ]"
+              />
+              <q-input
+                v-model="editForm.firstName"
+                outlined
+                dense
+                label="First name"
+                maxlength="80"
+                :rules="[value => !!value?.trim() || 'First name is required']"
+              />
+              <q-input
+                v-model="editForm.lastName"
+                outlined
+                dense
+                label="Last name"
+                maxlength="80"
+                :rules="[value => !!value?.trim() || 'Last name is required']"
+              />
+              <q-select
+                v-model="editForm.sex"
+                :options="SEXES"
+                outlined
+                dense
+                label="Sex"
+                :rules="[value => !!value || 'Choose a sex']"
+              />
+              <q-input
+                v-model.number="editForm.age"
+                type="number"
+                outlined
+                dense
+                label="Age"
+                :min="AGE_LIMITS[0]"
+                :max="AGE_LIMITS[1]"
+                :rules="[
+                  value =>
+                    (Number.isInteger(value) &&
+                      value >= AGE_LIMITS[0] &&
+                      value <= AGE_LIMITS[1]) ||
+                    `Age must be ${AGE_LIMITS[0]}–${AGE_LIMITS[1]}`
+                ]"
+              />
+              <q-select
+                v-model="editForm.yearLevel"
+                :options="yearLevelOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Year level"
+                :rules="[value => !!value || 'Choose a year level']"
+              />
+              <q-input
+                v-model.number="editForm.cgpa"
+                type="number"
+                outlined
+                dense
+                label="CGPA"
+                min="1"
+                max="3"
+                step="0.01"
+                :rules="[
+                  value =>
+                    (Number.isFinite(value) && value >= 1 && value <= 3) ||
+                    'CGPA must be between 1.00 and 3.00'
+                ]"
+              />
+              <q-select
+                v-model="editForm.collegeSlug"
+                :options="collegeOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="College"
+                :rules="[value => !!value || 'Choose a college']"
+              />
+              <q-select
+                v-model="editForm.departmentSlug"
+                :options="editDepartmentOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Department"
+                :rules="[value => !!value || 'Choose a department']"
+              />
+              <q-select
+                v-model="editForm.programSlug"
+                :options="editProgramOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Program"
+                :rules="[value => !!value || 'Choose a program']"
+              />
+              <q-select
+                v-model="editForm.regionCode"
+                :options="regionOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Home region"
+                :rules="[value => !!value || 'Choose a region']"
+              />
+              <q-select
+                v-model="editForm.divisionCode"
+                :options="divisionOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Province / city / municipality"
+                :rules="[value => !!value || 'Choose a province or municipality']"
+              />
+              <q-select
+                v-if="cityOptions.length"
+                v-model="editForm.cityCode"
+                :options="cityOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                clearable
+                label="City / municipality"
+                :rules="[value => !!value || 'Choose a city or municipality']"
+              />
+            </q-card-section>
+
+            <q-card-actions align="right">
+              <q-btn
+                flat
+                no-caps
+                label="Cancel"
+                v-close-popup
+                :disable="savingEdit"
+              />
+              <q-btn
+                unelevated
+                no-caps
+                color="primary"
+                label="Save changes"
+                type="submit"
+                :loading="savingEdit"
+              />
+            </q-card-actions>
+          </q-form>
+        </q-card>
+      </q-dialog>
     </template>
   </q-page>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
 import {
+  COLLEGE_OPTIONS,
   getCollegeBySlug,
   getDepartmentSlug,
   getProgramSlug
 } from '../../data/collegeData'
+import { getSearchIndex } from '../../data/psgc'
 import {
   CURRENT_TERM,
+  AGE_LIMITS,
   SEXES,
   TERMS,
   YEAR_LEVELS,
   createFilters,
-  queryStudents
+  deleteStudent,
+  queryStudents,
+  updateStudent
 } from '../../data/studentData'
 import {
   exportStudentsCsv,
@@ -191,6 +407,7 @@ import {
 } from '../../data/studentExport'
 
 const route = useRoute()
+const $q = useQuasar()
 
 const college = computed(() => getCollegeBySlug(route.params.college))
 
@@ -200,6 +417,117 @@ const department = ref(null)
 const program = ref(null)
 const yearLevel = ref(null)
 const sex = ref(null)
+const showFilters = ref(true)
+const showEditDialog = ref(false)
+const editingStudent = ref(null)
+const savingEdit = ref(false)
+const editForm = ref({
+  studentId: '',
+  firstName: '',
+  lastName: '',
+  sex: '',
+  age: null,
+  yearLevel: null,
+  cgpa: null,
+  collegeSlug: '',
+  departmentSlug: '',
+  programSlug: '',
+  regionCode: '',
+  divisionCode: '',
+  cityCode: null
+})
+const addressIndex = ref([])
+const collegeOptions = COLLEGE_OPTIONS.map(option => ({
+  ...option,
+  value: option.value.toLowerCase()
+}))
+const regionOptions = computed(() =>
+  addressIndex.value
+    .filter(place => place.type === 'region')
+    .map(place => ({ label: place.name, value: place.code }))
+)
+const divisionOptions = computed(() =>
+  addressIndex.value
+    .filter(
+      place =>
+        place.regionCode === editForm.value.regionCode &&
+        place.divisionCode === place.code &&
+        place.cityCode === null
+    )
+    .map(place => ({ label: place.name, value: place.code }))
+)
+const cityOptions = computed(() =>
+  addressIndex.value
+    .filter(
+      place =>
+        place.regionCode === editForm.value.regionCode &&
+        place.divisionCode === editForm.value.divisionCode &&
+        place.cityCode !== null
+    )
+    .map(place => ({ label: place.name, value: place.cityCode }))
+)
+const editCollege = computed(() =>
+  getCollegeBySlug(editForm.value.collegeSlug)
+)
+const editDepartmentOptions = computed(() =>
+  (editCollege.value?.departments ?? []).map(dept => ({
+    label: dept.label,
+    value: getDepartmentSlug(dept)
+  }))
+)
+const editProgramOptions = computed(() =>
+  (editCollege.value?.departments ?? [])
+    .filter(
+      dept =>
+        !editForm.value.departmentSlug ||
+        getDepartmentSlug(dept) === editForm.value.departmentSlug
+    )
+    .flatMap(dept => dept.programs)
+    .map(item => ({ label: item.label, value: getProgramSlug(item) }))
+)
+
+watch(
+  () => editForm.value.collegeSlug,
+  () => {
+    if (
+      !editDepartmentOptions.value.some(
+        option => option.value === editForm.value.departmentSlug
+      )
+    ) {
+      editForm.value.departmentSlug = ''
+      editForm.value.programSlug = ''
+    }
+  }
+)
+watch(
+  () => editForm.value.departmentSlug,
+  () => {
+    if (
+      !editProgramOptions.value.some(
+        option => option.value === editForm.value.programSlug
+      )
+    ) {
+      editForm.value.programSlug = ''
+    }
+  }
+)
+watch(
+  () => editForm.value.regionCode,
+  (regionCode, previousRegionCode) => {
+    if (regionCode !== previousRegionCode) {
+      editForm.value.divisionCode = ''
+      editForm.value.cityCode = null
+    }
+  }
+)
+watch(
+  () => editForm.value.divisionCode,
+  (divisionCode, previousDivisionCode) => {
+    if (divisionCode !== previousDivisionCode) {
+      editForm.value.cityCode = null
+    }
+  }
+)
 
 const termOptions = TERMS.map(t => ({ label: t.label, value: t.key }))
 
@@ -254,20 +582,27 @@ watch(
     if (!college.value) return
     const id = ++requestId
     loading.value = true
-    const students = await queryStudents(
-      createFilters({
-        term: term.value,
-        college: route.params.college,
-        department: department.value,
-        program: program.value,
-        yearLevel: yearLevel.value,
-        sex: sex.value
+    try {
+      const students = await queryStudents(
+        createFilters({
+          term: term.value,
+          college: route.params.college,
+          department: department.value,
+          program: program.value,
+          yearLevel: yearLevel.value,
+          sex: sex.value
+        })
+      )
+      if (id !== requestId) return
+      rows.value = students
+    } catch (error) {
+      $q.notify({
+        type: 'negative',
+        message: error.message || 'Unable to load student records.'
       })
-    )
-    // Ignore results from a filter change that's since been replaced
-    if (id !== requestId) return
-    rows.value = students
-    loading.value = false
+    } finally {
+      if (id === requestId) loading.value = false
+    }
   },
   { immediate: true }
 )
@@ -314,10 +649,124 @@ const columns = [
     field: homeLabel,
     align: 'left',
     sortable: true
-  }
+  },
+  { name: 'actions', label: 'Actions', field: 'id', align: 'right' }
 ]
 
 const formatNumber = n => n.toLocaleString()
+
+function editStudent(student) {
+  loadStudentForEdit(student).catch(error => {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to load student record for editing.'
+    })
+  })
+}
+
+async function loadStudentForEdit(student) {
+  addressIndex.value = await getSearchIndex()
+  editingStudent.value = student
+  editForm.value = {
+    studentId: student.studentId,
+    firstName: student.firstName,
+    lastName: student.lastName,
+    sex: student.sex,
+    age: student.age,
+    yearLevel: student.yearLevel,
+    cgpa: student.cgpa,
+    collegeSlug: student.collegeSlug,
+    departmentSlug: student.departmentSlug,
+    programSlug: student.programSlug,
+    regionCode: student.regionCode,
+    divisionCode: '',
+    cityCode: null
+  }
+  await nextTick()
+  editForm.value.departmentSlug = student.departmentSlug
+  editForm.value.programSlug = student.programSlug
+  editForm.value.divisionCode = student.divisionCode
+  await nextTick()
+  editForm.value.cityCode = student.cityCode
+  showEditDialog.value = true
+}
+
+async function saveStudent() {
+  if (!editingStudent.value) return
+
+  savingEdit.value = true
+  try {
+    const updates = { ...editForm.value }
+    await updateStudent(editingStudent.value.id, updates, term.value)
+    const updatedStudentId = editingStudent.value.id
+    rows.value = rows.value
+      .map(row =>
+        row.id === updatedStudentId
+          ? {
+              ...row,
+              ...updates,
+              name: `${updates.lastName.trim()}, ${updates.firstName.trim()}`,
+              collegeLabel: editCollege.value.label,
+              collegeName: editCollege.value.name,
+              departmentLabel: editDepartmentOptions.value.find(
+                option => option.value === updates.departmentSlug
+              ).label,
+              programLabel: editProgramOptions.value.find(
+                option => option.value === updates.programSlug
+              ).label,
+              regionName: regionOptions.value.find(
+                option => option.value === updates.regionCode
+              ).label,
+              divisionName: divisionOptions.value.find(
+                option => option.value === updates.divisionCode
+              ).label,
+              cityName:
+                cityOptions.value.find(
+                  option => option.value === updates.cityCode
+                )?.label ?? null
+            }
+          : row
+      )
+      .filter(
+        row =>
+          row.collegeSlug === route.params.college &&
+          (!department.value || row.departmentSlug === department.value) &&
+          (!program.value || row.programSlug === program.value) &&
+          (!sex.value || row.sex === sex.value) &&
+          (!yearLevel.value || row.yearLevel === yearLevel.value)
+      )
+    showEditDialog.value = false
+    editingStudent.value = null
+    $q.notify({ type: 'positive', message: 'Student record updated.' })
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to update the student record.'
+    })
+  } finally {
+    savingEdit.value = false
+  }
+}
+
+function confirmDelete(student) {
+  $q.dialog({
+    title: 'Delete student record?',
+    message: `Delete ${student.name} (${student.studentId}) from this term? This change is saved in this browser.`,
+    cancel: true,
+    persistent: true
+  }).onOk(async () => {
+    try {
+      await deleteStudent(student.id, term.value)
+      rows.value = rows.value.filter(row => row.id !== student.id)
+      $q.notify({ type: 'positive', message: 'Student record deleted.' })
+    } catch (error) {
+      $q.notify({
+        type: 'negative',
+        message: error.message || 'Unable to delete the student record.'
+      })
+    }
+  })
+}
 
 function exportCsv() {
   exportStudentsCsv(
@@ -338,9 +787,24 @@ function exportCsv() {
   width: 220px;
 }
 
+.edit-dialog {
+  width: min(560px, 90vw);
+  max-width: 90vw;
+}
+
+.edit-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
 @media (max-width: 599px) {
   .table-search {
     width: 100%;
+  }
+
+  .edit-fields {
+    grid-template-columns: 1fr;
   }
 }
 
