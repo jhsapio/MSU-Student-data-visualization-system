@@ -352,6 +352,20 @@ export async function approveAccountRequest(requestId, requestData) {
     await deleteDoc(doc(db, 'accountRequests', requestId))
     await signOut(secondaryAuth)
 
+    await logActivity({
+      action: 'account.approve',
+      description: `Approved ${roleLabel(requestData.role)} account for ${fullName(requestData)}`,
+      targetType: 'user',
+      targetId: uid,
+      targetLabel: fullName(requestData),
+      details: {
+        email: normalizedEmail,
+        role: requestData.role || 'faculty',
+        college: requestData.college || '',
+        source: 'legacy request'
+      }
+    })
+
     return {
       success: true,
       uid
@@ -365,7 +379,26 @@ export async function approveAccountRequest(requestId, requestData) {
 
 export async function rejectAccountRequest(requestId) {
   try {
+    // Read first: the request doc is deleted below
+    const snapshot = await getDoc(doc(db, 'accountRequests', requestId))
+    const requestData = snapshot.data() || {}
+
     await deleteDoc(doc(db, 'accountRequests', requestId))
+
+    await logActivity({
+      action: 'account.reject',
+      description: `Rejected ${roleLabel(requestData.role)} request from ${fullName(requestData)}`,
+      targetType: 'accountRequest',
+      targetId: requestId,
+      targetLabel: fullName(requestData),
+      details: {
+        email: requestData.email || '',
+        role: requestData.role || '',
+        college: requestData.college || '',
+        source: 'legacy request'
+      }
+    })
+
     return { success: true }
   } catch (error) {
     console.error('Reject account request failed:', error)
@@ -413,21 +446,57 @@ export async function listPendingRequests() {
 
 // Approves a self-registered user with the role the admin chose
 export async function approveRegistration(uid, role) {
+  const snapshot = await getDoc(doc(db, 'users', uid))
+  const profile = snapshot.data() || {}
+  const previousRole = profile.role || 'faculty'
+
   await updateDoc(doc(db, 'users', uid), {
     role,
     pendingApproval: false,
     isActive: true,
     approvedAt: serverTimestamp()
   })
+
+  await logActivity({
+    action: 'account.approve',
+    description: `Approved ${roleLabel(role)} account for ${fullName(profile)}`,
+    targetType: 'user',
+    targetId: uid,
+    targetLabel: fullName(profile),
+    details: {
+      email: profile.email || '',
+      role,
+      previousRole,
+      college: profile.college || '',
+      source: 'registration'
+    }
+  })
 }
 
 // Marks the request rejected. The user can't log in, and
 // scripts/cleanupRejectedUsers.js deletes the Firebase Auth account later.
 export async function rejectRegistration(uid) {
+  const snapshot = await getDoc(doc(db, 'users', uid))
+  const profile = snapshot.data() || {}
+
   await updateDoc(doc(db, 'users', uid), {
     pendingApproval: false,
     isActive: false,
     rejected: true,
     rejectedAt: serverTimestamp()
+  })
+
+  await logActivity({
+    action: 'account.reject',
+    description: `Rejected ${roleLabel(profile.role)} request from ${fullName(profile)}`,
+    targetType: 'user',
+    targetId: uid,
+    targetLabel: fullName(profile),
+    details: {
+      email: profile.email || '',
+      role: profile.role || '',
+      college: profile.college || '',
+      source: 'registration'
+    }
   })
 }
