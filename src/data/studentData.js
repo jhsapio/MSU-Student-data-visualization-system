@@ -243,15 +243,66 @@ function pickPlace(random, { places, thresholds, total }) {
 
 // ---- Generation ----
 const studentsByTerm = new Map()
+const DELETED_STUDENTS_KEY = 'msu-sdvs-deleted-students'
 
-// All students enrolled in a term. Resolves to a cached array.
-export function getStudents(termKey = CURRENT_TERM) {
+function getGeneratedStudents(termKey) {
   if (!studentsByTerm.has(termKey)) {
     const request = generateTerm(termKey)
     request.catch(() => studentsByTerm.delete(termKey))
     studentsByTerm.set(termKey, request)
   }
   return studentsByTerm.get(termKey)
+}
+
+function readDeletedStudents() {
+  const stored = localStorage.getItem(DELETED_STUDENTS_KEY)
+  if (!stored) return new Set()
+
+  const deletedStudents = JSON.parse(stored)
+  if (
+    !Array.isArray(deletedStudents) ||
+    !deletedStudents.every(key => typeof key === 'string')
+  ) {
+    throw new Error('Saved deleted student records are invalid.')
+  }
+  return new Set(deletedStudents)
+}
+
+const studentRecordKey = (termKey, studentId) =>
+  JSON.stringify([termKey, studentId])
+
+// All active students enrolled in a term. Generated records are cached.
+export async function getStudents(termKey = CURRENT_TERM) {
+  const [students, deletedStudents] = await Promise.all([
+    getGeneratedStudents(termKey),
+    Promise.resolve(readDeletedStudents())
+  ])
+  return students.filter(
+    student => !deletedStudents.has(studentRecordKey(termKey, student.id))
+  )
+}
+
+export async function deleteStudent(studentId, termKey = CURRENT_TERM) {
+  if (typeof studentId !== 'string' || !studentId) {
+    throw new Error('A student ID is required.')
+  }
+
+  const students = await getGeneratedStudents(termKey)
+  if (!students.some(student => student.id === studentId)) {
+    throw new Error('The student record was not found.')
+  }
+
+  const deletedStudents = readDeletedStudents()
+  const key = studentRecordKey(termKey, studentId)
+  if (deletedStudents.has(key)) {
+    throw new Error('The student record has already been deleted.')
+  }
+
+  deletedStudents.add(key)
+  localStorage.setItem(
+    DELETED_STUDENTS_KEY,
+    JSON.stringify([...deletedStudents])
+  )
 }
 
 async function generateTerm(termKey) {

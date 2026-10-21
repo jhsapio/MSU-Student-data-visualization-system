@@ -42,59 +42,6 @@
         <div class="text-h5 text-weight-bold">{{ college.name }}</div>
       </div>
 
-      <!-- Filters -->
-      <q-card class="dash-card q-mb-md">
-        <div class="filters">
-          <q-select
-            v-model="term"
-            :options="termOptions"
-            emit-value
-            map-options
-            outlined
-            dense
-            label="Term"
-          />
-          <q-select
-            v-model="department"
-            :options="departmentOptions"
-            emit-value
-            map-options
-            outlined
-            dense
-            clearable
-            label="Department"
-          />
-          <q-select
-            v-model="program"
-            :options="programOptions"
-            emit-value
-            map-options
-            outlined
-            dense
-            clearable
-            label="Program"
-          />
-          <q-select
-            v-model="yearLevel"
-            :options="yearLevelOptions"
-            emit-value
-            map-options
-            outlined
-            dense
-            clearable
-            label="Year level"
-          />
-          <q-select
-            v-model="sex"
-            :options="SEXES"
-            outlined
-            dense
-            clearable
-            label="Sex"
-          />
-        </div>
-      </q-card>
-
       <!-- Student table -->
       <q-card class="dash-card">
         <div class="dash-card__header row items-center justify-between">
@@ -107,6 +54,16 @@
             </div>
           </div>
           <div class="row items-center q-gutter-sm">
+            <q-btn
+              outline
+              no-caps
+              color="primary"
+              icon="filter_list"
+              :label="showFilters ? 'Hide filters' : 'Filter'"
+              :aria-expanded="showFilters"
+              aria-controls="student-record-filters"
+              @click="showFilters = !showFilters"
+            />
             <q-input
               v-model="tableSearch"
               dense
@@ -130,6 +87,63 @@
             />
           </div>
         </div>
+
+        <q-card
+          v-if="showFilters"
+          id="student-record-filters"
+          flat
+          class="q-mb-md"
+        >
+          <div class="filters">
+            <q-select
+              v-model="term"
+              :options="termOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              label="Term"
+            />
+            <q-select
+              v-model="department"
+              :options="departmentOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              clearable
+              label="Department"
+            />
+            <q-select
+              v-model="program"
+              :options="programOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              clearable
+              label="Program"
+            />
+            <q-select
+              v-model="yearLevel"
+              :options="yearLevelOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              clearable
+              label="Year level"
+            />
+            <q-select
+              v-model="sex"
+              :options="SEXES"
+              outlined
+              dense
+              clearable
+              label="Sex"
+            />
+          </div>
+        </q-card>
 
         <q-table
           :rows="rows"
@@ -161,6 +175,22 @@
               </div>
             </q-td>
           </template>
+          <template #body-cell-actions="scope">
+            <q-td :props="scope" class="text-right">
+              <q-btn
+                flat
+                round
+                dense
+                color="negative"
+                icon="delete"
+                aria-label="Delete student record"
+                :disable="loading"
+                @click="confirmDelete(scope.row)"
+              >
+                <q-tooltip>Delete student record</q-tooltip>
+              </q-btn>
+            </q-td>
+          </template>
         </q-table>
       </q-card>
     </template>
@@ -169,6 +199,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
 import {
   getCollegeBySlug,
@@ -181,6 +212,7 @@ import {
   TERMS,
   YEAR_LEVELS,
   createFilters,
+  deleteStudent,
   queryStudents
 } from '../../data/studentData'
 import {
@@ -191,6 +223,7 @@ import {
 } from '../../data/studentExport'
 
 const route = useRoute()
+const $q = useQuasar()
 
 const college = computed(() => getCollegeBySlug(route.params.college))
 
@@ -200,6 +233,7 @@ const department = ref(null)
 const program = ref(null)
 const yearLevel = ref(null)
 const sex = ref(null)
+const showFilters = ref(true)
 
 const termOptions = TERMS.map(t => ({ label: t.label, value: t.key }))
 
@@ -254,20 +288,27 @@ watch(
     if (!college.value) return
     const id = ++requestId
     loading.value = true
-    const students = await queryStudents(
-      createFilters({
-        term: term.value,
-        college: route.params.college,
-        department: department.value,
-        program: program.value,
-        yearLevel: yearLevel.value,
-        sex: sex.value
+    try {
+      const students = await queryStudents(
+        createFilters({
+          term: term.value,
+          college: route.params.college,
+          department: department.value,
+          program: program.value,
+          yearLevel: yearLevel.value,
+          sex: sex.value
+        })
+      )
+      if (id !== requestId) return
+      rows.value = students
+    } catch (error) {
+      $q.notify({
+        type: 'negative',
+        message: error.message || 'Unable to load student records.'
       })
-    )
-    // Ignore results from a filter change that's since been replaced
-    if (id !== requestId) return
-    rows.value = students
-    loading.value = false
+    } finally {
+      if (id === requestId) loading.value = false
+    }
   },
   { immediate: true }
 )
@@ -314,10 +355,31 @@ const columns = [
     field: homeLabel,
     align: 'left',
     sortable: true
-  }
+  },
+  { name: 'actions', label: 'Actions', field: 'id', align: 'right' }
 ]
 
 const formatNumber = n => n.toLocaleString()
+
+function confirmDelete(student) {
+  $q.dialog({
+    title: 'Delete student record?',
+    message: `Delete ${student.name} (${student.studentId}) from this term? This change is saved in this browser.`,
+    cancel: true,
+    persistent: true
+  }).onOk(async () => {
+    try {
+      await deleteStudent(student.id, term.value)
+      rows.value = rows.value.filter(row => row.id !== student.id)
+      $q.notify({ type: 'positive', message: 'Student record deleted.' })
+    } catch (error) {
+      $q.notify({
+        type: 'negative',
+        message: error.message || 'Unable to delete the student record.'
+      })
+    }
+  })
+}
 
 function exportCsv() {
   exportStudentsCsv(
