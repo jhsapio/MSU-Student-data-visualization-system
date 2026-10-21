@@ -59,7 +59,7 @@
               no-caps
               color="primary"
               icon="filter_list"
-              :label="showFilters ? 'Hide filters' : 'Filter'"
+              label="Filter"
               :aria-expanded="showFilters"
               aria-controls="student-record-filters"
               @click="showFilters = !showFilters"

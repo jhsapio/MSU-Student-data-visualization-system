@@ -273,10 +273,8 @@ const studentRecordKey = (termKey, studentId) =>
 
 // All active students enrolled in a term. Generated records are cached.
 export async function getStudents(termKey = CURRENT_TERM) {
-  const [students, deletedStudents] = await Promise.all([
-    getGeneratedStudents(termKey),
-    Promise.resolve(readDeletedStudents())
-  ])
+  const students = await getGeneratedStudents(termKey)
+  const deletedStudents = readDeletedStudents()
   return students.filter(
     student => !deletedStudents.has(studentRecordKey(termKey, student.id))
   )
