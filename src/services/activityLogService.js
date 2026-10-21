@@ -46,11 +46,6 @@ export const ACTIVITY_ACTIONS = {
     category: 'Authentication',
     icon: 'logout'
   },
-  'user.create': {
-    label: 'User created',
-    category: 'User Management',
-    icon: 'person_add'
-  },
   'user.update': {
     label: 'User updated',
     category: 'User Management',

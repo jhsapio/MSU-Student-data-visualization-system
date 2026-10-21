@@ -80,31 +80,15 @@
           />
 
           <q-select
-            v-model="filters.user"
-            :options="userOptions"
+            v-model="filters.role"
+            :options="roleOptions"
             outlined
             dense
-            clearable
-            use-input
             emit-value
             map-options
-            input-debounce="0"
-            label="User"
-            placeholder="All users"
-            @filter="filterUsers"
-            @clear="resetUserOptions"
-          >
-            <template #option="scope">
-              <q-item v-bind="scope.itemProps">
-                <q-item-section>
-                  <q-item-label>{{ scope.opt.label }}</q-item-label>
-                  <q-item-label v-if="scope.opt.email" caption>
-                    {{ scope.opt.email }}
-                  </q-item-label>
-                </q-item-section>
-              </q-item>
-            </template>
-          </q-select>
+            label="Role"
+            placeholder="All roles"
+          />
 
           <q-input
             v-model="filters.from"
@@ -353,6 +337,7 @@ import { computed, onMounted, ref } from 'vue'
 import { exportFile, useQuasar } from 'quasar'
 import {
   ACTIVITY_ACTIONS,
+  ACTIVITY_ROLE_LABELS,
   activityActionOptions,
   activityLogsToCsv,
   activityRoleLabel,
@@ -366,50 +351,24 @@ const loading = ref(false)
 const showDetails = ref(false)
 const selected = ref(null)
 const pagination = ref({ page: 1, rowsPerPage: 10 })
-const filters = ref({ action: '', user: '', from: '', to: '' })
+const filters = ref({ action: '', role: '', from: '', to: '' })
 
 const actionOptions = activityActionOptions
-const userOptions = ref([])
 
-// Everyone who appears in the loaded entries, for the User filter
-const uniqueUsers = computed(() => {
-  const seen = new Map()
-  for (const log of logs.value) {
-    const key = log.actorUid || log.actorEmail || log.actorName
-    if (!seen.has(key)) {
-      seen.set(key, {
-        label: log.actorName,
-        value: key,
-        email: log.actorEmail
-      })
-    }
-  }
-  return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label))
-})
-
-function filterUsers(value, update) {
-  update(() => {
-    const needle = (value || '').toLowerCase()
-    userOptions.value = uniqueUsers.value.filter(
-      option =>
-        option.label.toLowerCase().includes(needle) ||
-        (option.email || '').toLowerCase().includes(needle)
-    )
-  })
-}
-
-function resetUserOptions() {
-  userOptions.value = uniqueUsers.value
-}
-
-function actorKey(log) {
-  return log.actorUid || log.actorEmail || log.actorName
-}
+// "All roles" first, then the four system roles (Admin, Registrar Staff,
+// Faculty, Policy Maker). Picking "All roles" clears the role filter.
+const roleOptions = [
+  { label: 'All roles', value: '' },
+  ...Object.entries(ACTIVITY_ROLE_LABELS).map(([value, label]) => ({
+    label,
+    value
+  }))
+]
 
 const hasFilters = computed(() =>
   Boolean(
     filters.value.action ||
-    filters.value.user ||
+    filters.value.role ||
     filters.value.from ||
     filters.value.to
   )
@@ -426,7 +385,7 @@ const filteredLogs = computed(() => {
   return logs.value.filter(log => {
     if (filters.value.action && log.action !== filters.value.action)
       return false
-    if (filters.value.user && actorKey(log) !== filters.value.user) return false
+    if (filters.value.role && log.actorRole !== filters.value.role) return false
     if (from || to) {
       const at = log.createdAt ? log.createdAt.getTime() : null
       if (at === null) return false
@@ -558,8 +517,7 @@ function openDetails(log) {
 }
 
 function clearFilters() {
-  filters.value = { action: '', user: '', from: '', to: '' }
-  userOptions.value = uniqueUsers.value
+  filters.value = { action: '', role: '', from: '', to: '' }
   pagination.value = { ...pagination.value, page: 1 }
 }
 
@@ -567,7 +525,6 @@ async function loadLogs() {
   loading.value = true
   try {
     logs.value = await listActivityLogs()
-    userOptions.value = uniqueUsers.value
   } catch (error) {
     console.error('Loading activity logs failed:', error)
     $q.notify({
