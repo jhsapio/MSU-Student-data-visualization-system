@@ -17,7 +17,9 @@
 import {
   addDoc,
   collection,
+  doc,
   getCountFromServer,
+  getDoc,
   getDocs,
   limit,
   orderBy,
@@ -105,6 +107,33 @@ export const activityActionOptions = Object.entries(ACTIVITY_ACTIONS)
   }))
   .sort((a, b) => a.label.localeCompare(b.label))
 
+// Who is writing this entry. Callers can pass the actor (login/logout do,
+// because the store isn't filled yet); otherwise it comes from the signed-in
+// user's profile, so the Role column is never blank.
+async function resolveActor(actor) {
+  const user = auth.currentUser
+  if (!user) return null
+
+  if (actor?.name && actor?.role) return actor
+
+  let profile = {}
+  try {
+    profile = (await getDoc(doc(db, 'users', user.uid))).data() || {}
+  } catch (error) {
+    console.warn('Could not read actor profile for activity log:', error)
+  }
+
+  return {
+    name:
+      actor?.name ||
+      [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
+      user.displayName ||
+      user.email ||
+      'Unknown user',
+    role: actor?.role || profile.role || ''
+  }
+}
+
 // Writes one audit entry. Best-effort on purpose: a logging failure must
 // never break the action the user was performing.
 export async function logActivity({
@@ -124,6 +153,7 @@ export async function logActivity({
   }
 
   const meta = ACTIVITY_ACTIONS[action] ?? {}
+  const resolvedActor = await resolveActor(actor)
 
   try {
     const entry = await addDoc(collection(db, LOGS), {
@@ -132,10 +162,9 @@ export async function logActivity({
       description: description || meta.label || action,
       status,
       actorUid: user.uid,
-      actorName:
-        actor?.name || user.displayName || user.email || 'Unknown user',
+      actorName: resolvedActor?.name || user.email || 'Unknown user',
       actorEmail: user.email || '',
-      actorRole: actor?.role || '',
+      actorRole: resolvedActor?.role || '',
       targetType,
       targetId,
       targetLabel,

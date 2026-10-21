@@ -176,15 +176,13 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  updateDoc
-} from 'firebase/firestore'
+import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
+import {
+  deleteUserAccount,
+  updateUserAccount
+} from '../../services/userService.js'
 
 const $q = useQuasar()
 const users = ref([])
@@ -329,7 +327,7 @@ async function saveUserChanges() {
   if (!editingUser.value) return
 
   try {
-    await updateDoc(doc(db, 'users', editingUser.value.id), {
+    await updateUserAccount(editingUser.value.id, {
       role: editForm.value.role,
       isActive: editForm.value.status
     })
@@ -356,7 +354,7 @@ async function deleteUser() {
   if (!deletingUser.value) return
 
   try {
-    await deleteDoc(doc(db, 'users', deletingUser.value.id))
+    await deleteUserAccount(deletingUser.value)
     await loadUsers()
     showDeleteDialog.value = false
     deletingUser.value = null

@@ -21,6 +21,25 @@ import {
 
 import { db, secondaryAuth, secondaryDb } from '../firebase/config.js'
 import { SELF_REGISTER_ROLES, isAllowedEmail } from '../data/registration.js'
+import { logActivity } from './activityLogService.js'
+
+// Labels used in the audit trail (the logs store readable values)
+const ROLE_LABELS = {
+  admin: 'Admin',
+  registrar: 'Registrar Staff',
+  faculty: 'Faculty',
+  policy_maker: 'Policy Maker'
+}
+const roleLabel = role => ROLE_LABELS[role] || role || 'User'
+const statusLabel = isActive => (isActive ? 'Active' : 'Inactive')
+const fullName = user =>
+  [user.firstName, user.middleName, user.lastName]
+    .filter(Boolean)
+    .join(' ')
+    .trim() ||
+  user.displayName ||
+  user.email ||
+  'this user'
 
 // Where the "Verify your email" link sends the user afterwards
 export const verificationLinkSettings = () => ({
@@ -204,6 +223,21 @@ export async function createUser(userData) {
 
     await signOut(secondaryAuth)
 
+    // Audit trail: never the password, only the account facts
+    await logActivity({
+      action: 'user.create',
+      description: `Created ${roleLabel(userData.role)} account for ${fullName(userData)}`,
+      targetType: 'user',
+      targetId: uid,
+      targetLabel: fullName(userData),
+      details: {
+        email: normalizedEmail,
+        role: userData.role || 'faculty',
+        college: userData.college || '',
+        isActive: !!userData.isActive
+      }
+    })
+
     return {
       success: true,
       uid
@@ -213,6 +247,80 @@ export async function createUser(userData) {
 
     throw new Error(error.message)
   }
+}
+
+// Updates role/status and records exactly what changed (old → new).
+export async function updateUserAccount(uid, changes) {
+  const userRef = doc(db, 'users', uid)
+  const snapshot = await getDoc(userRef)
+  if (!snapshot.exists()) throw new Error('User not found.')
+
+  const before = snapshot.data()
+  // Only write fields that actually change
+  const outgoing = {}
+  for (const [field, value] of Object.entries(changes)) {
+    if (before[field] !== value) outgoing[field] = value
+  }
+  if (!Object.keys(outgoing).length) return { success: true, changed: false }
+
+  await updateDoc(userRef, outgoing)
+
+  const changedFields = []
+  if ('role' in outgoing) {
+    changedFields.push({
+      field: 'role',
+      label: 'Role',
+      from: roleLabel(before.role),
+      to: roleLabel(outgoing.role)
+    })
+  }
+  if ('isActive' in outgoing) {
+    changedFields.push({
+      field: 'isActive',
+      label: 'Status',
+      from: statusLabel(before.isActive),
+      to: statusLabel(outgoing.isActive)
+    })
+  }
+
+  const name = fullName(before)
+  await logActivity({
+    action: 'user.update',
+    description: `Updated ${name}: ${changedFields
+      .map(change => `${change.label} ${change.from} → ${change.to}`)
+      .join(', ')}`,
+    targetType: 'user',
+    targetId: uid,
+    targetLabel: name,
+    details: { changes: changedFields }
+  })
+
+  return { success: true, changed: true }
+}
+
+// Deletes the Firestore profile. The audit trail keeps the identifier and
+// account facts, so the deleted account can still be recognised later.
+export async function deleteUserAccount(user) {
+  const targetName = user.name || user.email || user.id
+  const details = {
+    email: user.email || '',
+    role: user.role || '',
+    college: user.college || '',
+    isActive: !!user.isActive
+  }
+
+  await deleteDoc(doc(db, 'users', user.id))
+
+  await logActivity({
+    action: 'user.delete',
+    description: `Deleted ${roleLabel(user.role)} account ${targetName}`,
+    targetType: 'user',
+    targetId: user.id,
+    targetLabel: targetName,
+    details
+  })
+
+  return { success: true }
 }
 
 export async function approveAccountRequest(requestId, requestData) {
