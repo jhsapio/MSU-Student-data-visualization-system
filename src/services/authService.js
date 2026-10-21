@@ -8,6 +8,7 @@ import {
 
 import { doc, getDoc, updateDoc } from 'firebase/firestore'
 import { verificationLinkSettings } from './userService.js'
+import { logActivity } from './activityLogService.js'
 
 // An Error with a `code` the login page can react to
 const loginError = (code, message) =>
@@ -72,6 +73,19 @@ export async function loginUser(email, password) {
       throw new Error('Account is deactivated. Contact your administrator.')
     }
 
+    // Audit trail (never blocks the login: logActivity swallows errors)
+    await logActivity({
+      action: 'auth.login',
+      description: 'Signed in',
+      actor: {
+        name:
+          [userData.firstName, userData.lastName].filter(Boolean).join(' ') ||
+          user.displayName ||
+          user.email,
+        role: userData.role || ''
+      }
+    })
+
     return {
       success: true,
       user,
@@ -111,8 +125,17 @@ export async function resendVerificationEmail(email, password) {
   }
 }
 
-export async function logoutUser() {
+export async function logoutUser({ logSession = false, actor = null } = {}) {
   try {
+    // Must run before signOut: the rules only accept entries from a
+    // signed-in user, and this keeps the actor on the entry
+    if (logSession) {
+      await logActivity({
+        action: 'auth.logout',
+        description: 'Signed out',
+        actor
+      })
+    }
     await signOut(auth)
     return { success: true }
   } catch (error) {

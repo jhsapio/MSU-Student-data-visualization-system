@@ -122,7 +122,10 @@ const avatarUrl = computed(() => authStore.user?.photoURL || '')
 defineEmits(['toggle-sidebar'])
 
 async function handleSignOut() {
-  await logoutUser()
+  await logoutUser({
+    logSession: true,
+    actor: { name: authStore.user?.displayName, role: authStore.role }
+  })
   authStore.clearUser()
   router.push('/login')
 }

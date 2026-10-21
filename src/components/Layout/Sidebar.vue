@@ -122,7 +122,10 @@ const navItems = computed(() => {
 })
 
 async function handleSignOut() {
-  await logoutUser()
+  await logoutUser({
+    logSession: true,
+    actor: { name: authStore.user?.displayName, role: authStore.role }
+  })
   authStore.clearUser()
   router.push('/login')
 }
