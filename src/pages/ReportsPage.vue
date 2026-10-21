@@ -260,6 +260,7 @@ import ReportSection from '../components/reports/ReportSection.vue'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from '../stores/authStore'
 import { downloadReportExcel } from '../data/reportExcel'
+import { logActivity } from '../services/activityLogService.js'
 import {
   SEXES,
   createFilters,
@@ -631,15 +632,51 @@ const downloading = ref(false)
 
 async function downloadExcel() {
   downloading.value = true
+  const snapshot = report.value
+  const fileName = `Student-Population-Report-${snapshot.termLabel.replace(/[^A-Za-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.xlsx`
+  const targetLabel = `Student Population Report — ${snapshot.termLabel}`
+
   try {
-    const term = report.value.termLabel.replace(/[^A-Za-z0-9]+/g, '-')
-    const date = new Date().toISOString().slice(0, 10)
-    await downloadReportExcel(
-      report.value,
-      `Student-Population-Report-${term}-${date}.xlsx`
-    )
+    await downloadReportExcel(snapshot, fileName)
+
+    await logActivity({
+      action: 'report.export',
+      status: 'success',
+      description: `Downloaded the student population report (Excel) for ${snapshot.termLabel}`,
+      targetType: 'report',
+      targetId: 'student-population',
+      targetLabel,
+      // The filters are stored as the readable list already shown in the
+      // report, so the log doesn't duplicate the filter logic
+      details: {
+        reportName: 'Student Population Report',
+        fileName,
+        format: 'xlsx',
+        term: snapshot.termLabel,
+        totalStudents: snapshot.total,
+        filters: snapshot.filterItems
+      }
+    })
   } catch (error) {
     console.error('Excel download failed:', error)
+
+    await logActivity({
+      action: 'report.export',
+      status: 'failed',
+      description: `Failed to download the student population report (Excel) for ${snapshot.termLabel}`,
+      targetType: 'report',
+      targetId: 'student-population',
+      targetLabel,
+      details: {
+        reportName: 'Student Population Report',
+        fileName,
+        format: 'xlsx',
+        term: snapshot.termLabel,
+        filters: snapshot.filterItems,
+        error: error.message || 'Unknown error'
+      }
+    })
+
     $q.notify({
       type: 'negative',
       message: "Couldn't create the Excel file. Please try again."
