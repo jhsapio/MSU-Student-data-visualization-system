@@ -211,12 +211,19 @@
           <q-form @submit.prevent="saveStudent">
             <q-card-section>
               <div class="text-h6">Edit student record</div>
-              <div class="text-caption text-grey-7">
-                Student ID: {{ editingStudent?.studentId }}
-              </div>
             </q-card-section>
 
             <q-card-section class="edit-fields">
+              <q-input
+                v-model="editForm.studentId"
+                outlined
+                dense
+                label="Student ID"
+                maxlength="40"
+                :rules="[
+                  value => !!value?.trim() || 'Student ID is required'
+                ]"
+              />
               <q-input
                 v-model="editForm.firstName"
                 outlined
@@ -282,6 +289,68 @@
                     'CGPA must be between 1.00 and 3.00'
                 ]"
               />
+              <q-select
+                v-model="editForm.collegeSlug"
+                :options="collegeOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="College"
+                :rules="[value => !!value || 'Choose a college']"
+              />
+              <q-select
+                v-model="editForm.departmentSlug"
+                :options="editDepartmentOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Department"
+                :rules="[value => !!value || 'Choose a department']"
+              />
+              <q-select
+                v-model="editForm.programSlug"
+                :options="editProgramOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Program"
+                :rules="[value => !!value || 'Choose a program']"
+              />
+              <q-select
+                v-model="editForm.regionCode"
+                :options="regionOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Home region"
+                :rules="[value => !!value || 'Choose a region']"
+              />
+              <q-select
+                v-model="editForm.divisionCode"
+                :options="divisionOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Province / city / municipality"
+                :rules="[value => !!value || 'Choose a province or municipality']"
+              />
+              <q-select
+                v-if="cityOptions.length"
+                v-model="editForm.cityCode"
+                :options="cityOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                clearable
+                label="City / municipality"
+                :rules="[value => !!value || 'Choose a city or municipality']"
+              />
             </q-card-section>
 
             <q-card-actions align="right">
@@ -309,14 +378,16 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
 import {
+  COLLEGE_OPTIONS,
   getCollegeBySlug,
   getDepartmentSlug,
   getProgramSlug
 } from '../../data/collegeData'
+import { getSearchIndex } from '../../data/psgc'
 import {
   CURRENT_TERM,
   AGE_LIMITS,
@@ -351,13 +422,112 @@ const showEditDialog = ref(false)
 const editingStudent = ref(null)
 const savingEdit = ref(false)
 const editForm = ref({
+  studentId: '',
   firstName: '',
   lastName: '',
   sex: '',
   age: null,
   yearLevel: null,
-  cgpa: null
+  cgpa: null,
+  collegeSlug: '',
+  departmentSlug: '',
+  programSlug: '',
+  regionCode: '',
+  divisionCode: '',
+  cityCode: null
 })
+const addressIndex = ref([])
+const collegeOptions = COLLEGE_OPTIONS.map(option => ({
+  ...option,
+  value: option.value.toLowerCase()
+}))
+const regionOptions = computed(() =>
+  addressIndex.value
+    .filter(place => place.type === 'region')
+    .map(place => ({ label: place.name, value: place.code }))
+)
+const divisionOptions = computed(() =>
+  addressIndex.value
+    .filter(
+      place =>
+        place.regionCode === editForm.value.regionCode &&
+        place.divisionCode === place.code &&
+        place.cityCode === null
+    )
+    .map(place => ({ label: place.name, value: place.code }))
+)
+const cityOptions = computed(() =>
+  addressIndex.value
+    .filter(
+      place =>
+        place.regionCode === editForm.value.regionCode &&
+        place.divisionCode === editForm.value.divisionCode &&
+        place.cityCode !== null
+    )
+    .map(place => ({ label: place.name, value: place.cityCode }))
+)
+const editCollege = computed(() =>
+  getCollegeBySlug(editForm.value.collegeSlug)
+)
+const editDepartmentOptions = computed(() =>
+  (editCollege.value?.departments ?? []).map(dept => ({
+    label: dept.label,
+    value: getDepartmentSlug(dept)
+  }))
+)
+const editProgramOptions = computed(() =>
+  (editCollege.value?.departments ?? [])
+    .filter(
+      dept =>
+        !editForm.value.departmentSlug ||
+        getDepartmentSlug(dept) === editForm.value.departmentSlug
+    )
+    .flatMap(dept => dept.programs)
+    .map(item => ({ label: item.label, value: getProgramSlug(item) }))
+)
+
+watch(
+  () => editForm.value.collegeSlug,
+  () => {
+    if (
+      !editDepartmentOptions.value.some(
+        option => option.value === editForm.value.departmentSlug
+      )
+    ) {
+      editForm.value.departmentSlug = ''
+      editForm.value.programSlug = ''
+    }
+  }
+)
+watch(
+  () => editForm.value.departmentSlug,
+  () => {
+    if (
+      !editProgramOptions.value.some(
+        option => option.value === editForm.value.programSlug
+      )
+    ) {
+      editForm.value.programSlug = ''
+    }
+  }
+)
+watch(
+  () => editForm.value.regionCode,
+  (regionCode, previousRegionCode) => {
+    if (regionCode !== previousRegionCode) {
+      editForm.value.divisionCode = ''
+      editForm.value.cityCode = null
+    }
+  }
+)
+watch(
+  () => editForm.value.divisionCode,
+  (divisionCode, previousDivisionCode) => {
+    if (divisionCode !== previousDivisionCode) {
+      editForm.value.cityCode = null
+    }
+  }
+)
 
 const termOptions = TERMS.map(t => ({ label: t.label, value: t.key }))
 
@@ -486,15 +656,38 @@ const columns = [
 const formatNumber = n => n.toLocaleString()
 
 function editStudent(student) {
+  loadStudentForEdit(student).catch(error => {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to load student record for editing.'
+    })
+  })
+}
+
+async function loadStudentForEdit(student) {
+  addressIndex.value = await getSearchIndex()
   editingStudent.value = student
   editForm.value = {
+    studentId: student.studentId,
     firstName: student.firstName,
     lastName: student.lastName,
     sex: student.sex,
     age: student.age,
     yearLevel: student.yearLevel,
-    cgpa: student.cgpa
+    cgpa: student.cgpa,
+    collegeSlug: student.collegeSlug,
+    departmentSlug: student.departmentSlug,
+    programSlug: student.programSlug,
+    regionCode: student.regionCode,
+    divisionCode: '',
+    cityCode: null
   }
+  await nextTick()
+  editForm.value.departmentSlug = student.departmentSlug
+  editForm.value.programSlug = student.programSlug
+  editForm.value.divisionCode = student.divisionCode
+  await nextTick()
+  editForm.value.cityCode = student.cityCode
   showEditDialog.value = true
 }
 
@@ -512,12 +705,33 @@ async function saveStudent() {
           ? {
               ...row,
               ...updates,
-              name: `${updates.lastName.trim()}, ${updates.firstName.trim()}`
+              name: `${updates.lastName.trim()}, ${updates.firstName.trim()}`,
+              collegeLabel: editCollege.value.label,
+              collegeName: editCollege.value.name,
+              departmentLabel: editDepartmentOptions.value.find(
+                option => option.value === updates.departmentSlug
+              ).label,
+              programLabel: editProgramOptions.value.find(
+                option => option.value === updates.programSlug
+              ).label,
+              regionName: regionOptions.value.find(
+                option => option.value === updates.regionCode
+              ).label,
+              divisionName: divisionOptions.value.find(
+                option => option.value === updates.divisionCode
+              ).label,
+              cityName:
+                cityOptions.value.find(
+                  option => option.value === updates.cityCode
+                )?.label ?? null
             }
           : row
       )
       .filter(
         row =>
+          row.collegeSlug === route.params.college &&
+          (!department.value || row.departmentSlug === department.value) &&
+          (!program.value || row.programSlug === program.value) &&
           (!sex.value || row.sex === sex.value) &&
           (!yearLevel.value || row.yearLevel === yearLevel.value)
       )

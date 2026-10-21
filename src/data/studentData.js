@@ -23,7 +23,10 @@
 import {
   colleges,
   getCollegeSlug,
+  getCollegeBySlug,
   getDepartmentSlug,
+  getDepartmentBySlug,
+  getProgramBySlug,
   getProgramSlug,
   getProgramBreakdown,
   getProgramHistory,
@@ -300,7 +303,14 @@ export async function getStudents(termKey = CURRENT_TERM) {
       ? {
           ...student,
           ...edits,
-          name: `${edits.lastName}, ${edits.firstName}`
+          name: `${edits.lastName}, ${edits.firstName}`,
+          collegeLabel: edits.collegeLabel ?? student.collegeLabel,
+          collegeName: edits.collegeName ?? student.collegeName,
+          collegeSlug: edits.collegeSlug ?? student.collegeSlug,
+          departmentLabel: edits.departmentLabel ?? student.departmentLabel,
+          departmentSlug: edits.departmentSlug ?? student.departmentSlug,
+          programLabel: edits.programLabel ?? student.programLabel,
+          programSlug: edits.programSlug ?? student.programSlug
         }
       : student
   })
@@ -315,7 +325,8 @@ export async function updateStudent(studentId, updates, termKey = CURRENT_TERM) 
   }
 
   const students = await getStudents(termKey)
-  if (!students.some(student => student.id === studentId)) {
+  const currentStudent = students.find(student => student.id === studentId)
+  if (!currentStudent) {
     throw new Error('The student record was not found.')
   }
 
@@ -327,8 +338,22 @@ export async function updateStudent(studentId, updates, termKey = CURRENT_TERM) 
   }
   const firstName = updates.firstName.trim()
   const lastName = updates.lastName.trim()
+  if (typeof updates.studentId !== 'string') {
+    throw new Error('Student ID is required.')
+  }
+  const editedStudentId = updates.studentId.trim()
   if (!firstName || !lastName) {
     throw new Error('First and last names are required.')
+  }
+  if (!editedStudentId) throw new Error('Student ID is required.')
+  if (editedStudentId.length > 40) throw new Error('Student ID is too long.')
+  if (
+    students.some(
+      student =>
+        student.id !== studentId && student.studentId === editedStudentId
+    )
+  ) {
+    throw new Error('Another student already has this student ID.')
   }
   if (!SEXES.includes(updates.sex)) {
     throw new Error('Choose a valid sex.')
@@ -360,14 +385,57 @@ export async function updateStudent(studentId, updates, termKey = CURRENT_TERM) 
     )
   }
 
+  const college = getCollegeBySlug(updates.collegeSlug)
+  const department = getDepartmentBySlug(college, updates.departmentSlug)
+  const program = getProgramBySlug(department, updates.programSlug)
+  if (!college || !department || !program) {
+    throw new Error('Choose a valid college, department, and program.')
+  }
+
+  const places = await getSearchIndex()
+  const region = places.find(
+    place => place.type === 'region' && place.code === updates.regionCode
+  )
+  const division = places.find(
+    place =>
+      place.regionCode === updates.regionCode &&
+      place.divisionCode === updates.divisionCode &&
+      place.cityCode === null
+  )
+  const city = updates.cityCode
+    ? places.find(
+        place =>
+          place.regionCode === updates.regionCode &&
+          place.divisionCode === updates.divisionCode &&
+          place.cityCode === updates.cityCode
+      )
+    : null
+  if (!region || !division || (updates.cityCode && !city)) {
+    throw new Error('Choose a valid home address.')
+  }
+
   const editedStudents = readEditedStudents()
   editedStudents[studentRecordKey(termKey, studentId)] = {
+    studentId: editedStudentId,
     firstName,
     lastName,
     sex: updates.sex,
     age: updates.age,
     yearLevel: updates.yearLevel,
-    cgpa: Math.round(updates.cgpa * 100) / 100
+    cgpa: Math.round(updates.cgpa * 100) / 100,
+    collegeSlug: getCollegeSlug(college),
+    collegeLabel: college.label,
+    collegeName: college.name,
+    departmentSlug: updates.departmentSlug,
+    departmentLabel: department.label,
+    programSlug: updates.programSlug,
+    programLabel: program.label,
+    regionCode: region.code,
+    regionName: region.name,
+    divisionCode: division.code,
+    divisionName: division.name,
+    cityCode: city?.code ?? null,
+    cityName: city?.name ?? null
   }
   localStorage.setItem(EDITED_STUDENTS_KEY, JSON.stringify(editedStudents))
 }
