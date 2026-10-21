@@ -181,6 +181,18 @@
                 flat
                 round
                 dense
+                color="primary"
+                icon="edit"
+                aria-label="Edit student record"
+                :disable="loading"
+                @click="editStudent(scope.row)"
+              >
+                <q-tooltip>Edit student record</q-tooltip>
+              </q-btn>
+              <q-btn
+                flat
+                round
+                dense
                 color="negative"
                 icon="delete"
                 aria-label="Delete student record"
@@ -193,6 +205,105 @@
           </template>
         </q-table>
       </q-card>
+
+      <q-dialog v-model="showEditDialog" persistent>
+        <q-card class="edit-dialog">
+          <q-form @submit.prevent="saveStudent">
+            <q-card-section>
+              <div class="text-h6">Edit student record</div>
+              <div class="text-caption text-grey-7">
+                Student ID: {{ editingStudent?.studentId }}
+              </div>
+            </q-card-section>
+
+            <q-card-section class="edit-fields">
+              <q-input
+                v-model="editForm.firstName"
+                outlined
+                dense
+                label="First name"
+                maxlength="80"
+                :rules="[value => !!value?.trim() || 'First name is required']"
+              />
+              <q-input
+                v-model="editForm.lastName"
+                outlined
+                dense
+                label="Last name"
+                maxlength="80"
+                :rules="[value => !!value?.trim() || 'Last name is required']"
+              />
+              <q-select
+                v-model="editForm.sex"
+                :options="SEXES"
+                outlined
+                dense
+                label="Sex"
+                :rules="[value => !!value || 'Choose a sex']"
+              />
+              <q-input
+                v-model.number="editForm.age"
+                type="number"
+                outlined
+                dense
+                label="Age"
+                :min="AGE_LIMITS[0]"
+                :max="AGE_LIMITS[1]"
+                :rules="[
+                  value =>
+                    (Number.isInteger(value) &&
+                      value >= AGE_LIMITS[0] &&
+                      value <= AGE_LIMITS[1]) ||
+                    `Age must be ${AGE_LIMITS[0]}–${AGE_LIMITS[1]}`
+                ]"
+              />
+              <q-select
+                v-model="editForm.yearLevel"
+                :options="yearLevelOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Year level"
+                :rules="[value => !!value || 'Choose a year level']"
+              />
+              <q-input
+                v-model.number="editForm.cgpa"
+                type="number"
+                outlined
+                dense
+                label="CGPA"
+                min="1"
+                max="3"
+                step="0.01"
+                :rules="[
+                  value =>
+                    (Number.isFinite(value) && value >= 1 && value <= 3) ||
+                    'CGPA must be between 1.00 and 3.00'
+                ]"
+              />
+            </q-card-section>
+
+            <q-card-actions align="right">
+              <q-btn
+                flat
+                no-caps
+                label="Cancel"
+                v-close-popup
+                :disable="savingEdit"
+              />
+              <q-btn
+                unelevated
+                no-caps
+                color="primary"
+                label="Save changes"
+                type="submit"
+                :loading="savingEdit"
+              />
+            </q-card-actions>
+          </q-form>
+        </q-card>
+      </q-dialog>
     </template>
   </q-page>
 </template>
@@ -208,12 +319,14 @@ import {
 } from '../../data/collegeData'
 import {
   CURRENT_TERM,
+  AGE_LIMITS,
   SEXES,
   TERMS,
   YEAR_LEVELS,
   createFilters,
   deleteStudent,
-  queryStudents
+  queryStudents,
+  updateStudent
 } from '../../data/studentData'
 import {
   exportStudentsCsv,
@@ -234,6 +347,17 @@ const program = ref(null)
 const yearLevel = ref(null)
 const sex = ref(null)
 const showFilters = ref(true)
+const showEditDialog = ref(false)
+const editingStudent = ref(null)
+const savingEdit = ref(false)
+const editForm = ref({
+  firstName: '',
+  lastName: '',
+  sex: '',
+  age: null,
+  yearLevel: null,
+  cgpa: null
+})
 
 const termOptions = TERMS.map(t => ({ label: t.label, value: t.key }))
 
@@ -361,6 +485,55 @@ const columns = [
 
 const formatNumber = n => n.toLocaleString()
 
+function editStudent(student) {
+  editingStudent.value = student
+  editForm.value = {
+    firstName: student.firstName,
+    lastName: student.lastName,
+    sex: student.sex,
+    age: student.age,
+    yearLevel: student.yearLevel,
+    cgpa: student.cgpa
+  }
+  showEditDialog.value = true
+}
+
+async function saveStudent() {
+  if (!editingStudent.value) return
+
+  savingEdit.value = true
+  try {
+    const updates = { ...editForm.value }
+    await updateStudent(editingStudent.value.id, updates, term.value)
+    const updatedStudentId = editingStudent.value.id
+    rows.value = rows.value
+      .map(row =>
+        row.id === updatedStudentId
+          ? {
+              ...row,
+              ...updates,
+              name: `${updates.lastName.trim()}, ${updates.firstName.trim()}`
+            }
+          : row
+      )
+      .filter(
+        row =>
+          (!sex.value || row.sex === sex.value) &&
+          (!yearLevel.value || row.yearLevel === yearLevel.value)
+      )
+    showEditDialog.value = false
+    editingStudent.value = null
+    $q.notify({ type: 'positive', message: 'Student record updated.' })
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to update the student record.'
+    })
+  } finally {
+    savingEdit.value = false
+  }
+}
+
 function confirmDelete(student) {
   $q.dialog({
     title: 'Delete student record?',
@@ -400,9 +573,24 @@ function exportCsv() {
   width: 220px;
 }
 
+.edit-dialog {
+  width: min(560px, 90vw);
+  max-width: 90vw;
+}
+
+.edit-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
 @media (max-width: 599px) {
   .table-search {
     width: 100%;
+  }
+
+  .edit-fields {
+    grid-template-columns: 1fr;
   }
 }
 

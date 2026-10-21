@@ -244,6 +244,7 @@ function pickPlace(random, { places, thresholds, total }) {
 // ---- Generation ----
 const studentsByTerm = new Map()
 const DELETED_STUDENTS_KEY = 'msu-sdvs-deleted-students'
+const EDITED_STUDENTS_KEY = 'msu-sdvs-edited-students'
 
 function getGeneratedStudents(termKey) {
   if (!studentsByTerm.has(termKey)) {
@@ -268,6 +269,21 @@ function readDeletedStudents() {
   return new Set(deletedStudents)
 }
 
+function readEditedStudents() {
+  const stored = localStorage.getItem(EDITED_STUDENTS_KEY)
+  if (!stored) return {}
+
+  const editedStudents = JSON.parse(stored)
+  if (
+    editedStudents === null ||
+    typeof editedStudents !== 'object' ||
+    Array.isArray(editedStudents)
+  ) {
+    throw new Error('Saved student edits are invalid.')
+  }
+  return editedStudents
+}
+
 const studentRecordKey = (termKey, studentId) =>
   JSON.stringify([termKey, studentId])
 
@@ -275,9 +291,85 @@ const studentRecordKey = (termKey, studentId) =>
 export async function getStudents(termKey = CURRENT_TERM) {
   const students = await getGeneratedStudents(termKey)
   const deletedStudents = readDeletedStudents()
+  const editedStudents = readEditedStudents()
   return students.filter(
     student => !deletedStudents.has(studentRecordKey(termKey, student.id))
-  )
+  ).map(student => {
+    const edits = editedStudents[studentRecordKey(termKey, student.id)]
+    return edits
+      ? {
+          ...student,
+          ...edits,
+          name: `${edits.lastName}, ${edits.firstName}`
+        }
+      : student
+  })
+}
+
+export async function updateStudent(studentId, updates, termKey = CURRENT_TERM) {
+  if (typeof studentId !== 'string' || !studentId) {
+    throw new Error('A student ID is required.')
+  }
+  if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
+    throw new Error('Student changes are invalid.')
+  }
+
+  const students = await getStudents(termKey)
+  if (!students.some(student => student.id === studentId)) {
+    throw new Error('The student record was not found.')
+  }
+
+  if (
+    typeof updates.firstName !== 'string' ||
+    typeof updates.lastName !== 'string'
+  ) {
+    throw new Error('First and last names are required.')
+  }
+  const firstName = updates.firstName.trim()
+  const lastName = updates.lastName.trim()
+  if (!firstName || !lastName) {
+    throw new Error('First and last names are required.')
+  }
+  if (!SEXES.includes(updates.sex)) {
+    throw new Error('Choose a valid sex.')
+  }
+  if (
+    !Number.isInteger(updates.age) ||
+    updates.age < AGE_LIMITS[0] ||
+    updates.age > AGE_LIMITS[1]
+  ) {
+    throw new Error(
+      `Age must be between ${AGE_LIMITS[0]} and ${AGE_LIMITS[1]}.`
+    )
+  }
+  if (
+    !Number.isInteger(updates.yearLevel) ||
+    updates.yearLevel < 1 ||
+    updates.yearLevel > YEAR_LEVELS.length
+  ) {
+    throw new Error('Choose a valid year level.')
+  }
+  if (
+    typeof updates.cgpa !== 'number' ||
+    !Number.isFinite(updates.cgpa) ||
+    updates.cgpa < CGPA_LIMITS[0] ||
+    updates.cgpa > CGPA_LIMITS[1]
+  ) {
+    throw new Error(
+      `CGPA must be between ${CGPA_LIMITS[0].toFixed(2)} and ${CGPA_LIMITS[1].toFixed(2)}.`
+    )
+  }
+
+  const editedStudents = readEditedStudents()
+  editedStudents[studentRecordKey(termKey, studentId)] = {
+    firstName,
+    lastName,
+    sex: updates.sex,
+    age: updates.age,
+    yearLevel: updates.yearLevel,
+    cgpa: Math.round(updates.cgpa * 100) / 100
+  }
+  localStorage.setItem(EDITED_STUDENTS_KEY, JSON.stringify(editedStudents))
 }
 
 export async function deleteStudent(studentId, termKey = CURRENT_TERM) {
