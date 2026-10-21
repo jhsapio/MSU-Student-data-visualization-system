@@ -1,46 +1,740 @@
 <template>
-  <q-page padding>
-    <div class="row items-center justify-between q-mb-lg">
+  <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg">
+    <!-- HEADER -->
+    <div class="row items-start justify-between q-col-gutter-md q-mb-lg">
       <div>
-        <div class="text-h4 text-weight-bold">Activity Logs</div>
-        <div class="text-grey-7"
-          >Recent activities performed in the system.</div
-        >
+        <div class="row items-center q-gutter-sm">
+          <q-icon name="history" size="32px" class="text-maroon" />
+          <h1 class="text-h4 text-weight-bold q-my-none text-grey-9">
+            Activity Logs
+          </h1>
+        </div>
+        <div class="text-subtitle1 text-grey-7 q-mt-xs">
+          Audit trail of actions performed in the system.
+        </div>
       </div>
-      <q-btn
-        color="primary"
-        icon="arrow_back"
-        label="Back to Admin"
-        @click="goBack"
-      />
+
+      <div class="row items-center q-gutter-sm">
+        <q-btn
+          outline
+          no-caps
+          color="maroon"
+          icon="download"
+          label="Export CSV"
+          :disable="!filteredLogs.length"
+          @click="exportCsv"
+        />
+        <q-btn
+          unelevated
+          no-caps
+          color="maroon"
+          icon="refresh"
+          label="Refresh"
+          :loading="loading"
+          @click="loadLogs"
+        />
+        <q-btn
+          flat
+          no-caps
+          color="grey-8"
+          icon="arrow_back"
+          label="Back to Admin"
+          :to="{ name: 'settings', query: { section: 'admin' } }"
+        />
+      </div>
     </div>
 
-    <q-card>
-      <q-list bordered>
-        <q-item v-for="(log, index) in logs" :key="index">
-          <q-item-section avatar>
-            <q-icon color="primary" name="history" />
-          </q-item-section>
-          <q-item-section>{{ log }}</q-item-section>
-        </q-item>
-      </q-list>
+    <!-- FILTERS -->
+    <q-card flat class="filter-card q-mb-md">
+      <q-card-section>
+        <div class="row items-start justify-between q-mb-md">
+          <div>
+            <div class="row items-center q-gutter-sm">
+              <q-icon name="filter_alt" color="maroon" />
+              <span class="text-weight-bold text-grey-9">Filters</span>
+            </div>
+            <div class="text-caption text-grey-7">Narrow down log entries</div>
+          </div>
+          <q-btn
+            flat
+            dense
+            no-caps
+            color="maroon"
+            label="Clear Filters"
+            :disable="!hasFilters"
+            @click="clearFilters"
+          />
+        </div>
+
+        <div class="filter-grid">
+          <q-select
+            v-model="filters.action"
+            :options="actionOptions"
+            outlined
+            dense
+            clearable
+            emit-value
+            map-options
+            label="Action"
+            placeholder="All actions"
+          />
+
+          <q-select
+            v-model="filters.user"
+            :options="userOptions"
+            outlined
+            dense
+            clearable
+            use-input
+            emit-value
+            map-options
+            input-debounce="0"
+            label="User"
+            placeholder="All users"
+            @filter="filterUsers"
+            @clear="resetUserOptions"
+          >
+            <template #option="scope">
+              <q-item v-bind="scope.itemProps">
+                <q-item-section>
+                  <q-item-label>{{ scope.opt.label }}</q-item-label>
+                  <q-item-label v-if="scope.opt.email" caption>
+                    {{ scope.opt.email }}
+                  </q-item-label>
+                </q-item-section>
+              </q-item>
+            </template>
+          </q-select>
+
+          <q-input
+            v-model="filters.from"
+            type="date"
+            outlined
+            dense
+            clearable
+            label="Date from"
+          />
+
+          <q-input
+            v-model="filters.to"
+            type="date"
+            outlined
+            dense
+            clearable
+            label="Date to"
+          />
+        </div>
+      </q-card-section>
     </q-card>
+
+    <!-- ENTRIES -->
+    <q-card flat class="logs-card">
+      <div class="logs-card__header row items-center justify-between">
+        <div class="text-weight-bold text-grey-9">Activity log entries</div>
+        <div class="text-caption text-grey-7">
+          {{ filteredLogs.length }}
+          {{ filteredLogs.length === 1 ? 'entry' : 'entries' }}
+          <template v-if="totalPages > 1">
+            · Page {{ pagination.page }} of {{ totalPages }}
+          </template>
+        </div>
+      </div>
+      <q-separator />
+
+      <q-table
+        v-model:pagination="pagination"
+        flat
+        :rows="filteredLogs"
+        :columns="columns"
+        row-key="id"
+        :loading="loading"
+        :rows-per-page-options="[10, 25, 50]"
+        :no-data-label="emptyLabel"
+        class="logs-table"
+      >
+        <template #body-cell-createdAt="props">
+          <q-td :props="props">
+            <div class="text-weight-medium text-grey-9">
+              {{ formatDateTime(props.row.createdAt) }}
+            </div>
+            <div
+              v-if="relativeTime(props.row.createdAt)"
+              class="text-caption text-grey-7"
+            >
+              {{ relativeTime(props.row.createdAt) }}
+            </div>
+          </q-td>
+        </template>
+
+        <template #body-cell-actor="props">
+          <q-td :props="props">
+            <div class="row items-center no-wrap q-gutter-x-sm">
+              <q-avatar size="32px" class="initials">
+                {{ initialsOf(props.row.actorName) }}
+              </q-avatar>
+              <div>
+                <div class="text-weight-medium text-grey-9">
+                  {{ props.row.actorName }}
+                </div>
+                <div class="text-caption text-grey-7">
+                  {{ props.row.actorEmail || '—' }}
+                </div>
+              </div>
+            </div>
+          </q-td>
+        </template>
+
+        <template #body-cell-actorRole="props">
+          <q-td :props="props">
+            {{ activityRoleLabel(props.row.actorRole) }}
+          </q-td>
+        </template>
+
+        <template #body-cell-action="props">
+          <q-td :props="props">
+            <span
+              class="action-chip"
+              :class="categoryClass(props.row.category)"
+            >
+              <q-icon :name="iconOf(props.row.action)" size="16px" />
+              {{ labelOf(props.row.action) }}
+            </span>
+          </q-td>
+        </template>
+
+        <template #body-cell-target="props">
+          <q-td :props="props">
+            <div>{{ props.row.targetLabel || '—' }}</div>
+            <div v-if="props.row.targetType" class="text-caption text-grey-7">
+              {{ props.row.targetType }}
+            </div>
+          </q-td>
+        </template>
+
+        <template #body-cell-status="props">
+          <q-td :props="props">
+            <span
+              class="status-pill"
+              :class="`status-pill--${props.row.status}`"
+            >
+              {{ statusLabel(props.row.status) }}
+            </span>
+          </q-td>
+        </template>
+
+        <template #body-cell-details="props">
+          <q-td :props="props">
+            <q-btn
+              flat
+              dense
+              no-caps
+              color="maroon"
+              label="View"
+              @click="openDetails(props.row)"
+            />
+          </q-td>
+        </template>
+      </q-table>
+    </q-card>
+
+    <!-- DETAILS -->
+    <q-dialog v-model="showDetails">
+      <q-card v-if="selected" class="details-dialog">
+        <q-card-section class="row items-start justify-between no-wrap">
+          <div>
+            <div class="text-h6">{{ labelOf(selected.action) }}</div>
+            <div class="text-grey-7">{{ selected.description }}</div>
+          </div>
+          <q-btn flat round dense icon="close" v-close-popup />
+        </q-card-section>
+
+        <q-separator />
+
+        <q-card-section class="q-gutter-md">
+          <div class="details-grid">
+            <div>
+              <div class="details-label">Date &amp; Time</div>
+              <div>{{ formatDateTime(selected.createdAt) }}</div>
+            </div>
+            <div>
+              <div class="details-label">Status</div>
+              <span
+                class="status-pill"
+                :class="`status-pill--${selected.status}`"
+              >
+                {{ statusLabel(selected.status) }}
+              </span>
+            </div>
+            <div>
+              <div class="details-label">User</div>
+              <div>{{ selected.actorName }}</div>
+              <div class="text-caption text-grey-7">
+                {{ selected.actorEmail || '—' }}
+              </div>
+            </div>
+            <div>
+              <div class="details-label">Role</div>
+              <div>{{ activityRoleLabel(selected.actorRole) }}</div>
+            </div>
+            <div>
+              <div class="details-label">Action</div>
+              <div>
+                {{ labelOf(selected.action) }}
+                <span class="text-caption text-grey-7"
+                  >({{ selected.action }})</span
+                >
+              </div>
+            </div>
+            <div>
+              <div class="details-label">Category</div>
+              <div>{{ selected.category }}</div>
+            </div>
+            <div>
+              <div class="details-label">Target / Affected Data</div>
+              <div>{{ selected.targetLabel || '—' }}</div>
+              <div v-if="selected.targetId" class="text-caption text-grey-7">
+                {{ selected.targetType }} · {{ selected.targetId }}
+              </div>
+            </div>
+          </div>
+
+          <div v-if="changes.length">
+            <div class="details-label q-mb-xs">What changed</div>
+            <q-markup-table flat dense class="changes-table">
+              <thead>
+                <tr>
+                  <th class="text-left">Field</th>
+                  <th class="text-left">Previous</th>
+                  <th class="text-left">New</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="change in changes" :key="change.field">
+                  <td>{{ change.label }}</td>
+                  <td class="text-grey-7">{{ change.from }}</td>
+                  <td class="text-weight-medium">{{ change.to }}</td>
+                </tr>
+              </tbody>
+            </q-markup-table>
+          </div>
+
+          <q-expansion-item
+            v-if="extraDetails.length"
+            dense
+            icon="data_object"
+            label="Other recorded details"
+          >
+            <div class="details-grid q-pt-sm">
+              <div v-for="item in extraDetails" :key="item.label">
+                <div class="details-label">{{ item.label }}</div>
+                <div>{{ item.value }}</div>
+              </div>
+            </div>
+          </q-expansion-item>
+
+          <div
+            v-if="!changes.length && !extraDetails.length"
+            class="text-grey-7"
+          >
+            No extra details were recorded for this entry.
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat no-caps color="grey-8" label="Close" v-close-popup />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { exportFile, useQuasar } from 'quasar'
+import {
+  ACTIVITY_ACTIONS,
+  activityActionOptions,
+  activityLogsToCsv,
+  activityRoleLabel,
+  listActivityLogs
+} from '../../services/activityLogService.js'
 
-const router = useRouter()
-const logs = ref([
-  'Super Admin created Faculty account',
-  'Registrar password reset',
-  'Policy Maker role updated',
-  'Faculty account disabled'
-])
+const $q = useQuasar()
 
-function goBack() {
-  router.push({ name: 'settings', query: { section: 'admin' } })
+const logs = ref([])
+const loading = ref(false)
+const showDetails = ref(false)
+const selected = ref(null)
+const pagination = ref({ page: 1, rowsPerPage: 10 })
+const filters = ref({ action: '', user: '', from: '', to: '' })
+
+const actionOptions = activityActionOptions
+const userOptions = ref([])
+
+// Everyone who appears in the loaded entries, for the User filter
+const uniqueUsers = computed(() => {
+  const seen = new Map()
+  for (const log of logs.value) {
+    const key = log.actorUid || log.actorEmail || log.actorName
+    if (!seen.has(key)) {
+      seen.set(key, {
+        label: log.actorName,
+        value: key,
+        email: log.actorEmail
+      })
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label))
+})
+
+function filterUsers(value, update) {
+  update(() => {
+    const needle = (value || '').toLowerCase()
+    userOptions.value = uniqueUsers.value.filter(
+      option =>
+        option.label.toLowerCase().includes(needle) ||
+        (option.email || '').toLowerCase().includes(needle)
+    )
+  })
 }
+
+function resetUserOptions() {
+  userOptions.value = uniqueUsers.value
+}
+
+function actorKey(log) {
+  return log.actorUid || log.actorEmail || log.actorName
+}
+
+const hasFilters = computed(() =>
+  Boolean(
+    filters.value.action ||
+    filters.value.user ||
+    filters.value.from ||
+    filters.value.to
+  )
+)
+
+const filteredLogs = computed(() => {
+  const from = filters.value.from
+    ? new Date(`${filters.value.from}T00:00:00`).getTime()
+    : null
+  const to = filters.value.to
+    ? new Date(`${filters.value.to}T23:59:59.999`).getTime()
+    : null
+
+  return logs.value.filter(log => {
+    if (filters.value.action && log.action !== filters.value.action)
+      return false
+    if (filters.value.user && actorKey(log) !== filters.value.user) return false
+    if (from || to) {
+      const at = log.createdAt ? log.createdAt.getTime() : null
+      if (at === null) return false
+      if (from !== null && at < from) return false
+      if (to !== null && at > to) return false
+    }
+    return true
+  })
+})
+
+const totalPages = computed(() =>
+  Math.max(
+    1,
+    Math.ceil(filteredLogs.value.length / (pagination.value.rowsPerPage || 10))
+  )
+)
+
+const emptyLabel = computed(() =>
+  hasFilters.value
+    ? 'No entries match your filters.'
+    : 'No activity recorded yet.'
+)
+
+const columns = [
+  {
+    name: 'createdAt',
+    label: 'Date & Time',
+    field: 'createdAt',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'actor',
+    label: 'User',
+    field: 'actorName',
+    align: 'left',
+    sortable: true
+  },
+  { name: 'actorRole', label: 'Role', field: 'actorRole', align: 'left' },
+  {
+    name: 'action',
+    label: 'Action',
+    field: 'action',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'target',
+    label: 'Target / Affected Data',
+    field: 'targetLabel',
+    align: 'left'
+  },
+  { name: 'status', label: 'Status', field: 'status', align: 'left' },
+  { name: 'details', label: 'Details', field: 'id', align: 'center' }
+]
+
+const changes = computed(() => selected.value?.details?.changes ?? [])
+
+// Everything in `details` that isn't the changes list (file names, counts,
+// filters, and so on), shown as plain key/value rows
+const extraDetails = computed(() => {
+  const details = selected.value?.details
+  if (!details || typeof details !== 'object') return []
+  return Object.entries(details)
+    .filter(([key]) => key !== 'changes')
+    .map(([key, value]) => ({
+      label: key
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/^./, letter => letter.toUpperCase()),
+      value:
+        value && typeof value === 'object'
+          ? JSON.stringify(value)
+          : String(value ?? '—')
+    }))
+})
+
+const labelOf = action => ACTIVITY_ACTIONS[action]?.label || action
+const iconOf = action => ACTIVITY_ACTIONS[action]?.icon || 'history'
+
+const categoryClass = category =>
+  `action-chip--${(category || 'system').toLowerCase().replace(/\s+/g, '-')}`
+
+const statusLabels = {
+  success: 'Success',
+  failed: 'Failed',
+  partial: 'Partial'
+}
+const statusLabel = status => statusLabels[status] || status || '—'
+
+function formatDateTime(date) {
+  if (!date) return '—'
+  return date.toLocaleString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+function relativeTime(date) {
+  if (!date) return ''
+  const minutes = Math.round((Date.now() - date.getTime()) / 60000)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours} hr${hours === 1 ? '' : 's'} ago`
+  const days = Math.round(hours / 24)
+  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`
+  return ''
+}
+
+function initialsOf(name) {
+  const parts = String(name || '')
+    .split(' ')
+    .filter(Boolean)
+  const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : parts
+  return (
+    letters
+      .map(part => part[0])
+      .join('')
+      .toUpperCase() || '?'
+  )
+}
+
+function openDetails(log) {
+  selected.value = log
+  showDetails.value = true
+}
+
+function clearFilters() {
+  filters.value = { action: '', user: '', from: '', to: '' }
+  userOptions.value = uniqueUsers.value
+  pagination.value = { ...pagination.value, page: 1 }
+}
+
+async function loadLogs() {
+  loading.value = true
+  try {
+    logs.value = await listActivityLogs()
+    userOptions.value = uniqueUsers.value
+  } catch (error) {
+    console.error('Loading activity logs failed:', error)
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to load activity logs.'
+    })
+  } finally {
+    loading.value = false
+  }
+}
+
+function exportCsv() {
+  const stamp = new Date().toISOString().slice(0, 10)
+  const result = exportFile(
+    `Activity-Logs-${stamp}.csv`,
+    '\ufeff' + activityLogsToCsv(filteredLogs.value),
+    'text/csv'
+  )
+  if (result !== true) {
+    $q.notify({
+      type: 'negative',
+      message: 'Could not export the CSV file. Please try again.'
+    })
+  }
+}
+
+onMounted(loadLogs)
 </script>
+
+<style scoped>
+.filter-card,
+.logs-card {
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.logs-card {
+  overflow: hidden;
+}
+
+.logs-card__header {
+  padding: 14px 16px;
+  background: #fafafa;
+}
+
+.logs-table :deep(thead th) {
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 12px 16px;
+}
+
+.logs-table :deep(tbody td) {
+  padding: 10px 16px;
+}
+
+.logs-table :deep(tbody tr:hover) {
+  background: #fdf6f6;
+}
+
+.initials {
+  background: #f6e7e7;
+  color: #800000;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.action-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #f1f1f1;
+  color: #555;
+}
+
+.action-chip--authentication {
+  background: #e8f0fe;
+  color: #1a56b8;
+}
+
+.action-chip--user-management {
+  background: #f6e7e7;
+  color: #800000;
+}
+
+.action-chip--student-records {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.action-chip--data-upload {
+  background: #e0f2f1;
+  color: #00695c;
+}
+
+.action-chip--reports {
+  background: #fff3e0;
+  color: #b45309;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.status-pill--success {
+  background: #e7f6ec;
+  color: #1e7b3c;
+}
+
+.status-pill--failed {
+  background: #fdecec;
+  color: #b91c1c;
+}
+
+.status-pill--partial {
+  background: #fff3e0;
+  color: #b45309;
+}
+
+.details-dialog {
+  width: 640px;
+  max-width: 92vw;
+  border-radius: 16px;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px 20px;
+}
+
+.details-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin-bottom: 2px;
+}
+
+.changes-table {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.changes-table :deep(th) {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6b7280;
+}
+</style>

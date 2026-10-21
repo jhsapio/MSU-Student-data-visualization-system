@@ -10,6 +10,9 @@ rules_version = '2';
 //   role or status.
 // - accountRequests: old-style requests (before email verification); admins
 //   only, and no new ones can be created.
+// - activityLogs: append-only audit trail. Signed-in users may add an entry
+//   attributed to themselves; only admins can read them; nobody can edit or
+//   delete one.
 // - Everything else is denied until a feature adds its own rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -83,6 +86,30 @@ service cloud.firestore {
     match /accountRequests/{requestId} {
       allow read, update, delete: if isAdmin();
       allow create: if false;
+    }
+
+    match /activityLogs/{logId} {
+      allow read: if isAdmin();
+
+      // An entry can only be attributed to the signed-in user, must carry a
+      // server timestamp, and must use a known action/status. No password,
+      // token, or student record is validated here, so writers must keep
+      // `details` limited to audit facts.
+      allow create: if isSignedIn()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.action is string
+        && request.resource.data.action in [
+             'auth.login', 'auth.logout',
+             'user.create', 'user.update', 'user.delete',
+             'account.approve', 'account.reject',
+             'student.create', 'student.update', 'student.delete',
+             'upload.complete', 'report.export'
+           ]
+        && request.resource.data.status in ['success', 'failed', 'partial'];
+
+      // The trail is immutable once written
+      allow update, delete: if false;
     }
 
     // Deny everything not matched above

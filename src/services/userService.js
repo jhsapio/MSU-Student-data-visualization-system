@@ -21,6 +21,25 @@ import {
 
 import { db, secondaryAuth, secondaryDb } from '../firebase/config.js'
 import { SELF_REGISTER_ROLES, isAllowedEmail } from '../data/registration.js'
+import { logActivity } from './activityLogService.js'
+
+// Labels used in the audit trail (the logs store readable values)
+const ROLE_LABELS = {
+  admin: 'Admin',
+  registrar: 'Registrar Staff',
+  faculty: 'Faculty',
+  policy_maker: 'Policy Maker'
+}
+const roleLabel = role => ROLE_LABELS[role] || role || 'User'
+const statusLabel = isActive => (isActive ? 'Active' : 'Inactive')
+const fullName = user =>
+  [user.firstName, user.middleName, user.lastName]
+    .filter(Boolean)
+    .join(' ')
+    .trim() ||
+  user.displayName ||
+  user.email ||
+  'this user'
 
 // Where the "Verify your email" link sends the user afterwards
 export const verificationLinkSettings = () => ({
@@ -204,6 +223,21 @@ export async function createUser(userData) {
 
     await signOut(secondaryAuth)
 
+    // Audit trail: never the password, only the account facts
+    await logActivity({
+      action: 'user.create',
+      description: `Created ${roleLabel(userData.role)} account for ${fullName(userData)}`,
+      targetType: 'user',
+      targetId: uid,
+      targetLabel: fullName(userData),
+      details: {
+        email: normalizedEmail,
+        role: userData.role || 'faculty',
+        college: userData.college || '',
+        isActive: !!userData.isActive
+      }
+    })
+
     return {
       success: true,
       uid
@@ -213,6 +247,80 @@ export async function createUser(userData) {
 
     throw new Error(error.message)
   }
+}
+
+// Updates role/status and records exactly what changed (old → new).
+export async function updateUserAccount(uid, changes) {
+  const userRef = doc(db, 'users', uid)
+  const snapshot = await getDoc(userRef)
+  if (!snapshot.exists()) throw new Error('User not found.')
+
+  const before = snapshot.data()
+  // Only write fields that actually change
+  const outgoing = {}
+  for (const [field, value] of Object.entries(changes)) {
+    if (before[field] !== value) outgoing[field] = value
+  }
+  if (!Object.keys(outgoing).length) return { success: true, changed: false }
+
+  await updateDoc(userRef, outgoing)
+
+  const changedFields = []
+  if ('role' in outgoing) {
+    changedFields.push({
+      field: 'role',
+      label: 'Role',
+      from: roleLabel(before.role),
+      to: roleLabel(outgoing.role)
+    })
+  }
+  if ('isActive' in outgoing) {
+    changedFields.push({
+      field: 'isActive',
+      label: 'Status',
+      from: statusLabel(before.isActive),
+      to: statusLabel(outgoing.isActive)
+    })
+  }
+
+  const name = fullName(before)
+  await logActivity({
+    action: 'user.update',
+    description: `Updated ${name}: ${changedFields
+      .map(change => `${change.label} ${change.from} → ${change.to}`)
+      .join(', ')}`,
+    targetType: 'user',
+    targetId: uid,
+    targetLabel: name,
+    details: { changes: changedFields }
+  })
+
+  return { success: true, changed: true }
+}
+
+// Deletes the Firestore profile. The audit trail keeps the identifier and
+// account facts, so the deleted account can still be recognised later.
+export async function deleteUserAccount(user) {
+  const targetName = user.name || user.email || user.id
+  const details = {
+    email: user.email || '',
+    role: user.role || '',
+    college: user.college || '',
+    isActive: !!user.isActive
+  }
+
+  await deleteDoc(doc(db, 'users', user.id))
+
+  await logActivity({
+    action: 'user.delete',
+    description: `Deleted ${roleLabel(user.role)} account ${targetName}`,
+    targetType: 'user',
+    targetId: user.id,
+    targetLabel: targetName,
+    details
+  })
+
+  return { success: true }
 }
 
 export async function approveAccountRequest(requestId, requestData) {
@@ -244,6 +352,20 @@ export async function approveAccountRequest(requestId, requestData) {
     await deleteDoc(doc(db, 'accountRequests', requestId))
     await signOut(secondaryAuth)
 
+    await logActivity({
+      action: 'account.approve',
+      description: `Approved ${roleLabel(requestData.role)} account for ${fullName(requestData)}`,
+      targetType: 'user',
+      targetId: uid,
+      targetLabel: fullName(requestData),
+      details: {
+        email: normalizedEmail,
+        role: requestData.role || 'faculty',
+        college: requestData.college || '',
+        source: 'legacy request'
+      }
+    })
+
     return {
       success: true,
       uid
@@ -257,7 +379,26 @@ export async function approveAccountRequest(requestId, requestData) {
 
 export async function rejectAccountRequest(requestId) {
   try {
+    // Read first: the request doc is deleted below
+    const snapshot = await getDoc(doc(db, 'accountRequests', requestId))
+    const requestData = snapshot.data() || {}
+
     await deleteDoc(doc(db, 'accountRequests', requestId))
+
+    await logActivity({
+      action: 'account.reject',
+      description: `Rejected ${roleLabel(requestData.role)} request from ${fullName(requestData)}`,
+      targetType: 'accountRequest',
+      targetId: requestId,
+      targetLabel: fullName(requestData),
+      details: {
+        email: requestData.email || '',
+        role: requestData.role || '',
+        college: requestData.college || '',
+        source: 'legacy request'
+      }
+    })
+
     return { success: true }
   } catch (error) {
     console.error('Reject account request failed:', error)
@@ -305,21 +446,57 @@ export async function listPendingRequests() {
 
 // Approves a self-registered user with the role the admin chose
 export async function approveRegistration(uid, role) {
+  const snapshot = await getDoc(doc(db, 'users', uid))
+  const profile = snapshot.data() || {}
+  const previousRole = profile.role || 'faculty'
+
   await updateDoc(doc(db, 'users', uid), {
     role,
     pendingApproval: false,
     isActive: true,
     approvedAt: serverTimestamp()
   })
+
+  await logActivity({
+    action: 'account.approve',
+    description: `Approved ${roleLabel(role)} account for ${fullName(profile)}`,
+    targetType: 'user',
+    targetId: uid,
+    targetLabel: fullName(profile),
+    details: {
+      email: profile.email || '',
+      role,
+      previousRole,
+      college: profile.college || '',
+      source: 'registration'
+    }
+  })
 }
 
 // Marks the request rejected. The user can't log in, and
 // scripts/cleanupRejectedUsers.js deletes the Firebase Auth account later.
 export async function rejectRegistration(uid) {
+  const snapshot = await getDoc(doc(db, 'users', uid))
+  const profile = snapshot.data() || {}
+
   await updateDoc(doc(db, 'users', uid), {
     pendingApproval: false,
     isActive: false,
     rejected: true,
     rejectedAt: serverTimestamp()
+  })
+
+  await logActivity({
+    action: 'account.reject',
+    description: `Rejected ${roleLabel(profile.role)} request from ${fullName(profile)}`,
+    targetType: 'user',
+    targetId: uid,
+    targetLabel: fullName(profile),
+    details: {
+      email: profile.email || '',
+      role: profile.role || '',
+      college: profile.college || '',
+      source: 'registration'
+    }
   })
 }
