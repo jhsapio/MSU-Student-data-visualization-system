@@ -107,6 +107,29 @@ export const activityActionOptions = Object.entries(ACTIVITY_ACTIONS)
   }))
   .sort((a, b) => a.label.localeCompare(b.label))
 
+// Readable role names, shared by the table, the filters, and the CSV export
+export const ACTIVITY_ROLE_LABELS = {
+  admin: 'Admin',
+  registrar: 'Registrar Staff',
+  faculty: 'Faculty',
+  policy_maker: 'Policy Maker'
+}
+export const activityRoleLabel = role =>
+  ACTIVITY_ROLE_LABELS[role] || role || '—'
+
+// What an entry's `details` add up to on one line (used by the CSV export)
+function describeDetails(details) {
+  if (!details) return ''
+  if (Array.isArray(details.changes)) {
+    return details.changes
+      .map(change => `${change.label}: ${change.from} → ${change.to}`)
+      .join('; ')
+  }
+  return Object.entries(details)
+    .map(([key, value]) => `${key}: ${String(value)}`)
+    .join('; ')
+}
+
 // Who is writing this entry. Callers can pass the actor (login/logout do,
 // because the store isn't filled yet); otherwise it comes from the signed-in
 // user's profile, so the Role column is never blank.
@@ -210,4 +233,44 @@ export async function listActivityLogs({ max = ACTIVITY_LOG_LIMIT } = {}) {
 export async function countActivityLogs() {
   const snapshot = await getCountFromServer(collection(db, LOGS))
   return snapshot.data().count
+}
+
+// Escapes one CSV cell (quotes, commas, newlines)
+const csvCell = value => {
+  const text = String(value ?? '')
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+// The rows the Activity Logs page exports, one line per entry. Role and
+// details are written as readable text, not raw codes.
+export function activityLogsToCsv(logs) {
+  const headers = [
+    'Date & Time',
+    'User',
+    'Email',
+    'Role',
+    'Action',
+    'Category',
+    'Target',
+    'Status',
+    'Details'
+  ]
+  const lines = [
+    headers.join(','),
+    ...logs.map(log => {
+      const meta = ACTIVITY_ACTIONS[log.action] ?? {}
+      return [
+        log.createdAt ? log.createdAt.toISOString() : '',
+        csvCell(log.actorName),
+        csvCell(log.actorEmail),
+        csvCell(activityRoleLabel(log.actorRole)),
+        csvCell(meta.label || log.action),
+        csvCell(log.category),
+        csvCell(log.targetLabel || log.targetId),
+        csvCell(log.status),
+        csvCell(describeDetails(log.details))
+      ].join(',')
+    })
+  ]
+  return lines.join('\r\n')
 }

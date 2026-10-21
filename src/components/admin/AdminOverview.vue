@@ -39,14 +39,13 @@ import { useRouter } from 'vue-router'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { listPendingRequests } from '../../services/userService.js'
+import { countActivityLogs } from '../../services/activityLogService.js'
 
 const router = useRouter()
 const loading = ref(true)
 const totalUsers = ref(0)
 const pendingCount = ref(0)
-// Activity logs aren't stored in Firestore yet: same mock list as
-// ActivityLogsPage.vue
-const logsCount = ref(4)
+const logsCount = ref(0)
 
 const cards = computed(() => [
   {
@@ -80,9 +79,10 @@ const cards = computed(() => [
 
 async function loadCounts() {
   try {
-    const [usersSnapshot, pendingRequests] = await Promise.all([
+    const [usersSnapshot, pendingRequests, logCount] = await Promise.all([
       getDocs(collection(db, 'users')),
-      listPendingRequests()
+      listPendingRequests(),
+      countActivityLogs()
     ])
     // Pending and rejected requests aren't users yet
     totalUsers.value = usersSnapshot.docs.filter(userDoc => {
@@ -90,6 +90,7 @@ async function loadCounts() {
       return !user.pendingApproval && !user.rejected
     }).length
     pendingCount.value = pendingRequests.length
+    logsCount.value = logCount
   } catch (error) {
     console.error('Loading admin counts failed:', error)
   } finally {
