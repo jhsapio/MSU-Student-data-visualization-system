@@ -44,6 +44,18 @@
               address.
             </q-banner>
 
+            <q-banner
+              v-if="deactivated"
+              dense
+              class="deactivated-banner q-mb-md"
+            >
+              <template #avatar>
+                <q-icon name="block" color="negative" />
+              </template>
+              Your account has been deactivated. Contact an administrator if
+              you think this is a mistake.
+            </q-banner>
+
             <q-form @submit.prevent="handleLogin">
               <q-input
                 v-model="email"
@@ -147,6 +159,8 @@ const needsVerification = ref(false)
 const isResending = ref(false)
 // Set when Firebase redirects back after an email change
 const emailChanged = ref(route.query.emailChanged === '1')
+// Set when the router guard signed out an account that an admin deactivated
+const deactivated = ref(route.query.deactivated === '1')
 
 async function handleLogin() {
   isLoading.value = true
@@ -256,6 +270,13 @@ onMounted(async () => {
   border-radius: 10px;
   background: #f3faf5;
   color: #1f4d2b;
+}
+
+.deactivated-banner {
+  border: 1px solid #f0cfcf;
+  border-radius: 10px;
+  background: #fdf3f3;
+  color: #7a1f1f;
 }
 
 @media (max-width: 900px) {
