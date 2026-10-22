@@ -223,21 +223,6 @@ export async function createUser(userData) {
 
     await signOut(secondaryAuth)
 
-    // Audit trail: never the password, only the account facts
-    await logActivity({
-      action: 'user.create',
-      description: `Created ${roleLabel(userData.role)} account for ${fullName(userData)}`,
-      targetType: 'user',
-      targetId: uid,
-      targetLabel: fullName(userData),
-      details: {
-        email: normalizedEmail,
-        role: userData.role || 'faculty',
-        college: userData.college || '',
-        isActive: !!userData.isActive
-      }
-    })
-
     return {
       success: true,
       uid

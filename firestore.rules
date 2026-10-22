@@ -13,6 +13,8 @@ rules_version = '2';
 // - activityLogs: append-only audit trail. Signed-in users may add an entry
 //   attributed to themselves; only admins can read them; nobody can edit or
 //   delete one.
+// - studentDeleteRequests: Registrar Staff ask for a student-record deletion
+//   and an admin approves or rejects it. Approved requests hide the record.
 // - Everything else is denied until a feature adds its own rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -32,6 +34,16 @@ service cloud.firestore {
         && exists(me)
         && get(me).data.role == 'admin'
         && get(me).data.isActive == true;
+    }
+
+    // An active signed-in user with one of the given roles, according to
+    // their own users doc. Used by the student-deletion workflow below.
+    function hasRole(roles) {
+      let me = /databases/$(database)/documents/users/$(request.auth.uid);
+      return isSignedIn()
+        && exists(me)
+        && get(me).data.isActive == true
+        && get(me).data.role in roles;
     }
 
     // Fields a user may change on their own profile. Role, status, and the
@@ -88,6 +100,46 @@ service cloud.firestore {
       allow create: if false;
     }
 
+    // Student deletion requests. Registrar Staff can create a pending
+    // request; an admin approves or rejects it (or writes an already
+    // approved request when deleting a record themselves). Approved requests
+    // hide the record for every user. A request is never deleted.
+    match /studentDeleteRequests/{requestId} {
+      allow read: if isAdmin() || hasRole(['registrar', 'faculty']);
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+             'term', 'termLabel', 'studentId', 'studentNumber', 'studentName',
+             'collegeSlug', 'collegeLabel', 'departmentSlug',
+             'departmentLabel', 'programSlug', 'programLabel', 'yearLevel',
+             'status', 'requestedByUid', 'requestedByName',
+             'requestedByEmail', 'requestedAt', 'reviewedByUid',
+             'reviewedByName', 'reviewedAt'])
+        && request.resource.data.requestedByUid == request.auth.uid
+        && request.resource.data.requestedAt == request.time
+        && request.resource.data.term is string
+        && request.resource.data.studentId is string
+        && (
+          (request.resource.data.status == 'pending'
+            && hasRole(['registrar']))
+          || (request.resource.data.status == 'approved'
+            && isAdmin()
+            && request.resource.data.reviewedByUid == request.auth.uid
+            && request.resource.data.reviewedAt == request.time)
+        );
+
+      // A pending request is approved or rejected once
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.reviewedByUid == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'status', 'reviewedByUid', 'reviewedByName', 'reviewedAt']);
+
+      allow delete: if false;
+    }
+
     match /activityLogs/{logId} {
       allow read: if isAdmin();
 
@@ -104,6 +156,8 @@ service cloud.firestore {
              'user.create', 'user.update', 'user.delete',
              'account.approve', 'account.reject',
              'student.create', 'student.update', 'student.delete',
+             'student.delete.request', 'student.delete.approve',
+             'student.delete.reject',
              'upload.complete', 'report.export'
            ]
         && request.resource.data.status in ['success', 'failed', 'partial'];

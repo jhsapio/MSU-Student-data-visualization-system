@@ -9,8 +9,11 @@ export const PERMISSIONS = {
   viewStudentRecords: ['admin', 'registrar', 'faculty'],
   // Upload Data page
   uploadData: ['admin', 'registrar'],
-  // Add, edit, and delete student records (Records page)
+  // Add and edit student records (Records page). Deleting one asks an admin
+  // for approval first when the user is Registrar Staff.
   manageStudentRecords: ['admin', 'registrar'],
+  // Admin Panel: student deletion requests
+  approveStudentDeletions: ['admin'],
   // Admin Panel: users and pending account requests
   manageUsers: ['admin'],
   // Admin Panel: activity logs

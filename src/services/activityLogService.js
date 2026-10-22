@@ -46,11 +46,6 @@ export const ACTIVITY_ACTIONS = {
     category: 'Authentication',
     icon: 'logout'
   },
-  'user.create': {
-    label: 'User created',
-    category: 'User Management',
-    icon: 'person_add'
-  },
   'user.update': {
     label: 'User updated',
     category: 'User Management',
@@ -85,6 +80,21 @@ export const ACTIVITY_ACTIONS = {
     label: 'Student deleted',
     category: 'Student Records',
     icon: 'person_remove_alt'
+  },
+  'student.delete.request': {
+    label: 'Deletion requested',
+    category: 'Student Records',
+    icon: 'pending_actions'
+  },
+  'student.delete.approve': {
+    label: 'Deletion approved',
+    category: 'Student Records',
+    icon: 'check_circle'
+  },
+  'student.delete.reject': {
+    label: 'Deletion rejected',
+    category: 'Student Records',
+    icon: 'cancel'
   },
   'upload.complete': {
     label: 'File uploaded',
