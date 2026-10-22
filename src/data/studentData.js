@@ -34,6 +34,10 @@ import {
   YEAR_LEVELS
 } from './collegeData'
 import { getSearchIndex } from './psgc'
+import {
+  getApprovedDeletionKeys,
+  studentDeletionKey
+} from '../services/studentDeletionService.js'
 
 export const TERM_COUNT = 6
 export const TERMS = getSemesters(TERM_COUNT)
@@ -246,6 +250,9 @@ function pickPlace(random, { places, thresholds, total }) {
 
 // ---- Generation ----
 const studentsByTerm = new Map()
+// Deletions used to be browser-local. They are still honoured so records
+// deleted before the approval workflow stay hidden, but new deletions go
+// through studentDeleteRequests (see services/studentDeletionService.js).
 const DELETED_STUDENTS_KEY = 'msu-sdvs-deleted-students'
 const EDITED_STUDENTS_KEY = 'msu-sdvs-edited-students'
 
@@ -291,32 +298,43 @@ const studentRecordKey = (termKey, studentId) =>
   JSON.stringify([termKey, studentId])
 
 // All active students enrolled in a term. Generated records are cached.
+// Records whose deletion an admin approved are hidden for every user; the
+// browser-local list below only keeps deletions made before that workflow.
 export async function getStudents(termKey = CURRENT_TERM) {
   const students = await getGeneratedStudents(termKey)
   const deletedStudents = readDeletedStudents()
   const editedStudents = readEditedStudents()
-  return students.filter(
-    student => !deletedStudents.has(studentRecordKey(termKey, student.id))
-  ).map(student => {
-    const edits = editedStudents[studentRecordKey(termKey, student.id)]
-    return edits
-      ? {
-          ...student,
-          ...edits,
-          name: `${edits.lastName}, ${edits.firstName}`,
-          collegeLabel: edits.collegeLabel ?? student.collegeLabel,
-          collegeName: edits.collegeName ?? student.collegeName,
-          collegeSlug: edits.collegeSlug ?? student.collegeSlug,
-          departmentLabel: edits.departmentLabel ?? student.departmentLabel,
-          departmentSlug: edits.departmentSlug ?? student.departmentSlug,
-          programLabel: edits.programLabel ?? student.programLabel,
-          programSlug: edits.programSlug ?? student.programSlug
-        }
-      : student
-  })
+  const approvedDeletions = await getApprovedDeletionKeys()
+  return students
+    .filter(
+      student =>
+        !deletedStudents.has(studentRecordKey(termKey, student.id)) &&
+        !approvedDeletions.has(studentDeletionKey(termKey, student.id))
+    )
+    .map(student => {
+      const edits = editedStudents[studentRecordKey(termKey, student.id)]
+      return edits
+        ? {
+            ...student,
+            ...edits,
+            name: `${edits.lastName}, ${edits.firstName}`,
+            collegeLabel: edits.collegeLabel ?? student.collegeLabel,
+            collegeName: edits.collegeName ?? student.collegeName,
+            collegeSlug: edits.collegeSlug ?? student.collegeSlug,
+            departmentLabel: edits.departmentLabel ?? student.departmentLabel,
+            departmentSlug: edits.departmentSlug ?? student.departmentSlug,
+            programLabel: edits.programLabel ?? student.programLabel,
+            programSlug: edits.programSlug ?? student.programSlug
+          }
+        : student
+    })
 }
 
-export async function updateStudent(studentId, updates, termKey = CURRENT_TERM) {
+export async function updateStudent(
+  studentId,
+  updates,
+  termKey = CURRENT_TERM
+) {
   if (typeof studentId !== 'string' || !studentId) {
     throw new Error('A student ID is required.')
   }
@@ -438,29 +456,6 @@ export async function updateStudent(studentId, updates, termKey = CURRENT_TERM) 
     cityName: city?.name ?? null
   }
   localStorage.setItem(EDITED_STUDENTS_KEY, JSON.stringify(editedStudents))
-}
-
-export async function deleteStudent(studentId, termKey = CURRENT_TERM) {
-  if (typeof studentId !== 'string' || !studentId) {
-    throw new Error('A student ID is required.')
-  }
-
-  const students = await getGeneratedStudents(termKey)
-  if (!students.some(student => student.id === studentId)) {
-    throw new Error('The student record was not found.')
-  }
-
-  const deletedStudents = readDeletedStudents()
-  const key = studentRecordKey(termKey, studentId)
-  if (deletedStudents.has(key)) {
-    throw new Error('The student record has already been deleted.')
-  }
-
-  deletedStudents.add(key)
-  localStorage.setItem(
-    DELETED_STUDENTS_KEY,
-    JSON.stringify([...deletedStudents])
-  )
 }
 
 async function generateTerm(termKey) {
