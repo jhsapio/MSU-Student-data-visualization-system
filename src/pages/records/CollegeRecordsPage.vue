@@ -42,6 +42,19 @@
         <div class="text-h5 text-weight-bold">{{ college.name }}</div>
       </div>
 
+      <q-banner
+        v-if="isRegistrar"
+        dense
+        rounded
+        class="approval-banner q-mb-md"
+      >
+        <template #avatar>
+          <q-icon name="verified_user" />
+        </template>
+        Deleting a student record needs admin approval. Edits are saved right
+        away.
+      </q-banner>
+
       <!-- Student table -->
       <q-card class="dash-card">
         <div class="dash-card__header row items-center justify-between">
@@ -189,7 +202,21 @@
               >
                 <q-tooltip>Edit student record</q-tooltip>
               </q-btn>
+              <q-chip
+                v-if="isDeletionPending(scope.row)"
+                dense
+                color="orange-1"
+                text-color="orange-10"
+                icon="hourglass_top"
+                label="Pending"
+                class="pending-chip"
+              >
+                <q-tooltip max-width="240px">
+                  Waiting for an admin to approve this deletion.
+                </q-tooltip>
+              </q-chip>
               <q-btn
+                v-else
                 flat
                 round
                 dense
@@ -199,7 +226,13 @@
                 :disable="loading"
                 @click="confirmDelete(scope.row)"
               >
-                <q-tooltip>Delete student record</q-tooltip>
+                <q-tooltip>
+                  {{
+                    authStore.isAdmin
+                      ? 'Delete student record'
+                      : 'Request deletion (needs admin approval)'
+                  }}
+                </q-tooltip>
               </q-btn>
             </q-td>
           </template>
@@ -220,9 +253,7 @@
                 dense
                 label="Student ID"
                 maxlength="40"
-                :rules="[
-                  value => !!value?.trim() || 'Student ID is required'
-                ]"
+                :rules="[value => !!value?.trim() || 'Student ID is required']"
               />
               <q-input
                 v-model="editForm.firstName"
@@ -337,7 +368,9 @@
                 outlined
                 dense
                 label="Province / city / municipality"
-                :rules="[value => !!value || 'Choose a province or municipality']"
+                :rules="[
+                  value => !!value || 'Choose a province or municipality'
+                ]"
               />
               <q-select
                 v-if="cityOptions.length"
@@ -381,6 +414,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '../../stores/authStore.js'
 import {
   COLLEGE_OPTIONS,
   getCollegeBySlug,
@@ -395,10 +429,15 @@ import {
   TERMS,
   YEAR_LEVELS,
   createFilters,
-  deleteStudent,
   queryStudents,
   updateStudent
 } from '../../data/studentData'
+import {
+  deleteStudentRecord,
+  getPendingDeletionKeys,
+  requestStudentDeletion,
+  studentDeletionKey
+} from '../../services/studentDeletionService.js'
 import {
   exportStudentsCsv,
   homeLabel,
@@ -408,8 +447,14 @@ import {
 
 const route = useRoute()
 const $q = useQuasar()
+const authStore = useAuthStore()
 
 const college = computed(() => getCollegeBySlug(route.params.college))
+const isRegistrar = computed(() => authStore.isRegistrar)
+const actor = () => ({
+  name: authStore.user?.displayName,
+  role: authStore.role
+})
 
 // ---- Filters ----
 const term = ref(CURRENT_TERM)
@@ -466,9 +511,7 @@ const cityOptions = computed(() =>
     )
     .map(place => ({ label: place.name, value: place.cityCode }))
 )
-const editCollege = computed(() =>
-  getCollegeBySlug(editForm.value.collegeSlug)
-)
+const editCollege = computed(() => getCollegeBySlug(editForm.value.collegeSlug))
 const editDepartmentOptions = computed(() =>
   (editCollege.value?.departments ?? []).map(dept => ({
     label: dept.label,
@@ -574,7 +617,12 @@ watch(
 // ---- Rows ----
 const rows = ref([])
 const loading = ref(false)
+// Records in this term whose deletion is waiting for an admin
+const pendingDeletionKeys = ref(new Set())
 let requestId = 0
+
+const isDeletionPending = student =>
+  pendingDeletionKeys.value.has(studentDeletionKey(term.value, student.id))
 
 watch(
   [college, term, department, program, yearLevel, sex],
@@ -583,18 +631,23 @@ watch(
     const id = ++requestId
     loading.value = true
     try {
-      const students = await queryStudents(
-        createFilters({
-          term: term.value,
-          college: route.params.college,
-          department: department.value,
-          program: program.value,
-          yearLevel: yearLevel.value,
-          sex: sex.value
-        })
-      )
+      const [students, pending] = await Promise.all([
+        queryStudents(
+          createFilters({
+            term: term.value,
+            college: route.params.college,
+            department: department.value,
+            program: program.value,
+            yearLevel: yearLevel.value,
+            sex: sex.value
+          })
+        ),
+        // A missing rule/offline device shouldn't hide the records themselves
+        getPendingDeletionKeys(term.value).catch(() => new Set())
+      ])
       if (id !== requestId) return
       rows.value = students
+      pendingDeletionKeys.value = pending
     } catch (error) {
       $q.notify({
         type: 'negative',
@@ -749,16 +802,51 @@ async function saveStudent() {
 }
 
 function confirmDelete(student) {
+  if (isDeletionPending(student)) {
+    $q.notify({
+      type: 'info',
+      message: 'This deletion is already waiting for admin approval.'
+    })
+    return
+  }
+
+  const termLabel =
+    TERMS.find(termOption => termOption.key === term.value)?.label ?? term.value
+  const deletingNow = authStore.isAdmin
+
   $q.dialog({
-    title: 'Delete student record?',
-    message: `Delete ${student.name} (${student.studentId}) from this term? This change is saved in this browser.`,
+    title: deletingNow ? 'Delete student record?' : 'Request deletion?',
+    message: deletingNow
+      ? `Delete ${student.name} (${student.studentId}) from ${termLabel}? The record disappears for all users.`
+      : `Ask an admin to delete ${student.name} (${student.studentId}) from ${termLabel}? The record stays visible until the request is approved.`,
     cancel: true,
-    persistent: true
+    persistent: true,
+    ok: deletingNow
+      ? { label: 'Delete', color: 'negative', noCaps: true }
+      : { label: 'Send request', color: 'primary', noCaps: true }
   }).onOk(async () => {
+    const request = {
+      student,
+      termKey: term.value,
+      termLabel,
+      actor: actor()
+    }
     try {
-      await deleteStudent(student.id, term.value)
-      rows.value = rows.value.filter(row => row.id !== student.id)
-      $q.notify({ type: 'positive', message: 'Student record deleted.' })
+      if (deletingNow) {
+        await deleteStudentRecord(request)
+        rows.value = rows.value.filter(row => row.id !== student.id)
+        $q.notify({ type: 'positive', message: 'Student record deleted.' })
+      } else {
+        await requestStudentDeletion(request)
+        pendingDeletionKeys.value = new Set([
+          ...pendingDeletionKeys.value,
+          studentDeletionKey(term.value, student.id)
+        ])
+        $q.notify({
+          type: 'positive',
+          message: 'Deletion request sent. An admin must approve it.'
+        })
+      }
     } catch (error) {
       $q.notify({
         type: 'negative',
@@ -806,6 +894,16 @@ function exportCsv() {
   .edit-fields {
     grid-template-columns: 1fr;
   }
+}
+
+.approval-banner {
+  background: #fff4e5;
+  color: #7a3e00;
+  border: 1px solid #ffd9a8;
+}
+
+.pending-chip {
+  font-weight: 600;
 }
 
 .college-badge {
