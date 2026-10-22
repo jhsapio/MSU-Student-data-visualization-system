@@ -56,6 +56,16 @@ export const ACTIVITY_ACTIONS = {
     category: 'User Management',
     icon: 'person_remove'
   },
+  'user.deactivate': {
+    label: 'User deactivated',
+    category: 'User Management',
+    icon: 'person_off'
+  },
+  'user.reactivate': {
+    label: 'User reactivated',
+    category: 'User Management',
+    icon: 'how_to_reg'
+  },
   'account.approve': {
     label: 'Account approved',
     category: 'User Management',
