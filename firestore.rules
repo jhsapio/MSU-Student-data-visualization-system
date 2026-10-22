@@ -140,6 +140,23 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Imported student records. Only active Admins and Registrar Staff may
+    // add data; existing records cannot be replaced from the client. Faculty
+    // may read records for dashboards and searches, but not import or edit.
+    match /students/{studentRecordId} {
+      allow read: if hasRole(['admin', 'registrar', 'faculty']);
+
+      allow create: if hasRole(['admin', 'registrar'])
+        && request.resource.data.studentId is string
+        && request.resource.data.term is string
+        && request.resource.data.firstName is string
+        && request.resource.data.lastName is string
+        && request.resource.data.uploadedByUid == request.auth.uid
+        && request.resource.data.uploadedAt == request.time;
+
+      allow update, delete: if false;
+    }
+
     match /activityLogs/{logId} {
       allow read: if isAdmin();
 
