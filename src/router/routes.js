@@ -160,6 +160,12 @@ const routes = [
         meta: { requiresAuth: true, permission: 'manageUsers' }
       },
       {
+        path: 'admin/delete-requests',
+        name: 'admin-delete-requests',
+        component: () => import('../pages/admin/DeleteRequestsPage.vue'),
+        meta: { requiresAuth: true, permission: 'approveStudentDeletions' }
+      },
+      {
         path: 'admin/activity-logs',
         name: 'admin-activity-logs',
         component: () => import('../pages/admin/ActivityLogsPage.vue'),

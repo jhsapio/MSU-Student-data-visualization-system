@@ -1,6 +1,10 @@
 <template>
   <div class="row q-col-gutter-md">
-    <div v-for="card in cards" :key="card.route" class="col-12 col-sm-4">
+    <div
+      v-for="card in cards"
+      :key="card.route"
+      class="col-12 col-sm-6 col-lg-3"
+    >
       <q-card
         flat
         class="stat-card cursor-pointer"
@@ -40,12 +44,14 @@ import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { listPendingRequests } from '../../services/userService.js'
 import { countActivityLogs } from '../../services/activityLogService.js'
+import { listDeletionRequests } from '../../services/studentDeletionService.js'
 
 const router = useRouter()
 const loading = ref(true)
 const totalUsers = ref(0)
 const pendingCount = ref(0)
 const logsCount = ref(0)
+const deletionCount = ref(0)
 
 const cards = computed(() => [
   {
@@ -67,6 +73,15 @@ const cards = computed(() => [
     route: 'admin-pending-requests'
   },
   {
+    label: 'Deletion Requests',
+    count: deletionCount.value,
+    caption: 'Student records waiting for deletion approval.',
+    action: 'Review deletions',
+    icon: 'delete_sweep',
+    iconClass: 'icon--deletes',
+    route: 'admin-delete-requests'
+  },
+  {
     label: 'Activity Logs',
     count: logsCount.value,
     caption: 'Recent system activity and user actions.',
@@ -79,17 +94,21 @@ const cards = computed(() => [
 
 async function loadCounts() {
   try {
-    const [usersSnapshot, pendingRequests, logCount] = await Promise.all([
-      getDocs(collection(db, 'users')),
-      listPendingRequests(),
-      countActivityLogs()
-    ])
+    const [usersSnapshot, pendingRequests, deletionRequests, logCount] =
+      await Promise.all([
+        getDocs(collection(db, 'users')),
+        listPendingRequests(),
+        // Counts must still load if these rules aren't published yet
+        listDeletionRequests({ status: 'pending' }).catch(() => []),
+        countActivityLogs()
+      ])
     // Pending and rejected requests aren't users yet
     totalUsers.value = usersSnapshot.docs.filter(userDoc => {
       const user = userDoc.data()
       return !user.pendingApproval && !user.rejected
     }).length
     pendingCount.value = pendingRequests.length
+    deletionCount.value = deletionRequests.length
     logsCount.value = logCount
   } catch (error) {
     console.error('Loading admin counts failed:', error)
@@ -137,5 +156,10 @@ onMounted(loadCounts)
 .icon--logs {
   background: #e7f6ec;
   color: #1e7b3c;
+}
+
+.icon--deletes {
+  background: #fde8e8;
+  color: #b42318;
 }
 </style>
