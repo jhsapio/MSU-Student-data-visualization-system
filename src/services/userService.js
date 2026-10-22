@@ -285,7 +285,12 @@ export async function updateUserAccount(uid, changes) {
 
 // Deletes the Firestore profile. The audit trail keeps the identifier and
 // account facts, so the deleted account can still be recognised later.
+// Admin accounts are protected and can never be deleted from the app.
 export async function deleteUserAccount(user) {
+  if (user.role === 'admin') {
+    throw new Error('Admin accounts are protected and cannot be deleted.')
+  }
+
   const targetName = user.name || user.email || user.id
   const details = {
     email: user.email || '',

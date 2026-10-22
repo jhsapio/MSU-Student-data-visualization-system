@@ -81,28 +81,37 @@
 
         <template #body-cell-actions="props">
           <q-td :props="props">
-            <q-btn
-              flat
-              round
-              dense
-              size="sm"
-              color="grey-8"
-              icon="edit"
-              @click="editUser(props.row)"
-            >
-              <q-tooltip>Edit role and status</q-tooltip>
-            </q-btn>
-            <q-btn
-              flat
-              round
-              dense
-              size="sm"
-              color="negative"
-              icon="delete_outline"
-              @click="confirmDeleteUser(props.row)"
-            >
-              <q-tooltip>Delete user</q-tooltip>
-            </q-btn>
+            <div v-if="isProtected(props.row)" class="protected-pill">
+              <q-icon name="lock_outline" size="14px" />
+              <span>Protected</span>
+              <q-tooltip>
+                Admin accounts cannot be edited or deleted.
+              </q-tooltip>
+            </div>
+            <template v-else>
+              <q-btn
+                flat
+                round
+                dense
+                size="sm"
+                color="grey-8"
+                icon="edit"
+                @click="editUser(props.row)"
+              >
+                <q-tooltip>Edit role and status</q-tooltip>
+              </q-btn>
+              <q-btn
+                flat
+                round
+                dense
+                size="sm"
+                color="negative"
+                icon="delete_outline"
+                @click="confirmDeleteUser(props.row)"
+              >
+                <q-tooltip>Delete user</q-tooltip>
+              </q-btn>
+            </template>
           </q-td>
         </template>
       </q-table>
@@ -276,6 +285,10 @@ function initialsOf(user) {
   )
 }
 
+// Admin accounts are locked: they can't be edited or deleted from this page.
+// Otherwise an admin could demote or remove the account that manages the system.
+const isProtected = user => user.role === 'admin'
+
 async function loadUsers() {
   loading.value = true
   try {
@@ -315,6 +328,7 @@ async function loadUsers() {
 }
 
 function editUser(user) {
+  if (isProtected(user)) return
   editingUser.value = user
   editForm.value = {
     role: user.role,
@@ -324,7 +338,7 @@ function editUser(user) {
 }
 
 async function saveUserChanges() {
-  if (!editingUser.value) return
+  if (!editingUser.value || isProtected(editingUser.value)) return
 
   try {
     await updateUserAccount(editingUser.value.id, {
@@ -346,12 +360,13 @@ async function saveUserChanges() {
 }
 
 function confirmDeleteUser(user) {
+  if (isProtected(user)) return
   deletingUser.value = user
   showDeleteDialog.value = true
 }
 
 async function deleteUser() {
-  if (!deletingUser.value) return
+  if (!deletingUser.value || isProtected(deletingUser.value)) return
 
   try {
     await deleteUserAccount(deletingUser.value)
@@ -448,5 +463,18 @@ onMounted(loadUsers)
 .status-pill--off {
   background: #f1f1f1;
   color: #6b7280;
+}
+
+.protected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f6e7e7;
+  color: #800000;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
 }
 </style>
