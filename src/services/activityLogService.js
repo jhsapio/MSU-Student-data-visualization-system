@@ -81,6 +81,21 @@ export const ACTIVITY_ACTIONS = {
     category: 'Student Records',
     icon: 'person_remove_alt'
   },
+  'student.delete.request': {
+    label: 'Deletion requested',
+    category: 'Student Records',
+    icon: 'pending_actions'
+  },
+  'student.delete.approve': {
+    label: 'Deletion approved',
+    category: 'Student Records',
+    icon: 'check_circle'
+  },
+  'student.delete.reject': {
+    label: 'Deletion rejected',
+    category: 'Student Records',
+    icon: 'cancel'
+  },
   'upload.complete': {
     label: 'File uploaded',
     category: 'Data Upload',
