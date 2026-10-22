@@ -4,6 +4,8 @@ import {
   createMemoryHistory,
   createWebHashHistory
 } from 'vue-router'
+import { signOut } from 'firebase/auth'
+import { auth } from '../firebase/config.js'
 import { useAuthStore } from '../stores/authStore.js'
 import routes from './routes'
 
@@ -21,6 +23,15 @@ export default route(function () {
 
   router.beforeEach(async (to, from, next) => {
     const authStore = useAuthStore()
+
+    // A deactivated account keeps its Firebase session until it signs out, so
+    // check the Firestore flag on every navigation. Deactivation therefore
+    // takes effect on the user's next click instead of at the next login.
+    if (authStore.isAuthenticated && authStore.user?.isActive === false) {
+      await signOut(auth).catch(() => {})
+      authStore.clearUser()
+      return next({ path: '/login', query: { deactivated: '1' } })
+    }
 
     if (to.meta.requiresAuth && !authStore.isAuthenticated) {
       return next('/login')
