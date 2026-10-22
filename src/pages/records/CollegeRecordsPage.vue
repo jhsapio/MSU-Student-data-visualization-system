@@ -674,6 +674,13 @@ const columns = [
     sortable: true
   },
   {
+    name: 'status',
+    label: 'Status',
+    field: 'status',
+    align: 'left',
+    sortable: true
+  },
+  {
     name: 'department',
     label: 'Department',
     field: 'departmentLabel',
