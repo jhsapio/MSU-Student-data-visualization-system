@@ -172,14 +172,6 @@
           dense
           class="students-table"
         >
-          <template #body-cell-program="scope">
-            <q-td :props="scope">
-              <div>{{ scope.row.programLabel }}</div>
-              <div class="text-caption text-grey-7">
-                {{ scope.row.departmentLabel }}
-              </div>
-            </q-td>
-          </template>
           <template #body-cell-address="scope">
             <q-td :props="scope">
               <div>{{ scope.value }}</div>
@@ -678,6 +670,13 @@ const columns = [
     label: 'Year Level',
     field: 'yearLevel',
     format: (_, row) => yearLevelLabel(row),
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'department',
+    label: 'Department',
+    field: 'departmentLabel',
     align: 'left',
     sortable: true
   },
