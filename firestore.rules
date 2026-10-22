@@ -92,7 +92,11 @@ service cloud.firestore {
         )
       );
 
-      allow delete: if isAdmin();
+      // Accounts are never deleted from the app. "Removing" someone means
+      // setting isActive to false, which keeps their activity logs and report
+      // attribution intact. Rejected sign-ups are cleaned up with the Admin
+      // SDK script (scripts/cleanupRejectedUsers.js), which bypasses rules.
+      allow delete: if false;
     }
 
     match /accountRequests/{requestId} {
@@ -154,6 +158,7 @@ service cloud.firestore {
         && request.resource.data.action in [
              'auth.login', 'auth.logout',
              'user.create', 'user.update', 'user.delete',
+             'user.deactivate', 'user.reactivate',
              'account.approve', 'account.reject',
              'student.create', 'student.update', 'student.delete',
              'student.delete.request', 'student.delete.approve',
