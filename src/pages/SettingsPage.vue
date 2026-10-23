@@ -187,7 +187,11 @@
         </q-tab-panel>
 
         <!-- ADMIN PANEL (admin only) -->
-        <q-tab-panel v-if="authStore.can('manageUsers')" name="admin">
+        <q-tab-panel
+          v-if="authStore.can('manageUsers')"
+          name="admin"
+          class="admin-tab-panel"
+        >
           <div class="section-title">
             <q-icon name="admin_panel_settings" class="text-maroon" />
             <span>Admin Panel</span>
@@ -364,6 +368,10 @@ function formatDate(date, withTime = false) {
 .settings-content :deep(.q-tab-panel) {
   padding: 24px 28px;
   max-width: 720px;
+}
+
+.settings-content :deep(.q-tab-panel.admin-tab-panel) {
+  max-width: 100%;
 }
 
 .detail-list {
