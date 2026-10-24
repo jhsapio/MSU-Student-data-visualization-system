@@ -69,7 +69,7 @@
           <q-td :props="props">
             <div class="row items-center no-wrap q-gutter-x-sm">
               <q-avatar size="34px" class="initials">
-                {{ initialsOf(props.row) }}
+                {{ initialsOf(props.row.name) }}
               </q-avatar>
               <span class="text-weight-medium text-grey-9">{{
                 props.row.name
@@ -217,6 +217,7 @@ import { useQuasar } from 'quasar'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
+import { initialsOf } from '../../utils/initials.js'
 import { setUserActive, updateUserAccount } from '../../services/userService.js'
 
 const $q = useQuasar()
@@ -317,17 +318,6 @@ const roleTabs = computed(() =>
 const activeUsers = computed(
   () => roleTabs.value.find(tab => tab.role === activeRole.value)?.users ?? []
 )
-
-function initialsOf(user) {
-  const parts = user.name.split(' ').filter(Boolean)
-  const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : parts
-  return (
-    letters
-      .map(part => part[0])
-      .join('')
-      .toUpperCase() || '?'
-  )
-}
 
 // Admin accounts are locked: they can't be edited or deleted from this page.
 // Otherwise an admin could demote or remove the account that manages the system.

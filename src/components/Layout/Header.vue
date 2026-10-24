@@ -27,9 +27,9 @@
       <q-space />
 
       <q-btn flat no-caps dense class="profile-btn">
-        <q-avatar size="30px">
+        <q-avatar size="34px" class="user-initials">
           <img v-if="avatarUrl" :src="avatarUrl" :alt="userName" />
-          <q-icon v-else name="account_circle" size="26px" color="grey-6" />
+          <template v-else>{{ userInitials }}</template>
         </q-avatar>
 
         <div class="column items-start q-ml-sm">
@@ -88,6 +88,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { logoutUser } from '../../services/authService'
+import { initialsOf } from '../../utils/initials.js'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -119,6 +120,9 @@ const userRole = computed(
 )
 const avatarUrl = computed(() => authStore.user?.photoURL || '')
 
+// Initials for the header avatar, e.g. "John Hero Sabalo Sapio" → "JS"
+const userInitials = computed(() => initialsOf(userName.value))
+
 defineEmits(['toggle-sidebar'])
 
 async function handleSignOut() {
@@ -144,5 +148,13 @@ async function handleSignOut() {
   text-transform: none;
   border-radius: 12px;
   padding: 4px 8px;
+}
+
+.user-initials {
+  background: #800000;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 </style>
