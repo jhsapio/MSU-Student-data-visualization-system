@@ -363,6 +363,7 @@ function formatDate(date, withTime = false) {
 .settings-content {
   background: transparent;
   min-height: 360px;
+  width: 100%;
 }
 
 .settings-content :deep(.q-tab-panel) {
@@ -370,8 +371,10 @@ function formatDate(date, withTime = false) {
   max-width: 720px;
 }
 
+/* The admin dashboard uses the whole width; the other tabs stay readable */
 .settings-content :deep(.q-tab-panel.admin-tab-panel) {
-  max-width: 100%;
+  width: 100%;
+  max-width: none;
 }
 
 .detail-list {
