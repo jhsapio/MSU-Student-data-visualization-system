@@ -343,6 +343,7 @@ import {
   activityRoleLabel,
   listActivityLogs
 } from '../../services/activityLogService.js'
+import { initialsOf } from '../../utils/initials.js'
 
 const $q = useQuasar()
 
@@ -496,19 +497,6 @@ function relativeTime(date) {
   const days = Math.round(hours / 24)
   if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`
   return ''
-}
-
-function initialsOf(name) {
-  const parts = String(name || '')
-    .split(' ')
-    .filter(Boolean)
-  const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : parts
-  return (
-    letters
-      .map(part => part[0])
-      .join('')
-      .toUpperCase() || '?'
-  )
 }
 
 function openDetails(log) {
