@@ -88,6 +88,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { logoutUser } from '../../services/authService'
+import { initialsOf } from '../../utils/initials.js'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -119,16 +120,8 @@ const userRole = computed(
 )
 const avatarUrl = computed(() => authStore.user?.photoURL || '')
 
-// Initials for the header avatar, e.g. "John Hero Sabalo Sapio" → "JH"
-const userInitials = computed(() => {
-  const letters = String(userName.value || '')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(part => part[0]?.toUpperCase())
-    .join('')
-  return letters || 'U'
-})
+// Initials for the header avatar, e.g. "John Hero Sabalo Sapio" → "JS"
+const userInitials = computed(() => initialsOf(userName.value))
 
 defineEmits(['toggle-sidebar'])
 
