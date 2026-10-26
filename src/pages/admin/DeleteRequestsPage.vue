@@ -257,7 +257,7 @@ function confirmReview(request, decision) {
 }
 
 function goBack() {
-  router.push({ name: 'admin' })
+  router.push({ name: 'settings', query: { section: 'admin' } })
 }
 
 onMounted(loadRequests)
