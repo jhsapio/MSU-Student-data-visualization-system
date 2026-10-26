@@ -94,6 +94,7 @@
             v-model="filters.from"
             outlined
             dense
+            stack-label
             clearable
             label="Date from"
             placeholder="mm/dd/yyyy"
@@ -124,6 +125,7 @@
             v-model="filters.to"
             outlined
             dense
+            stack-label
             clearable
             label="Date to"
             placeholder="mm/dd/yyyy"
