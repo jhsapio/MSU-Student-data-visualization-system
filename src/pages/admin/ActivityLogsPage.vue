@@ -92,21 +92,63 @@
 
           <q-input
             v-model="filters.from"
-            type="date"
             outlined
             dense
             clearable
             label="Date from"
-          />
+            placeholder="mm/dd/yyyy"
+            mask="##/##/####"
+            :error="hasDateError(filters.from)"
+            error-message="Enter a real date"
+          >
+            <template #append>
+              <q-icon name="event" class="cursor-pointer">
+                <q-popup-proxy
+                  ref="fromPopup"
+                  cover
+                  transition-show="scale"
+                  transition-hide="scale"
+                >
+                  <q-date
+                    v-model="fromDateProxy"
+                    mask="MM/DD/YYYY"
+                    minimal
+                    @update:model-value="closeFromPopup"
+                  />
+                </q-popup-proxy>
+              </q-icon>
+            </template>
+          </q-input>
 
           <q-input
             v-model="filters.to"
-            type="date"
             outlined
             dense
             clearable
             label="Date to"
-          />
+            placeholder="mm/dd/yyyy"
+            mask="##/##/####"
+            :error="hasDateError(filters.to)"
+            error-message="Enter a real date"
+          >
+            <template #append>
+              <q-icon name="event" class="cursor-pointer">
+                <q-popup-proxy
+                  ref="toPopup"
+                  cover
+                  transition-show="scale"
+                  transition-hide="scale"
+                >
+                  <q-date
+                    v-model="toDateProxy"
+                    mask="MM/DD/YYYY"
+                    minimal
+                    @update:model-value="closeToPopup"
+                  />
+                </q-popup-proxy>
+              </q-icon>
+            </template>
+          </q-input>
         </div>
       </q-card-section>
     </q-card>
@@ -354,6 +396,69 @@ const selected = ref(null)
 const pagination = ref({ page: 1, rowsPerPage: 10 })
 const filters = ref({ action: '', role: '', from: '', to: '' })
 
+// The date inputs are mm/dd/yyyy text fields with a digit mask, so a typist can
+// enter 10262026 and watch it become 10/26/2026. The calendar icon opens a
+// picker that writes the same format.
+const fromPopup = ref(null)
+const toPopup = ref(null)
+
+const MM_DD_YYYY = /^(\d{2})\/(\d{2})\/(\d{4})$/
+
+function parseTypedDate(value, endOfDay = false) {
+  const match = MM_DD_YYYY.exec(value || '')
+  if (!match) return null
+
+  const month = Number(match[1])
+  const day = Number(match[2])
+  const year = Number(match[3])
+  const date = new Date(
+    year,
+    month - 1,
+    day,
+    endOfDay ? 23 : 0,
+    endOfDay ? 59 : 0,
+    endOfDay ? 59 : 0,
+    endOfDay ? 999 : 0
+  )
+
+  // Rejects 02/31/2026 and friends, which Date would silently roll over
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null
+  }
+
+  return date.getTime()
+}
+
+// Only flag a completed but impossible date; partial typing stays quiet
+const hasDateError = value =>
+  Boolean(value) && MM_DD_YYYY.test(value) && parseTypedDate(value) === null
+
+const fromDateProxy = computed({
+  get: () => (parseTypedDate(filters.value.from) ? filters.value.from : ''),
+  set: value => {
+    filters.value.from = value || ''
+  }
+})
+
+const toDateProxy = computed({
+  get: () => (parseTypedDate(filters.value.to) ? filters.value.to : ''),
+  set: value => {
+    filters.value.to = value || ''
+  }
+})
+
+function closeFromPopup() {
+  fromPopup.value?.hide()
+}
+
+function closeToPopup() {
+  toPopup.value?.hide()
+}
+
 const actionOptions = activityActionOptions
 
 // "All roles" first, then the four system roles (Admin, Registrar Staff,
@@ -376,12 +481,8 @@ const hasFilters = computed(() =>
 )
 
 const filteredLogs = computed(() => {
-  const from = filters.value.from
-    ? new Date(`${filters.value.from}T00:00:00`).getTime()
-    : null
-  const to = filters.value.to
-    ? new Date(`${filters.value.to}T23:59:59.999`).getTime()
-    : null
+  const from = parseTypedDate(filters.value.from)
+  const to = parseTypedDate(filters.value.to, true)
 
   return logs.value.filter(log => {
     if (filters.value.action && log.action !== filters.value.action)
