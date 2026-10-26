@@ -108,13 +108,7 @@ const navItems = computed(() => {
       label: 'Records',
       permission: 'manageStudentRecords'
     },
-    { to: '/settings', icon: 'settings', label: 'Settings' },
-    {
-      to: '/admin',
-      icon: 'admin_panel_settings',
-      label: 'Admin',
-      permission: 'manageUsers'
-    }
+    { to: '/settings', icon: 'settings', label: 'Settings' }
   ]
   return items.filter(
     item => !item.permission || authStore.can(item.permission)
