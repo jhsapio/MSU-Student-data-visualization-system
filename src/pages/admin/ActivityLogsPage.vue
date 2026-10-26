@@ -112,6 +112,7 @@
                 >
                   <q-date
                     v-model="fromDateProxy"
+                    class="activity-date-picker"
                     mask="MM/DD/YYYY"
                     minimal
                     @update:model-value="closeFromPopup"
@@ -143,6 +144,7 @@
                 >
                   <q-date
                     v-model="toDateProxy"
+                    class="activity-date-picker"
                     mask="MM/DD/YYYY"
                     minimal
                     @update:model-value="closeToPopup"
@@ -784,5 +786,45 @@ onMounted(loadLogs)
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: #6b7280;
+}
+</style>
+
+<style>
+/* The date popup is teleported to <body>, so these rules cannot be scoped to
+   the page. Everything is limited to .activity-date-picker. */
+.activity-date-picker .q-date__calendar-weekdays > div {
+  opacity: 0.55;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.activity-date-picker .q-date__calendar-item > .q-btn,
+.activity-date-picker .q-date__calendar-item > div {
+  width: 34px;
+  height: 34px;
+  font-size: 0.86rem;
+}
+
+.activity-date-picker .q-date__calendar-item > .q-btn:hover {
+  background: #f6e7e7 !important;
+}
+
+/* Selected day: solid maroon instead of the default blue */
+.activity-date-picker .q-date__calendar-item > .q-btn.bg-primary {
+  background: #800000 !important;
+  color: #fff !important;
+  box-shadow: 0 2px 6px rgba(128, 0, 0, 0.35);
+}
+
+/* Today: clear maroon ring, even when it is not the selected day */
+.activity-date-picker .q-date__today {
+  box-shadow: none;
+  border: 2px solid #800000;
+  color: #800000;
+  font-weight: 700;
+}
+
+.activity-date-picker .q-date__today.bg-primary {
+  color: #fff !important;
 }
 </style>
