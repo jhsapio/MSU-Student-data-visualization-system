@@ -477,8 +477,8 @@ export async function transformStudentRows(rows) {
         ? termDate.getFullYear() -
           Number(birthdate.slice(0, 4)) -
           (termDate.getMonth() < Number(birthdate.slice(5, 7)) - 1 ||
-          (termDate.getMonth() === Number(birthdate.slice(5, 7)) - 1 &&
-            termDate.getDate() < Number(birthdate.slice(8, 10))
+            (termDate.getMonth() === Number(birthdate.slice(5, 7)) - 1 &&
+              termDate.getDate() < Number(birthdate.slice(8, 10)))
             ? 1
             : 0)
         : null
