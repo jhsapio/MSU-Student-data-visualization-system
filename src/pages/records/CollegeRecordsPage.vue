@@ -1251,7 +1251,12 @@ function exportCsv() {
   z-index: 1;
 }
 
-/* Shown on row hover; touch devices without hover always show them */
+/*
+ * Shown on row hover or keyboard focus; touch devices without hover always
+ * show them. :focus-visible, not :focus-within, so a button that keeps focus
+ * after a click (or gets it back when the edit dialog closes) doesn't pin
+ * the actions open.
+ */
 @media (hover: hover) {
   .row-actions {
     opacity: 0;
@@ -1260,7 +1265,7 @@ function exportCsv() {
   }
 
   .students-table :deep(tbody tr:hover .row-actions),
-  .students-table :deep(tbody tr:focus-within .row-actions) {
+  .students-table :deep(tbody tr:has(:focus-visible) .row-actions) {
     opacity: 1;
     pointer-events: auto;
   }
