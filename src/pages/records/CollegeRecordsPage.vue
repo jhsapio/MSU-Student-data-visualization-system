@@ -173,53 +173,53 @@
           class="students-table"
         >
           <template #body-cell-actions="scope">
-            <q-td :props="scope" class="text-right">
-              <q-btn
-                class="row-action"
-                flat
-                round
-                dense
-                color="primary"
-                icon="edit"
-                aria-label="Edit student record"
-                :disable="loading"
-                @click="editStudent(scope.row)"
-              >
-                <q-tooltip>Edit student record</q-tooltip>
-              </q-btn>
-              <q-chip
-                v-if="isDeletionPending(scope.row)"
-                dense
-                color="orange-1"
-                text-color="orange-10"
-                icon="hourglass_top"
-                label="Pending"
-                class="pending-chip"
-              >
-                <q-tooltip max-width="240px">
-                  Waiting for an admin to approve this deletion.
-                </q-tooltip>
-              </q-chip>
-              <q-btn
-                class="row-action"
-                v-else
-                flat
-                round
-                dense
-                color="negative"
-                icon="delete"
-                aria-label="Delete student record"
-                :disable="loading"
-                @click="confirmDelete(scope.row)"
-              >
-                <q-tooltip>
-                  {{
-                    authStore.isAdmin
-                      ? 'Delete student record'
-                      : 'Request deletion (needs admin approval)'
-                  }}
-                </q-tooltip>
-              </q-btn>
+            <q-td :props="scope">
+              <div class="row-actions">
+                <q-btn
+                  flat
+                  round
+                  dense
+                  color="primary"
+                  icon="edit"
+                  aria-label="Edit student record"
+                  :disable="loading"
+                  @click="editStudent(scope.row)"
+                >
+                  <q-tooltip>Edit student record</q-tooltip>
+                </q-btn>
+                <q-chip
+                  v-if="isDeletionPending(scope.row)"
+                  dense
+                  color="orange-1"
+                  text-color="orange-10"
+                  icon="hourglass_top"
+                  label="Pending"
+                  class="pending-chip"
+                >
+                  <q-tooltip max-width="240px">
+                    Waiting for an admin to approve this deletion.
+                  </q-tooltip>
+                </q-chip>
+                <q-btn
+                  v-else
+                  flat
+                  round
+                  dense
+                  color="negative"
+                  icon="delete"
+                  aria-label="Delete student record"
+                  :disable="loading"
+                  @click="confirmDelete(scope.row)"
+                >
+                  <q-tooltip>
+                    {{
+                      authStore.isAdmin
+                        ? 'Delete student record'
+                        : 'Request deletion (needs admin approval)'
+                    }}
+                  </q-tooltip>
+                </q-btn>
+              </div>
             </q-td>
           </template>
         </q-table>
@@ -820,7 +820,13 @@ const columns = [
     align: 'left',
     sortable: true
   },
-  { name: 'actions', label: 'Actions', field: 'id', align: 'right' }
+  {
+    name: 'actions',
+    label: '',
+    field: 'id',
+    classes: 'actions-cell',
+    headerClasses: 'actions-cell'
+  }
 ]
 
 const formatNumber = n => n.toLocaleString()
@@ -1023,16 +1029,48 @@ function exportCsv() {
   font-weight: 600;
 }
 
-/* Row actions appear on hover; touch devices without hover always show them */
+/*
+ * The actions column takes no width. It sticks to the right edge of the
+ * scroll area, and its buttons float over the row instead of using a column.
+ */
+.students-table :deep(.actions-cell) {
+  position: sticky;
+  right: 0;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+
+.row-actions {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+/* Shown on row hover; touch devices without hover always show them */
 @media (hover: hover) {
-  .students-table :deep(tbody tr .row-action) {
+  .row-actions {
     opacity: 0;
+    pointer-events: none;
     transition: opacity 0.15s ease;
   }
 
-  .students-table :deep(tbody tr:hover .row-action),
-  .students-table :deep(tbody tr:focus-within .row-action) {
+  .students-table :deep(tbody tr:hover .row-actions),
+  .students-table :deep(tbody tr:focus-within .row-actions) {
     opacity: 1;
+    pointer-events: auto;
   }
 }
 
