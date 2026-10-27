@@ -32,12 +32,14 @@
           <template v-else>{{ userInitials }}</template>
         </q-avatar>
 
-        <q-icon name="expand_more" size="18px" class="q-ml-xs text-grey-6" />
+        <div class="column items-start q-ml-sm">
+          <div class="text-weight-medium text-body2">{{ userName }}</div>
+          <div v-if="userRole" class="text-grey-7 text-caption">{{
+            userRole
+          }}</div>
+        </div>
 
-        <q-tooltip anchor="bottom middle" self="top middle">
-          <div class="text-weight-medium">{{ userName }}</div>
-          <div v-if="userRole">{{ userRole }}</div>
-        </q-tooltip>
+        <q-icon name="expand_more" size="18px" class="q-ml-xs text-grey-6" />
 
         <q-menu anchor="bottom right" self="top right">
           <q-list style="min-width: 240px" class="q-py-xs">
