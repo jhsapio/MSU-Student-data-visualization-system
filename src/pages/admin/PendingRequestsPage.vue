@@ -7,12 +7,6 @@
           >Approve or reject pending account requests.</div
         >
       </div>
-      <q-btn
-        color="primary"
-        icon="arrow_back"
-        label="Back to Admin"
-        @click="goBack"
-      />
     </div>
 
     <q-input
@@ -120,7 +114,6 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import {
   approveAccountRequest,
@@ -132,7 +125,6 @@ import {
 import { SELF_REGISTER_ROLES } from '../../data/registration.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
 
-const router = useRouter()
 const $q = useQuasar()
 const requests = ref([])
 const search = ref('')
@@ -244,10 +236,6 @@ function rejectRequest(request) {
       busyId.value = ''
     }
   })
-}
-
-function goBack() {
-  router.push({ name: 'settings', query: { section: 'admin' } })
 }
 
 onMounted(loadRequests)

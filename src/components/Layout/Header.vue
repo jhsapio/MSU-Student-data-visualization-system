@@ -32,12 +32,14 @@
           <template v-else>{{ userInitials }}</template>
         </q-avatar>
 
-        <q-icon name="expand_more" size="18px" class="q-ml-xs text-grey-6" />
+        <div class="column items-start q-ml-sm">
+          <div class="text-weight-medium text-body2">{{ userName }}</div>
+          <div v-if="userRole" class="text-grey-7 text-caption">{{
+            userRole
+          }}</div>
+        </div>
 
-        <q-tooltip anchor="bottom middle" self="top middle">
-          <div class="text-weight-medium">{{ userName }}</div>
-          <div v-if="userRole">{{ userRole }}</div>
-        </q-tooltip>
+        <q-icon name="expand_more" size="18px" class="q-ml-xs text-grey-6" />
 
         <q-menu anchor="bottom right" self="top right">
           <q-list style="min-width: 240px" class="q-py-xs">
@@ -94,12 +96,13 @@ const route = useRoute()
 
 // Vue Router records the previous in-app path in history.state.back.
 // It's null when the page was opened directly (typed URL, refresh, new tab),
-// so fall back to the dashboard instead of leaving the app.
+// so fall back to the route's meta.backTo (or the dashboard) instead of
+// leaving the app.
 function goBack() {
   if (router.options.history.state.back) {
     router.back()
   } else {
-    router.push({ name: 'dashboard' })
+    router.push(route.meta.backTo || { name: 'dashboard' })
   }
 }
 

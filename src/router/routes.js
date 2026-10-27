@@ -148,28 +148,46 @@ const routes = [
         redirect: { name: 'settings', query: { section: 'admin' } }
       },
       {
+        // backTo: where the header back button goes when there is no in-app
+        // history (refresh, direct link). Defaults to the dashboard.
         path: 'admin/users',
         name: 'admin-users',
         component: () => import('../pages/admin/UsersPage.vue'),
-        meta: { requiresAuth: true, permission: 'manageUsers' }
+        meta: {
+          requiresAuth: true,
+          permission: 'manageUsers',
+          backTo: { name: 'settings', query: { section: 'admin' } }
+        }
       },
       {
         path: 'admin/pending-requests',
         name: 'admin-pending-requests',
         component: () => import('../pages/admin/PendingRequestsPage.vue'),
-        meta: { requiresAuth: true, permission: 'manageUsers' }
+        meta: {
+          requiresAuth: true,
+          permission: 'manageUsers',
+          backTo: { name: 'settings', query: { section: 'admin' } }
+        }
       },
       {
         path: 'admin/delete-requests',
         name: 'admin-delete-requests',
         component: () => import('../pages/admin/DeleteRequestsPage.vue'),
-        meta: { requiresAuth: true, permission: 'approveStudentDeletions' }
+        meta: {
+          requiresAuth: true,
+          permission: 'approveStudentDeletions',
+          backTo: { name: 'settings', query: { section: 'admin' } }
+        }
       },
       {
         path: 'admin/activity-logs',
         name: 'admin-activity-logs',
         component: () => import('../pages/admin/ActivityLogsPage.vue'),
-        meta: { requiresAuth: true, permission: 'viewActivityLogs' }
+        meta: {
+          requiresAuth: true,
+          permission: 'viewActivityLogs',
+          backTo: { name: 'settings', query: { section: 'admin' } }
+        }
       }
     ]
   },

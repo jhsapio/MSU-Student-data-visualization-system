@@ -186,6 +186,26 @@
           </dl>
         </q-tab-panel>
 
+        <!-- PRIVACY -->
+        <q-tab-panel name="privacy">
+          <div class="section-title">
+            <q-icon name="privacy_tip" class="text-maroon" />
+            <span>Privacy</span>
+          </div>
+
+          <PrivacySection />
+        </q-tab-panel>
+
+        <!-- HELP -->
+        <q-tab-panel name="help">
+          <div class="section-title">
+            <q-icon name="help" class="text-maroon" />
+            <span>Help</span>
+          </div>
+
+          <HelpSection />
+        </q-tab-panel>
+
         <!-- ADMIN PANEL (admin only) -->
         <q-tab-panel
           v-if="authStore.can('manageUsers')"
@@ -223,6 +243,8 @@ import { initialsOf } from '../utils/initials.js'
 import AdminOverview from '../components/admin/AdminOverview.vue'
 import EditProfileDialog from '../components/settings/EditProfileDialog.vue'
 import ChangePasswordDialog from '../components/settings/ChangePasswordDialog.vue'
+import PrivacySection from '../components/settings/PrivacySection.vue'
+import HelpSection from '../components/settings/HelpSection.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -233,6 +255,8 @@ const sections = computed(() =>
   [
     { name: 'profile', label: 'Profile', icon: 'person' },
     { name: 'security', label: 'Account & Security', icon: 'shield' },
+    { name: 'privacy', label: 'Privacy', icon: 'privacy_tip' },
+    { name: 'help', label: 'Help', icon: 'help' },
     {
       name: 'admin',
       label: 'Admin Panel',

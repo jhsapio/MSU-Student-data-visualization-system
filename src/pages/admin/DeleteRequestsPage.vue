@@ -8,12 +8,6 @@
           Staff. Approved records are hidden for every user.
         </div>
       </div>
-      <q-btn
-        color="primary"
-        icon="arrow_back"
-        label="Back to Admin"
-        @click="goBack"
-      />
     </div>
 
     <div class="row items-center q-mb-md">
@@ -134,7 +128,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
-import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore.js'
 import {
   DELETION_STATUS_LABELS,
@@ -142,7 +135,6 @@ import {
   reviewDeletionRequest
 } from '../../services/studentDeletionService.js'
 
-const router = useRouter()
 const $q = useQuasar()
 const authStore = useAuthStore()
 
@@ -254,10 +246,6 @@ function confirmReview(request, decision) {
       busyId.value = ''
     }
   })
-}
-
-function goBack() {
-  router.push({ name: 'settings', query: { section: 'admin' } })
 }
 
 onMounted(loadRequests)
