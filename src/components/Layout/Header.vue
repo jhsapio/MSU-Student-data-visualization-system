@@ -96,12 +96,13 @@ const route = useRoute()
 
 // Vue Router records the previous in-app path in history.state.back.
 // It's null when the page was opened directly (typed URL, refresh, new tab),
-// so fall back to the dashboard instead of leaving the app.
+// so fall back to the route's meta.backTo (or the dashboard) instead of
+// leaving the app.
 function goBack() {
   if (router.options.history.state.back) {
     router.back()
   } else {
-    router.push({ name: 'dashboard' })
+    router.push(route.meta.backTo || { name: 'dashboard' })
   }
 }
 

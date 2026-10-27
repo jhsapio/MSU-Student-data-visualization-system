@@ -33,14 +33,6 @@
           :loading="loading"
           @click="loadLogs"
         />
-        <q-btn
-          flat
-          no-caps
-          color="grey-8"
-          icon="arrow_back"
-          label="Back to Admin"
-          :to="{ name: 'settings', query: { section: 'admin' } }"
-        />
       </div>
     </div>
 
