@@ -142,10 +142,10 @@ const routes = [
         meta: { requiresAuth: true }
       },
       {
+        // The admin overview now lives in Settings → Admin Panel. Keep the old
+        // path working for bookmarks and links.
         path: 'admin',
-        name: 'admin',
-        component: () => import('../pages/AdminPage.vue'),
-        meta: { requiresAuth: true, permission: 'manageUsers' }
+        redirect: { name: 'settings', query: { section: 'admin' } }
       },
       {
         path: 'admin/users',

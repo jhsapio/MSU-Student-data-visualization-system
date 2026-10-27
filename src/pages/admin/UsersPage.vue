@@ -4,19 +4,33 @@
       Manage user accounts
     </h1>
 
-    <q-input
-      v-model="search"
-      outlined
-      dense
-      clearable
-      bg-color="white"
-      placeholder="Search by name or email..."
-      class="search-box q-mb-md"
-    >
-      <template #prepend>
-        <q-icon name="search" />
-      </template>
-    </q-input>
+    <div class="row items-center q-gutter-md q-mb-md">
+      <q-input
+        v-model="search"
+        outlined
+        dense
+        clearable
+        bg-color="white"
+        placeholder="Search by name or email..."
+        class="search-box col"
+      >
+        <template #prepend>
+          <q-icon name="search" />
+        </template>
+      </q-input>
+
+      <q-btn-toggle
+        v-model="statusFilter"
+        no-caps
+        unelevated
+        rounded
+        color="white"
+        text-color="grey-8"
+        toggle-color="maroon"
+        :options="statusFilterOptions"
+        class="status-filter"
+      />
+    </div>
 
     <q-card flat class="users-card">
       <q-tabs
@@ -48,16 +62,14 @@
         :pagination="{ rowsPerPage: 0 }"
         :rows-per-page-options="[]"
         hide-pagination
-        :no-data-label="
-          search ? 'No users match your search.' : 'No users in this role yet.'
-        "
+        :no-data-label="emptyLabel"
         class="users-table"
       >
         <template #body-cell-name="props">
           <q-td :props="props">
             <div class="row items-center no-wrap q-gutter-x-sm">
               <q-avatar size="34px" class="initials">
-                {{ initialsOf(props.row) }}
+                {{ initialsOf(props.row.name) }}
               </q-avatar>
               <span class="text-weight-medium text-grey-9">{{
                 props.row.name
@@ -81,28 +93,50 @@
 
         <template #body-cell-actions="props">
           <q-td :props="props">
-            <q-btn
-              flat
-              round
-              dense
-              size="sm"
-              color="grey-8"
-              icon="edit"
-              @click="editUser(props.row)"
-            >
-              <q-tooltip>Edit role and status</q-tooltip>
-            </q-btn>
-            <q-btn
-              flat
-              round
-              dense
-              size="sm"
-              color="negative"
-              icon="delete_outline"
-              @click="confirmDeleteUser(props.row)"
-            >
-              <q-tooltip>Delete user</q-tooltip>
-            </q-btn>
+            <div v-if="isProtected(props.row)" class="protected-pill">
+              <q-icon name="lock_outline" size="14px" />
+              <span>Protected</span>
+              <q-tooltip>
+                Admin accounts cannot be edited or deleted.
+              </q-tooltip>
+            </div>
+            <template v-else>
+              <q-btn
+                flat
+                round
+                dense
+                size="sm"
+                color="grey-8"
+                icon="edit"
+                @click="editUser(props.row)"
+              >
+                <q-tooltip>Edit role</q-tooltip>
+              </q-btn>
+              <q-btn
+                v-if="props.row.isActive"
+                flat
+                round
+                dense
+                size="sm"
+                color="negative"
+                icon="person_off"
+                @click="confirmActiveChange(props.row, false)"
+              >
+                <q-tooltip>Deactivate account</q-tooltip>
+              </q-btn>
+              <q-btn
+                v-else
+                flat
+                round
+                dense
+                size="sm"
+                color="positive"
+                icon="how_to_reg"
+                @click="confirmActiveChange(props.row, true)"
+              >
+                <q-tooltip>Reactivate account</q-tooltip>
+              </q-btn>
+            </template>
           </q-td>
         </template>
       </q-table>
@@ -112,7 +146,7 @@
       <q-card style="min-width: 420px; border-radius: 16px">
         <q-card-section>
           <div class="text-h6">Edit User</div>
-          <div class="text-grey-7">Update the role and active status.</div>
+          <div class="text-grey-7">Update the role of this account.</div>
         </q-card-section>
 
         <q-separator />
@@ -122,15 +156,6 @@
             v-model="editForm.role"
             :options="roleOptions"
             label="Role"
-            emit-value
-            map-options
-            outlined
-          />
-
-          <q-select
-            v-model="editForm.status"
-            :options="statusOptions"
-            label="Status"
             emit-value
             map-options
             outlined
@@ -149,13 +174,22 @@
       </q-card>
     </q-dialog>
 
-    <q-dialog v-model="showDeleteDialog">
-      <q-card style="min-width: 360px; border-radius: 16px">
+    <q-dialog v-model="showActiveDialog">
+      <q-card style="min-width: 380px; border-radius: 16px">
         <q-card-section>
-          <div class="text-h6">Delete User</div>
+          <div class="text-h6">
+            {{ activeChange.newValue ? 'Reactivate account' : 'Deactivate account' }}?
+          </div>
           <div class="text-grey-7">
-            Are you sure you want to remove
-            {{ deletingUser?.name || 'this user' }}?
+            <template v-if="activeChange.newValue">
+              {{ activeChange.user?.name || 'This user' }} will be able to sign
+              in and use the system again.
+            </template>
+            <template v-else>
+              {{ activeChange.user?.name || 'This user' }} will be signed out
+              and blocked from signing in. Their records, reports and activity
+              logs stay intact, and you can reactivate them anytime.
+            </template>
           </div>
         </q-card-section>
 
@@ -164,9 +198,13 @@
             flat
             label="Cancel"
             color="grey"
-            @click="showDeleteDialog = false"
+            @click="showActiveDialog = false"
           />
-          <q-btn color="negative" label="Delete" @click="deleteUser" />
+          <q-btn
+            :color="activeChange.newValue ? 'positive' : 'negative'"
+            :label="activeChange.newValue ? 'Reactivate' : 'Deactivate'"
+            @click="applyActiveChange"
+          />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -179,21 +217,20 @@ import { useQuasar } from 'quasar'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
-import {
-  deleteUserAccount,
-  updateUserAccount
-} from '../../services/userService.js'
+import { initialsOf } from '../../utils/initials.js'
+import { setUserActive, updateUserAccount } from '../../services/userService.js'
 
 const $q = useQuasar()
 const users = ref([])
 const loading = ref(false)
 const search = ref('')
 const activeRole = ref('admin')
+const statusFilter = ref('all')
 const showEditDialog = ref(false)
-const showDeleteDialog = ref(false)
+const showActiveDialog = ref(false)
 const editingUser = ref(null)
-const deletingUser = ref(null)
-const editForm = ref({ role: '', status: true })
+const activeChange = ref({ user: null, newValue: true })
+const editForm = ref({ role: '' })
 
 const roleOptions = [
   { label: 'Admin', value: 'admin' },
@@ -202,9 +239,10 @@ const roleOptions = [
   { label: 'Policy Maker', value: 'policy_maker' }
 ]
 
-const statusOptions = [
-  { label: 'Active', value: true },
-  { label: 'Inactive', value: false }
+const statusFilterOptions = [
+  { label: 'All', value: 'all' },
+  { label: 'Active', value: 'active' },
+  { label: 'Inactive', value: 'inactive' }
 ]
 
 const nameColumn = { name: 'name', label: 'Name', field: 'name', align: 'left' }
@@ -244,12 +282,28 @@ const activeColumns = computed(() => [
 
 const filteredUsers = computed(() => {
   const query = (search.value || '').trim().toLowerCase()
-  if (!query) return users.value
-  return users.value.filter(
-    user =>
+  const status = statusFilter.value
+
+  return users.value.filter(user => {
+    const matchesSearch =
+      !query ||
       user.name.toLowerCase().includes(query) ||
       user.email.toLowerCase().includes(query)
-  )
+    const matchesStatus =
+      status === 'all' ||
+      (status === 'active' ? user.isActive : !user.isActive)
+
+    return matchesSearch && matchesStatus
+  })
+})
+
+const emptyLabel = computed(() => {
+  if (search.value) return 'No users match your search.'
+  if (statusFilter.value === 'active') return 'No active users in this role.'
+  if (statusFilter.value === 'inactive') {
+    return 'No inactive users in this role.'
+  }
+  return 'No users in this role yet.'
 })
 
 // One tab per role, each with its (search-filtered) users
@@ -265,16 +319,9 @@ const activeUsers = computed(
   () => roleTabs.value.find(tab => tab.role === activeRole.value)?.users ?? []
 )
 
-function initialsOf(user) {
-  const parts = user.name.split(' ').filter(Boolean)
-  const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : parts
-  return (
-    letters
-      .map(part => part[0])
-      .join('')
-      .toUpperCase() || '?'
-  )
-}
+// Admin accounts are locked: they can't be edited or deleted from this page.
+// Otherwise an admin could demote or remove the account that manages the system.
+const isProtected = user => user.role === 'admin'
 
 async function loadUsers() {
   loading.value = true
@@ -315,21 +362,20 @@ async function loadUsers() {
 }
 
 function editUser(user) {
+  if (isProtected(user)) return
   editingUser.value = user
   editForm.value = {
-    role: user.role,
-    status: user.isActive
+    role: user.role
   }
   showEditDialog.value = true
 }
 
 async function saveUserChanges() {
-  if (!editingUser.value) return
+  if (!editingUser.value || isProtected(editingUser.value)) return
 
   try {
     await updateUserAccount(editingUser.value.id, {
-      role: editForm.value.role,
-      isActive: editForm.value.status
+      role: editForm.value.role
     })
 
     await loadUsers()
@@ -345,25 +391,30 @@ async function saveUserChanges() {
   }
 }
 
-function confirmDeleteUser(user) {
-  deletingUser.value = user
-  showDeleteDialog.value = true
+function confirmActiveChange(user, newValue) {
+  if (isProtected(user)) return
+  activeChange.value = { user, newValue }
+  showActiveDialog.value = true
 }
 
-async function deleteUser() {
-  if (!deletingUser.value) return
+async function applyActiveChange() {
+  const { user, newValue } = activeChange.value
+  if (!user || isProtected(user)) return
 
   try {
-    await deleteUserAccount(deletingUser.value)
+    await setUserActive(user.id, newValue)
     await loadUsers()
-    showDeleteDialog.value = false
-    deletingUser.value = null
+    showActiveDialog.value = false
+    activeChange.value = { user: null, newValue: true }
 
-    $q.notify({ type: 'positive', message: 'User deleted successfully.' })
+    $q.notify({
+      type: 'positive',
+      message: newValue ? 'Account reactivated.' : 'Account deactivated.'
+    })
   } catch (error) {
     $q.notify({
       type: 'negative',
-      message: error.message || 'Unable to delete user.'
+      message: error.message || 'Unable to update the account.'
     })
   }
 }
@@ -374,6 +425,12 @@ onMounted(loadUsers)
 <style scoped>
 .search-box {
   max-width: 420px;
+}
+
+.status-filter {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
 }
 
 .users-card {
@@ -448,5 +505,18 @@ onMounted(loadUsers)
 .status-pill--off {
   background: #f1f1f1;
   color: #6b7280;
+}
+
+.protected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f6e7e7;
+  color: #800000;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
 }
 </style>

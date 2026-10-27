@@ -187,7 +187,11 @@
         </q-tab-panel>
 
         <!-- ADMIN PANEL (admin only) -->
-        <q-tab-panel v-if="authStore.can('manageUsers')" name="admin">
+        <q-tab-panel
+          v-if="authStore.can('manageUsers')"
+          name="admin"
+          class="admin-tab-panel"
+        >
           <div class="section-title">
             <q-icon name="admin_panel_settings" class="text-maroon" />
             <span>Admin Panel</span>
@@ -215,6 +219,7 @@ import { useAuthStore } from '../stores/authStore.js'
 import { resetPassword } from '../services/authService.js'
 import { COLLEGE_OPTIONS } from '../data/collegeData'
 import { ROLES_WITH_COLLEGE } from '../data/registration.js'
+import { initialsOf } from '../utils/initials.js'
 import AdminOverview from '../components/admin/AdminOverview.vue'
 import EditProfileDialog from '../components/settings/EditProfileDialog.vue'
 import ChangePasswordDialog from '../components/settings/ChangePasswordDialog.vue'
@@ -280,16 +285,7 @@ const profileDetails = computed(() => {
   return details
 })
 
-const initials = computed(() => {
-  const name = authStore.user?.displayName || ''
-  const letters = name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(part => part[0]?.toUpperCase())
-    .join('')
-  return letters || 'U'
-})
+const initials = computed(() => initialsOf(authStore.user?.displayName || ''))
 
 // Edit profile and change password dialogs
 const showEditProfile = ref(false)
@@ -359,11 +355,18 @@ function formatDate(date, withTime = false) {
 .settings-content {
   background: transparent;
   min-height: 360px;
+  width: 100%;
 }
 
 .settings-content :deep(.q-tab-panel) {
   padding: 24px 28px;
   max-width: 720px;
+}
+
+/* The admin dashboard uses the whole width; the other tabs stay readable */
+.settings-content :deep(.q-tab-panel.admin-tab-panel) {
+  width: 100%;
+  max-width: none;
 }
 
 .detail-list {

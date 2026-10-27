@@ -283,29 +283,42 @@ export async function updateUserAccount(uid, changes) {
   return { success: true, changed: true }
 }
 
-// Deletes the Firestore profile. The audit trail keeps the identifier and
-// account facts, so the deleted account can still be recognised later.
-export async function deleteUserAccount(user) {
-  const targetName = user.name || user.email || user.id
-  const details = {
-    email: user.email || '',
-    role: user.role || '',
-    college: user.college || '',
-    isActive: !!user.isActive
+// Deactivating is how accounts are "removed" from the app: sign-in is blocked
+// but the profile stays, so activity logs and report attribution keep working.
+// Admin accounts are protected and can't be deactivated here either.
+export async function setUserActive(uid, isActive) {
+  const userRef = doc(db, 'users', uid)
+  const snapshot = await getDoc(userRef)
+  if (!snapshot.exists()) throw new Error('User not found.')
+
+  const before = snapshot.data()
+  if (before.role === 'admin') {
+    throw new Error('Admin accounts are protected and cannot be deactivated.')
   }
 
-  await deleteDoc(doc(db, 'users', user.id))
+  const active = !!isActive
+  if (!!before.isActive === active) return { success: true, changed: false }
 
+  await updateDoc(userRef, { isActive: active })
+
+  const name = fullName(before)
   await logActivity({
-    action: 'user.delete',
-    description: `Deleted ${roleLabel(user.role)} account ${targetName}`,
+    action: active ? 'user.reactivate' : 'user.deactivate',
+    description: `${active ? 'Reactivated' : 'Deactivated'} ${roleLabel(
+      before.role
+    )} account ${name}`,
     targetType: 'user',
-    targetId: user.id,
-    targetLabel: targetName,
-    details
+    targetId: uid,
+    targetLabel: name,
+    details: {
+      email: before.email || '',
+      role: before.role || '',
+      college: before.college || '',
+      status: statusLabel(active)
+    }
   })
 
-  return { success: true }
+  return { success: true, changed: true }
 }
 
 export async function approveAccountRequest(requestId, requestData) {
