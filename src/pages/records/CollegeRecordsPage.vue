@@ -232,14 +232,15 @@
               <div class="text-h6">Edit student record</div>
             </q-card-section>
 
-            <q-card-section class="edit-fields">
+            <q-card-section class="edit-fields scroll">
+              <div class="edit-fields__heading">Student</div>
               <q-input
-                v-model="editForm.studentId"
+                v-model="editForm.lastName"
                 outlined
                 dense
-                label="Student ID"
-                maxlength="40"
-                :rules="[value => !!value?.trim() || 'Student ID is required']"
+                label="Last name"
+                maxlength="80"
+                :rules="[value => !!value?.trim() || 'Last name is required']"
               />
               <q-input
                 v-model="editForm.firstName"
@@ -250,12 +251,12 @@
                 :rules="[value => !!value?.trim() || 'First name is required']"
               />
               <q-input
-                v-model="editForm.lastName"
+                v-model="editForm.studentId"
                 outlined
                 dense
-                label="Last name"
-                maxlength="80"
-                :rules="[value => !!value?.trim() || 'Last name is required']"
+                label="ID Number"
+                maxlength="40"
+                :rules="[value => !!value?.trim() || 'ID number is required']"
               />
               <q-select
                 v-model="editForm.sex"
@@ -264,6 +265,15 @@
                 dense
                 label="Sex"
                 :rules="[value => !!value || 'Choose a sex']"
+              />
+              <q-input
+                v-model="editForm.birthdate"
+                type="date"
+                outlined
+                dense
+                stack-label
+                label="Birthdate"
+                :max="today"
               />
               <q-input
                 v-model.number="editForm.age"
@@ -281,31 +291,8 @@
                     `Age must be ${AGE_LIMITS[0]}–${AGE_LIMITS[1]}`
                 ]"
               />
-              <q-select
-                v-model="editForm.yearLevel"
-                :options="yearLevelOptions"
-                emit-value
-                map-options
-                outlined
-                dense
-                label="Year level"
-                :rules="[value => !!value || 'Choose a year level']"
-              />
-              <q-input
-                v-model.number="editForm.cgpa"
-                type="number"
-                outlined
-                dense
-                label="CGPA"
-                min="1"
-                max="3"
-                step="0.01"
-                :rules="[
-                  value =>
-                    (Number.isFinite(value) && value >= 1 && value <= 3) ||
-                    'CGPA must be between 1.00 and 3.00'
-                ]"
-              />
+
+              <div class="edit-fields__heading">Academic</div>
               <q-select
                 v-model="editForm.collegeSlug"
                 :options="collegeOptions"
@@ -336,6 +323,111 @@
                 label="Program"
                 :rules="[value => !!value || 'Choose a program']"
               />
+              <q-input
+                v-model="editForm.curriculumYear"
+                outlined
+                dense
+                label="Curriculum Year"
+                maxlength="80"
+              />
+              <q-select
+                v-model="editForm.yearLevel"
+                :options="yearLevelOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Year Level"
+                :rules="[value => !!value || 'Choose a year level']"
+              />
+              <q-input
+                v-model="editForm.enrollmentStatus"
+                outlined
+                dense
+                label="Enrollment Status"
+                maxlength="80"
+              />
+              <q-input
+                :model-value="
+                  editingStudent?.schoolYear || schoolYearFromKey(term)
+                "
+                outlined
+                dense
+                readonly
+                label="School Year"
+                hint="Set by the Term filter"
+              />
+              <q-input
+                :model-value="
+                  editingStudent?.semester || semesterLabelFromKey(term)
+                "
+                outlined
+                dense
+                readonly
+                label="Semester"
+                hint="Set by the Term filter"
+              />
+              <q-input
+                v-model.number="editForm.load"
+                type="number"
+                outlined
+                dense
+                label="Load"
+                min="0"
+                max="300"
+                :rules="[unitsRule]"
+              />
+              <q-input
+                v-model.number="editForm.required"
+                type="number"
+                outlined
+                dense
+                label="Required"
+                min="0"
+                max="300"
+                :rules="[unitsRule]"
+              />
+              <q-input
+                v-model.number="editForm.earned"
+                type="number"
+                outlined
+                dense
+                label="Earned"
+                min="0"
+                max="300"
+                :rules="[unitsRule]"
+              />
+              <q-input
+                v-model.number="editForm.gwa"
+                type="number"
+                outlined
+                dense
+                label="GWA"
+                min="1"
+                max="3"
+                step="0.01"
+                :rules="[
+                  value =>
+                    (Number.isFinite(value) && value >= 1 && value <= 3) ||
+                    'GWA must be between 1.00 and 3.00'
+                ]"
+              />
+              <q-input
+                v-model="editForm.semesterStatus"
+                outlined
+                dense
+                label="Status at End of Semester"
+                maxlength="80"
+              />
+              <q-input
+                v-model="editForm.honors"
+                outlined
+                dense
+                label="Honors"
+                maxlength="80"
+              />
+
+              <div class="edit-fields__heading">Home address</div>
               <q-select
                 v-model="editForm.regionCode"
                 :options="regionOptions"
@@ -343,7 +435,7 @@
                 map-options
                 outlined
                 dense
-                label="Home region"
+                label="Region"
                 :rules="[value => !!value || 'Choose a region']"
               />
               <q-select
@@ -353,7 +445,7 @@
                 map-options
                 outlined
                 dense
-                label="Province / city / municipality"
+                label="Province"
                 :rules="[
                   value => !!value || 'Choose a province or municipality'
                 ]"
@@ -367,8 +459,29 @@
                 outlined
                 dense
                 clearable
-                label="City / municipality"
+                label="City / Municipality"
                 :rules="[value => !!value || 'Choose a city or municipality']"
+              />
+              <q-select
+                v-if="barangayOptions.length"
+                v-model="editForm.barangayCode"
+                :options="barangayOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                clearable
+                label="Barangay"
+                :loading="loadingBarangays"
+              />
+              <q-input
+                v-else
+                v-model="editForm.barangayName"
+                outlined
+                dense
+                label="Barangay"
+                maxlength="80"
+                :loading="loadingBarangays"
               />
             </q-card-section>
 
@@ -407,7 +520,7 @@ import {
   getDepartmentSlug,
   getProgramSlug
 } from '../../data/collegeData'
-import { getSearchIndex } from '../../data/psgc'
+import { getBarangays, getSearchIndex } from '../../data/psgc'
 import {
   CURRENT_TERM,
   AGE_LIMITS,
@@ -456,17 +569,37 @@ const editForm = ref({
   firstName: '',
   lastName: '',
   sex: '',
+  birthdate: '',
   age: null,
   yearLevel: null,
-  cgpa: null,
+  curriculumYear: '',
+  enrollmentStatus: '',
+  load: null,
+  required: null,
+  earned: null,
+  gwa: null,
+  semesterStatus: '',
+  honors: '',
   collegeSlug: '',
   departmentSlug: '',
   programSlug: '',
   regionCode: '',
   divisionCode: '',
-  cityCode: null
+  cityCode: null,
+  barangayCode: null,
+  barangayName: ''
 })
+const today = new Date().toISOString().slice(0, 10)
+// Load/Required/Earned are optional; v-model.number leaves '' when cleared
+const unitsRule = value =>
+  value === '' ||
+  value == null ||
+  (Number.isInteger(value) && value >= 0 && value <= 300) ||
+  'Enter a whole number from 0 to 300'
 const addressIndex = ref([])
+const barangayOptions = ref([])
+const loadingBarangays = ref(false)
+let barangayRequestId = 0
 const collegeOptions = COLLEGE_OPTIONS.map(option => ({
   ...option,
   value: option.value.toLowerCase()
@@ -553,6 +686,59 @@ watch(
   (divisionCode, previousDivisionCode) => {
     if (divisionCode !== previousDivisionCode) {
       editForm.value.cityCode = null
+    }
+  }
+)
+
+// The barangays of the chosen city/municipality, or of the province-level
+// place when it has no cities under it. Empty while the address is incomplete.
+// Resolves false when a newer address change superseded this load.
+async function loadBarangayOptions() {
+  const { regionCode, divisionCode, cityCode } = editForm.value
+  const id = ++barangayRequestId
+  barangayOptions.value = []
+  if (!regionCode || !divisionCode || (cityOptions.value.length && !cityCode)) {
+    loadingBarangays.value = false
+    return true
+  }
+  loadingBarangays.value = true
+  try {
+    const barangays = await getBarangays(
+      regionCode,
+      cityCode ? divisionCode : null,
+      cityCode ?? divisionCode
+    )
+    if (id !== barangayRequestId) return false
+    barangayOptions.value = barangays.map(place => ({
+      label: place.name,
+      value: place.code
+    }))
+    return true
+  } catch {
+    // No barangay list: the field falls back to free text
+    return id === barangayRequestId
+  } finally {
+    if (id === barangayRequestId) loadingBarangays.value = false
+  }
+}
+
+watch(
+  [
+    () => editForm.value.regionCode,
+    () => editForm.value.divisionCode,
+    () => editForm.value.cityCode
+  ],
+  async () => {
+    if (!(await loadBarangayOptions())) return
+    // A barangay from the previous place no longer applies
+    if (
+      editForm.value.barangayCode &&
+      !barangayOptions.value.some(
+        option => option.value === editForm.value.barangayCode
+      )
+    ) {
+      editForm.value.barangayCode = null
+      editForm.value.barangayName = ''
     }
   }
 )
@@ -848,15 +1034,25 @@ async function loadStudentForEdit(student) {
     firstName: student.firstName,
     lastName: student.lastName,
     sex: student.sex,
+    birthdate: student.birthdate ?? '',
     age: student.age,
     yearLevel: student.yearLevel,
-    cgpa: student.cgpa,
+    curriculumYear: student.curriculumYear ?? '',
+    enrollmentStatus: student.enrollmentStatus ?? '',
+    load: student.load ?? null,
+    required: student.required ?? null,
+    earned: student.earned ?? null,
+    gwa: student.gwa ?? student.cgpa,
+    semesterStatus: student.semesterStatus ?? '',
+    honors: student.honors ?? '',
     collegeSlug: student.collegeSlug,
     departmentSlug: student.departmentSlug,
     programSlug: student.programSlug,
     regionCode: student.regionCode,
     divisionCode: '',
-    cityCode: null
+    cityCode: null,
+    barangayCode: null,
+    barangayName: student.barangayName ?? ''
   }
   await nextTick()
   editForm.value.departmentSlug = student.departmentSlug
@@ -864,6 +1060,7 @@ async function loadStudentForEdit(student) {
   editForm.value.divisionCode = student.divisionCode
   await nextTick()
   editForm.value.cityCode = student.cityCode
+  editForm.value.barangayCode = student.barangayCode ?? null
   showEditDialog.value = true
 }
 
@@ -872,34 +1069,19 @@ async function saveStudent() {
 
   savingEdit.value = true
   try {
-    const updates = { ...editForm.value }
-    await updateStudent(editingStudent.value.id, updates, term.value)
+    const saved = await updateStudent(
+      editingStudent.value.id,
+      { ...editForm.value },
+      term.value
+    )
     const updatedStudentId = editingStudent.value.id
     rows.value = rows.value
       .map(row =>
         row.id === updatedStudentId
           ? {
               ...row,
-              ...updates,
-              name: `${updates.lastName.trim()}, ${updates.firstName.trim()}`,
-              collegeLabel: editCollege.value.label,
-              collegeName: editCollege.value.name,
-              departmentLabel: editDepartmentOptions.value.find(
-                option => option.value === updates.departmentSlug
-              ).label,
-              programLabel: editProgramOptions.value.find(
-                option => option.value === updates.programSlug
-              ).label,
-              regionName: regionOptions.value.find(
-                option => option.value === updates.regionCode
-              ).label,
-              divisionName: divisionOptions.value.find(
-                option => option.value === updates.divisionCode
-              ).label,
-              cityName:
-                cityOptions.value.find(
-                  option => option.value === updates.cityCode
-                )?.label ?? null
+              ...saved,
+              name: `${saved.lastName}, ${saved.firstName}`
             }
           : row
       )
@@ -999,7 +1181,7 @@ function exportCsv() {
 }
 
 .edit-dialog {
-  width: min(560px, 90vw);
+  width: min(720px, 90vw);
   max-width: 90vw;
 }
 
@@ -1007,6 +1189,16 @@ function exportCsv() {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  max-height: 65vh;
+}
+
+.edit-fields__heading {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-strong);
 }
 
 @media (max-width: 599px) {
