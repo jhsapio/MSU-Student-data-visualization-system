@@ -175,6 +175,7 @@
           <template #body-cell-actions="scope">
             <q-td :props="scope" class="text-right">
               <q-btn
+                class="row-action"
                 flat
                 round
                 dense
@@ -200,6 +201,7 @@
                 </q-tooltip>
               </q-chip>
               <q-btn
+                class="row-action"
                 v-else
                 flat
                 round
@@ -1019,6 +1021,19 @@ function exportCsv() {
 
 .pending-chip {
   font-weight: 600;
+}
+
+/* Row actions appear on hover; touch devices without hover always show them */
+@media (hover: hover) {
+  .students-table :deep(tbody tr .row-action) {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .students-table :deep(tbody tr:hover .row-action),
+  .students-table :deep(tbody tr:focus-within .row-action) {
+    opacity: 1;
+  }
 }
 
 .college-badge {
