@@ -5,7 +5,6 @@
 // - enrolled:  students enrolled this term (shiftees are a subset of this)
 // - graduated: students who graduated at the end of the previous term
 // - shiftee:   enrolled students whose program differs from last term
-// - stopped:   enrolled last term, not enrolled this term, and not graduated
 //
 // `goodDirection` says which way a change is good (1 = up, -1 = down,
 // 0 = neutral); the dashboard colors the change chip with it.
@@ -36,14 +35,5 @@ export const studentStatus = [
     color: '#d97706',
     goodDirection: 0,
     description: 'Changed program since last term (counted in Enrolled)'
-  },
-  {
-    key: 'stopped',
-    label: 'Stopped',
-    value: 612,
-    previous: 574,
-    color: '#dc2626',
-    goodDirection: -1,
-    description: 'Enrolled last term but not this term, and not graduated'
   }
 ]

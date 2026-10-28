@@ -710,13 +710,8 @@ const asOfLabel = computed(() => {
 // Student status for this term vs. the term before. Labels and colors come
 // from src/data/statusData.js; counts from the summaries:
 // - graduated: graduated at the end of the previous term
-// - stopped: dropped or on leave at the end of the previous term (didn't
-//   come back this term)
 const countOf = (summary, path) =>
   path.reduce((value, key) => value?.[key], summary) ?? 0
-const stoppedAfter = summary =>
-  countOf(summary, ['endStatus', 'Dropped']) +
-  countOf(summary, ['endStatus', 'LOA'])
 const statuses = computed(() => {
   const values = {
     enrolled: [current.value.total ?? 0, previous.value?.total ?? 0],
@@ -727,10 +722,6 @@ const statuses = computed(() => {
     shiftee: [
       countOf(current.value, ['enrollmentStatus', 'Shiftee']),
       countOf(previous.value, ['enrollmentStatus', 'Shiftee'])
-    ],
-    stopped: [
-      previous.value ? stoppedAfter(previous.value) : 0,
-      beforePrevious.value ? stoppedAfter(beforePrevious.value) : 0
     ]
   }
   // With no earlier term to compare, every change shows as 0
