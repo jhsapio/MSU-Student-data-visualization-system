@@ -388,6 +388,31 @@ function optionalBirthdate(value) {
 }
 
 // ---- Filtering ----
+// Student statuses from the dashboard's Student Status card, matched the
+// same way its counts are (see src/utils/termSummary.js). Graduated means
+// graduated at the end of the filtered term.
+export const STUDENT_STATUSES = [
+  {
+    value: 'shiftee',
+    label: 'Shiftee',
+    matches: student => student.enrollmentStatus === 'Shiftee'
+  },
+  {
+    value: 'irregular',
+    label: 'Irregular',
+    matches: student => student.standing === 'Irregular'
+  },
+  {
+    value: 'graduated',
+    label: 'Graduated',
+    matches: student => student.endStatus === 'Graduated'
+  }
+]
+
+const matchesStatus = (student, status) =>
+  STUDENT_STATUSES.find(option => option.value === status)?.matches(student) ??
+  false
+
 // Every filter is optional except `term`; null means "any".
 // `yearLevel` is 1-based. Place filters use PSGC codes.
 export const createFilters = (overrides = {}) => ({
@@ -397,6 +422,7 @@ export const createFilters = (overrides = {}) => ({
   program: null,
   sex: null,
   yearLevel: null,
+  status: null,
   ageMin: null,
   ageMax: null,
   region: null,
@@ -411,6 +437,7 @@ export const matchesFilters = (student, filters) =>
   (!filters.program || student.programSlug === filters.program) &&
   (!filters.sex || student.sex === filters.sex) &&
   (!filters.yearLevel || student.yearLevel === filters.yearLevel) &&
+  (!filters.status || matchesStatus(student, filters.status)) &&
   (filters.ageMin == null || student.age >= filters.ageMin) &&
   (filters.ageMax == null || student.age <= filters.ageMax) &&
   (!filters.region || student.regionCode === filters.region) &&
@@ -448,7 +475,10 @@ export function filtersFromQuery(query) {
     if (NUMBER_FILTERS.includes(key)) {
       const number = Number(value)
       if (Number.isInteger(number)) filters[key] = number
-    } else {
+    } else if (
+      key !== 'status' ||
+      STUDENT_STATUSES.some(status => status.value === value)
+    ) {
       filters[key] = value
     }
   }

@@ -98,6 +98,20 @@
           label="Year level"
           @update:model-value="update({ yearLevel: $event })"
         />
+        <q-select
+          v-bind="menuProps"
+          :model-value="modelValue.status"
+          :options="STUDENT_STATUSES"
+          emit-value
+          map-options
+          clearable
+          dense
+          outlined
+          options-dense
+          bg-color="white"
+          label="Status"
+          @update:model-value="update({ status: $event })"
+        />
         <div class="filter-form__age">
           <div class="filter-form__age-label">
             Age
@@ -192,6 +206,7 @@ import {
 import {
   AGE_LIMITS,
   SEXES,
+  STUDENT_STATUSES,
   TERMS,
   YEAR_LEVELS,
   loadTerms

@@ -186,6 +186,10 @@
               v-for="status in statusTiles"
               :key="status.key"
               class="status-item"
+              role="link"
+              tabindex="0"
+              @click="openStatusRecords(status)"
+              @keydown.enter="openStatusRecords(status)"
             >
               <span
                 class="status-item__dot"
@@ -203,7 +207,8 @@
                   Includes {{ formatNumber(shifteeCount) }} shiftees<br />
                 </template>
                 {{ status.delta >= 0 ? '+' : '−'
-                }}{{ formatNumber(Math.abs(status.delta)) }} vs. last sem
+                }}{{ formatNumber(Math.abs(status.delta)) }} vs. last sem<br />
+                Click to view these students
               </q-tooltip>
             </div>
           </div>
@@ -756,6 +761,24 @@ const shifteeCount = computed(
 )
 const enrolled = computed(() => statuses.value.find(s => s.key === 'enrolled'))
 
+// Opens Custom Search with the students behind a status count. Graduated
+// counts the previous term's graduates, so it opens that term.
+function openStatusRecords(status) {
+  const graduated = status.key === 'graduated'
+  const term = graduated
+    ? (previous.value?.key ?? selectedTerm.value)
+    : selectedTerm.value
+  router.push({
+    name: 'explore',
+    query: filtersToQuery(
+      createFilters({
+        term,
+        status: status.key === 'enrolled' ? null : status.key
+      })
+    )
+  })
+}
+
 // Colors a change chip green/red depending on whether its direction is good
 const deltaClass = status => {
   const direction = Math.sign(status.delta) * status.goodDirection
@@ -1088,8 +1111,21 @@ function downloadSummaryReport(cardName) {
   align-items: center;
   gap: 6px;
   font-size: 0.8rem;
+  margin: 0 -6px;
+  padding: 2px 6px;
+  border-radius: 6px;
   color: var(--text-muted);
-  cursor: default;
+  cursor: pointer;
+}
+
+.status-item:hover,
+.status-item:focus-visible {
+  background: var(--track-bg);
+}
+
+.status-item:hover .status-item__label,
+.status-item:focus-visible .status-item__label {
+  text-decoration: underline;
 }
 
 .status-item__label {
