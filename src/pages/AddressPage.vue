@@ -1,7 +1,9 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
     <!-- HEADER -->
-    <div class="row no-wrap items-center justify-between q-mb-lg header-container">
+    <div
+      class="row no-wrap items-center justify-between q-mb-lg header-container"
+    >
       <div class="col">
         <div class="row items-center q-gutter-sm">
           <q-icon name="location_on" size="32px" class="text-maroon" />
@@ -10,12 +12,16 @@
           </h1>
         </div>
         <div class="text-subtitle1 text-grey-7 q-mt-xs">
-          Student population distribution by region. Click a region to view
-          its provinces and independent cities.
+          Student population distribution by region. Click a region to view its
+          provinces and independent cities.
         </div>
       </div>
 
-      <q-badge color="maroon" text-color="white" class="total-badge col-auto q-ml-md">
+      <q-badge
+        color="maroon"
+        text-color="white"
+        class="total-badge col-auto q-ml-md"
+      >
         Total: {{ formattedTotal }} students
       </q-badge>
     </div>
@@ -75,7 +81,9 @@
     <!-- REGIONS TABLE -->
     <q-card class="shadow-1 report-card border-radius-12">
       <q-card-section>
-        <div class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md">
+        <div
+          class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
+        >
           <q-icon name="public" class="text-maroon" size="22px" />
           <span>Regions</span>
         </div>

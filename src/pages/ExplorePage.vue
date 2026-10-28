@@ -256,24 +256,7 @@
             flat
             dense
             class="students-table"
-          >
-            <template #body-cell-program="scope">
-              <q-td :props="scope">
-                <div>{{ scope.row.programLabel }}</div>
-                <div class="text-caption text-grey-7">
-                  {{ scope.row.departmentLabel }}
-                </div>
-              </q-td>
-            </template>
-            <template #body-cell-address="scope">
-              <q-td :props="scope">
-                <div>{{ scope.value }}</div>
-                <div class="text-caption text-grey-7">
-                  {{ scope.row.regionName }}
-                </div>
-              </q-td>
-            </template>
-          </q-table>
+          />
         </template>
 
         <div v-else class="text-center text-grey-7 q-pa-lg">
@@ -566,29 +549,51 @@ const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
 
 const tableSearch = ref('')
 
+function schoolYearFromKey(termKey) {
+  const startYear = Number(termKey.split('-')[0])
+  return `${startYear}–${startYear + 1}`
+}
+
+function semesterLabelFromKey(termKey) {
+  return Number(termKey.split('-')[1]) === 1 ? '1st Semester' : '2nd Semester'
+}
+
 const columns = [
   {
+    name: 'name',
+    label: 'Student Name',
+    field: 'name',
+    align: 'left',
+    sortable: true
+  },
+  {
     name: 'studentId',
-    label: 'Student ID',
+    label: 'ID Number',
     field: 'studentId',
     align: 'left',
     sortable: true
   },
-  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
   { name: 'sex', label: 'Sex', field: 'sex', align: 'left', sortable: true },
-  { name: 'age', label: 'Age', field: 'age', align: 'right', sortable: true },
   {
-    name: 'yearLevel',
-    label: 'Year',
-    field: 'yearLevel',
-    format: level => YEAR_LEVELS[level - 1],
+    name: 'birthdate',
+    label: 'Birthdate',
+    field: 'birthdate',
+    format: val => val || '—',
     align: 'left',
     sortable: true
   },
+  { name: 'age', label: 'Age', field: 'age', align: 'right', sortable: true },
   {
     name: 'college',
     label: 'College',
     field: 'collegeLabel',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'department',
+    label: 'Department',
+    field: 'departmentLabel',
     align: 'left',
     sortable: true
   },
@@ -600,9 +605,128 @@ const columns = [
     sortable: true
   },
   {
-    name: 'address',
-    label: 'Home address',
-    field: homeLabel,
+    name: 'curriculumYear',
+    label: 'Curriculum Year',
+    field: 'curriculumYear',
+    format: val => val || '—',
+    align: 'left',
+    sortable: false
+  },
+  {
+    name: 'yearLevel',
+    label: 'Year Level',
+    field: 'yearLevel',
+    format: (_, row) => yearLevelLabel(row),
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'schoolYear',
+    label: 'School Year',
+    field: row => row.schoolYear || schoolYearFromKey(filters.value.term),
+    align: 'left',
+    sortable: false
+  },
+  {
+    name: 'semester',
+    label: 'Semester',
+    field: row => row.semester || semesterLabelFromKey(filters.value.term),
+    align: 'left',
+    sortable: false
+  },
+  {
+    name: 'enrollmentStatus',
+    label: 'Enrollment Status',
+    field: 'enrollmentStatus',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'load',
+    label: 'Load',
+    field: 'load',
+    format: val => val ?? '—',
+    align: 'right',
+    sortable: false
+  },
+  {
+    name: 'required',
+    label: 'Required',
+    field: 'required',
+    format: val => val ?? '—',
+    align: 'right',
+    sortable: false
+  },
+  {
+    name: 'earned',
+    label: 'Earned',
+    field: 'earned',
+    format: val => val ?? '—',
+    align: 'right',
+    sortable: false
+  },
+  {
+    name: 'gpa',
+    label: 'GPA',
+    field: 'gpa',
+    format: val => (val != null ? val.toFixed(2) : '—'),
+    align: 'right',
+    sortable: true
+  },
+  {
+    name: 'cgpa',
+    label: 'CGPA',
+    field: 'cgpa',
+    format: val => (val != null ? val.toFixed(2) : '—'),
+    align: 'right',
+    sortable: true
+  },
+  {
+    name: 'semesterStatus',
+    label: 'Status at End of Semester',
+    field: 'semesterStatus',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'honors',
+    label: 'Honors',
+    field: 'honors',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'barangay',
+    label: 'Barangay',
+    field: 'barangayName',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'city',
+    label: 'City / Municipality',
+    field: row => row.cityName || row.divisionName,
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'province',
+    label: 'Province',
+    field: 'divisionName',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'region',
+    label: 'Region',
+    field: 'regionName',
+    format: val => val || '—',
     align: 'left',
     sortable: true
   }

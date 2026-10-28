@@ -170,22 +170,21 @@ const CHARTS = [
     route: { name: 'age-distribution' }
   },
   {
-    title: 'Grades by Subject',
-    caption: 'Students per final grade (1.00 to 5.00, Drop, INC) per subject',
+    title: 'GPA and CGPA',
+    caption: 'Students per GPA and CGPA range, averages by college and term',
     icon: 'grading',
     keywords: [
-      'grade',
-      'grades',
-      'subject',
-      'course',
+      'gpa',
       'cgpa',
       'gwa',
-      'fail',
-      'drop',
-      'inc',
-      'incomplete'
+      'grade',
+      'grades',
+      'average',
+      'cumulative',
+      'academic',
+      'performance'
     ],
-    route: { name: 'grade-distribution' }
+    route: { name: 'gpa' }
   },
   {
     title: 'Custom Search',

@@ -93,7 +93,7 @@ const navItems = computed(() => {
     { to: '/explore', icon: 'manage_search', label: 'Custom Search' },
     { to: '/college-dashboard', icon: 'school', label: 'Colleges' },
     { to: '/age-distribution', icon: 'cake', label: 'Age Distribution' },
-    { to: '/grade-distribution', icon: 'grading', label: 'Grades by Subject' },
+    { to: '/gpa', icon: 'grading', label: 'GPA and CGPA' },
     { to: '/address', icon: 'location_on', label: 'Address' },
     { to: '/reports', icon: 'description', label: 'Reports' },
     {

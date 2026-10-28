@@ -1,7 +1,9 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
     <!-- HEADER -->
-    <div class="row no-wrap items-center justify-between q-mb-lg header-container">
+    <div
+      class="row no-wrap items-center justify-between q-mb-lg header-container"
+    >
       <div class="col">
         <q-breadcrumbs class="q-mb-sm breadcrumbs">
           <template #separator>
@@ -78,21 +80,30 @@
       <div class="col-12 col-md-7">
         <q-card class="shadow-1 report-card border-radius-12 full-height">
           <q-card-section>
-            <div
-              class="row items-center justify-between q-gutter-xs q-mb-md"
-            >
-              <div class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9">
+            <div class="row items-center justify-between q-gutter-xs q-mb-md">
+              <div
+                class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9"
+              >
                 <q-icon name="bar_chart" class="text-maroon" size="22px" />
                 <span>{{ childLabel }}</span>
               </div>
 
-              <div v-if="childLabel !== 'Districts'" class="row items-center q-gutter-md chart-legend">
+              <div
+                v-if="childLabel !== 'Districts'"
+                class="row items-center q-gutter-md chart-legend"
+              >
                 <div class="row items-center q-gutter-xs">
-                  <div class="legend-dot" :style="{ backgroundColor: CITY_COLOR }"></div>
+                  <div
+                    class="legend-dot"
+                    :style="{ backgroundColor: CITY_COLOR }"
+                  ></div>
                   <span class="text-caption text-grey-7">City</span>
                 </div>
                 <div class="row items-center q-gutter-xs">
-                  <div class="legend-dot" :style="{ backgroundColor: MUNICIPALITY_COLOR }"></div>
+                  <div
+                    class="legend-dot"
+                    :style="{ backgroundColor: MUNICIPALITY_COLOR }"
+                  ></div>
                   <span class="text-caption text-grey-7">Municipality</span>
                 </div>
               </div>

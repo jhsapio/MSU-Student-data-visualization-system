@@ -464,8 +464,8 @@
       id="card-cgpa"
       class="dash-card dash-card--clickable q-mt-md"
       tabindex="0"
-      @click="goToGradeDistribution"
-      @keydown.enter.self="goToGradeDistribution"
+      @click="goToGpa"
+      @keydown.enter.self="goToGpa"
     >
       <div class="dash-card__menu">
         <q-btn
@@ -528,7 +528,7 @@
 
       <div class="dash-card__footer">
         <span class="dash-card__cta">
-          View grades by subject
+          View GPA and CGPA
           <q-icon name="chevron_right" size="18px" />
         </span>
       </div>
@@ -575,7 +575,7 @@ import {
   CORE_AGE_RANGE,
   getAgeStats
 } from '../data/ageData'
-import { getCgpaDistribution, getCgpaStats } from '../data/cgpaData'
+import { getGpaDistribution, getGpaStats } from '../data/gpaData'
 import { Bar } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -598,8 +598,8 @@ function goToAgeDistribution() {
   router.push('/age-distribution')
 }
 
-function goToGradeDistribution() {
-  router.push('/grade-distribution')
+function goToGpa() {
+  router.push('/gpa')
 }
 
 function goToAddress() {
@@ -710,7 +710,7 @@ const ageGroups = ref(ageData)
 const ageStats = computed(() => getAgeStats(ageGroups.value))
 
 // Students per CGPA range, from each student's exact CGPA (1.00 to 3.00) —
-// see src/data/cgpaData.js. Uses the current term's student records.
+// see src/data/gpaData.js. Uses the current term's student records.
 const cgpaStudents = ref([])
 const cgpaLoading = ref(true)
 const cgpaError = ref(false)
@@ -726,8 +726,10 @@ getStudents()
     cgpaLoading.value = false
   })
 
-const cgpaGroups = computed(() => getCgpaDistribution(cgpaStudents.value))
-const cgpaStats = computed(() => getCgpaStats(cgpaStudents.value))
+const cgpaGroups = computed(() =>
+  getGpaDistribution(cgpaStudents.value, 'cgpa')
+)
+const cgpaStats = computed(() => getGpaStats(cgpaStudents.value, 'cgpa'))
 const cgpaChartData = computed(() => ({
   labels: cgpaGroups.value.map(g => g.label),
   datasets: [

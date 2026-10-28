@@ -52,8 +52,8 @@
               <template #avatar>
                 <q-icon name="block" color="negative" />
               </template>
-              Your account has been deactivated. Contact an administrator if
-              you think this is a mistake.
+              Your account has been deactivated. Contact an administrator if you
+              think this is a mistake.
             </q-banner>
 
             <q-form @submit.prevent="handleLogin">

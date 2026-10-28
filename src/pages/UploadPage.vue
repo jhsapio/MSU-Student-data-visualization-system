@@ -79,7 +79,9 @@
             </div>
             <q-badge
               :color="result.records.length ? 'green-7' : 'orange-8'"
-              :label="result.records.length ? 'Ready to import' : 'Nothing to import'"
+              :label="
+                result.records.length ? 'Ready to import' : 'Nothing to import'
+              "
             />
           </div>
 
@@ -87,35 +89,45 @@
             <div class="stat-tile">
               <q-icon name="table_rows" size="26px" color="grey-8" />
               <div>
-                <div class="stat-tile__value">{{ formatNumber(result.sourceRows) }}</div>
+                <div class="stat-tile__value">{{
+                  formatNumber(result.sourceRows)
+                }}</div>
                 <div class="stat-tile__label">Rows checked</div>
               </div>
             </div>
             <div class="stat-tile">
               <q-icon name="check_circle" size="26px" color="green-7" />
               <div>
-                <div class="stat-tile__value">{{ formatNumber(result.records.length) }}</div>
+                <div class="stat-tile__value">{{
+                  formatNumber(result.records.length)
+                }}</div>
                 <div class="stat-tile__label">Ready to save</div>
               </div>
             </div>
             <div class="stat-tile">
               <q-icon name="content_copy" size="26px" color="orange-8" />
               <div>
-                <div class="stat-tile__value">{{ formatNumber(result.duplicates) }}</div>
+                <div class="stat-tile__value">{{
+                  formatNumber(result.duplicates)
+                }}</div>
                 <div class="stat-tile__label">Duplicates skipped</div>
               </div>
             </div>
             <div class="stat-tile">
               <q-icon name="error" size="26px" color="red-7" />
               <div>
-                <div class="stat-tile__value">{{ formatNumber(result.errors) }}</div>
+                <div class="stat-tile__value">{{
+                  formatNumber(result.errors)
+                }}</div>
                 <div class="stat-tile__label">Invalid rows skipped</div>
               </div>
             </div>
             <div class="stat-tile">
               <q-icon name="warning" size="26px" color="orange-8" />
               <div>
-                <div class="stat-tile__value">{{ formatNumber(result.warnings) }}</div>
+                <div class="stat-tile__value">{{
+                  formatNumber(result.warnings)
+                }}</div>
                 <div class="stat-tile__label">Warnings</div>
               </div>
             </div>
@@ -151,10 +163,17 @@
           <div v-if="uploading" class="q-mb-md">
             <div class="row justify-between text-caption q-mb-xs">
               <span>Saving student records...</span>
-              <span>{{ formatNumber(uploadedCount) }} / {{ formatNumber(result.records.length) }}</span>
+              <span
+                >{{ formatNumber(uploadedCount) }} /
+                {{ formatNumber(result.records.length) }}</span
+              >
             </div>
             <q-linear-progress
-              :value="result.records.length ? uploadedCount / result.records.length : 0"
+              :value="
+                result.records.length
+                  ? uploadedCount / result.records.length
+                  : 0
+              "
               color="maroon"
               rounded
               size="10px"
@@ -182,7 +201,9 @@
             rounded
             class="bg-green-1 text-green-10 q-mb-md"
           >
-            <template #avatar><q-icon name="check_circle" color="green-8" /></template>
+            <template #avatar
+              ><q-icon name="check_circle" color="green-8"
+            /></template>
             Successfully saved {{ formatNumber(uploadedCount) }} student
             {{ uploadedCount === 1 ? 'record' : 'records' }}.
           </q-banner>
@@ -265,10 +286,10 @@
           <span>Automatic checks</span>
         </div>
         <div class="text-body2 text-grey-7">
-          The importer trims extra spaces, standardizes sex, dates, year
-          levels, school years, semesters, academic labels, and recognized
-          locations. Invalid rows are skipped and listed above. Unmatched
-          locations are retained as text and flagged for review.
+          The importer trims extra spaces, standardizes sex, dates, year levels,
+          school years, semesters, academic labels, and recognized locations.
+          Invalid rows are skipped and listed above. Unmatched locations are
+          retained as text and flagged for review.
         </div>
       </q-card-section>
     </q-card>
@@ -310,7 +331,7 @@ const correctionLabels = {
   academicNames: 'Matched college, department, and program names',
   addressNames: 'Matched location names',
   graduationDate: 'Standardized graduation dates',
-  gwa: 'Standardized GWA values'
+  gpa: 'Standardized GPA and CGPA values'
 }
 
 const transformationRows = computed(() =>

@@ -51,7 +51,8 @@ const HEADER_ALIASES = {
   enrollmentStatus: ['enrollment status', 'status'],
   graduated: ['graduated'],
   dateGraduated: ['date graduated', 'graduation date'],
-  gwa: ['gwa', 'cgpa']
+  gpa: ['gpa', 'term gpa', 'semester gpa', 'semestral gpa', 'sem gpa'],
+  cgpa: ['cgpa', 'gwa', 'cumulative gpa', 'cumulative gwa']
 }
 
 const normalizeHeader = value =>
@@ -183,9 +184,7 @@ function parseYearLevel(value) {
   }
   const name = Object.keys(names).find(word => text.startsWith(word))
   const number = name ? names[name] : Number(text.match(/\d+/)?.[0])
-  return Number.isInteger(number) && number >= 1 && number <= 5
-    ? number
-    : null
+  return Number.isInteger(number) && number >= 1 && number <= 5 ? number : null
 }
 
 function resolveCollege(value) {
@@ -269,14 +268,16 @@ function resolveAddress(index, raw) {
   const city = canResolveCity
     ? resolveCity(index, cityValue, division, region)
     : null
-  const singlePlace = canResolveCity && !division && !city && region
-    ? resolveDivision(index, cityValue, region)
-    : null
+  const singlePlace =
+    canResolveCity && !division && !city && region
+      ? resolveDivision(index, cityValue, region)
+      : null
 
   return {
     regionCode: region?.code ?? null,
     regionName: region?.name || regionValue || '',
-    divisionCode: division?.code ?? city?.divisionCode ?? singlePlace?.code ?? null,
+    divisionCode:
+      division?.code ?? city?.divisionCode ?? singlePlace?.code ?? null,
     divisionName:
       division?.name ||
       city?.context?.split(',')[0] ||
@@ -314,8 +315,8 @@ export async function readStudentFile(file) {
     raw: false,
     blankrows: true
   })
-  const headers = (sheetRows[0] || []).map((header, index) =>
-    normalizeValue(header) || `Column ${index + 1}`
+  const headers = (sheetRows[0] || []).map(
+    (header, index) => normalizeValue(header) || `Column ${index + 1}`
   )
   const rows = sheetRows.slice(1).flatMap((cells, index) => {
     const row = Object.fromEntries(
@@ -350,10 +351,7 @@ export async function transformStudentRows(rows) {
     'semester'
   ]
   const missingColumns = required.filter(field => !columns[field])
-  if (
-    missingColumns.length ||
-    (!columns.birthdate && !columns.age)
-  ) {
+  if (missingColumns.length || (!columns.birthdate && !columns.age)) {
     const missing = [
       ...missingColumns,
       ...(!columns.birthdate && !columns.age ? ['birthdate or age'] : [])
@@ -378,7 +376,7 @@ export async function transformStudentRows(rows) {
     academicNames: 0,
     addressNames: 0,
     graduationDate: 0,
-    gwa: 0
+    gpa: 0
   }
   let duplicates = 0
 
@@ -404,23 +402,24 @@ export async function transformStudentRows(rows) {
     if (!values.lastName) errors.push('Last name is missing')
 
     const sexValue = values.sex.toLowerCase()
-    const sex =
-      ['m', 'male'].includes(sexValue)
-        ? 'Male'
-        : ['f', 'female'].includes(sexValue)
-          ? 'Female'
-          : ''
+    const sex = ['m', 'male'].includes(sexValue)
+      ? 'Male'
+      : ['f', 'female'].includes(sexValue)
+        ? 'Female'
+        : ''
     if (!sex) errors.push(`Sex "${values.sex}" is not recognized`)
     else if (values.sex !== sex) increment(corrections, 'sex')
 
     const birthdate = values.birthdate ? parseDate(values.birthdate) : ''
-    if (birthdate === null) errors.push(`Birthdate "${values.birthdate}" is invalid`)
+    if (birthdate === null)
+      errors.push(`Birthdate "${values.birthdate}" is invalid`)
     else if (birthdate && birthdate !== values.birthdate) {
       increment(corrections, 'birthdate')
     }
 
     const schoolYear = parseSchoolYear(values.schoolYear)
-    if (!schoolYear) errors.push(`School year "${values.schoolYear}" is invalid`)
+    if (!schoolYear)
+      errors.push(`School year "${values.schoolYear}" is invalid`)
     else if (schoolYear.label !== values.schoolYear) {
       increment(corrections, 'schoolYear')
     }
@@ -477,8 +476,8 @@ export async function transformStudentRows(rows) {
         ? termDate.getFullYear() -
           Number(birthdate.slice(0, 4)) -
           (termDate.getMonth() < Number(birthdate.slice(5, 7)) - 1 ||
-            (termDate.getMonth() === Number(birthdate.slice(5, 7)) - 1 &&
-              termDate.getDate() < Number(birthdate.slice(8, 10)))
+          (termDate.getMonth() === Number(birthdate.slice(5, 7)) - 1 &&
+            termDate.getDate() < Number(birthdate.slice(8, 10)))
             ? 1
             : 0)
         : null
@@ -531,20 +530,30 @@ export async function transformStudentRows(rows) {
         message: `Graduation date "${values.dateGraduated}" could not be standardized; original text was retained`
       })
     }
-    const parsedGwa = values.gwa ? Number(values.gwa) : null
-    const gwa = Number.isFinite(parsedGwa) ? parsedGwa : null
-    if (values.gwa && gwa === null) {
-      issues.push({
-        row: rowNumber,
-        studentId,
-        type: 'warning',
-        message: `GWA "${values.gwa}" is not numeric; it was not imported`
-      })
-    } else if (gwa !== null && String(gwa) !== values.gwa) {
-      increment(corrections, 'gwa')
+    // GPA (this term) and CGPA: numbers from 1.00 to 3.00, rounded to two
+    // decimals; anything else is left out with a warning
+    const parseGpa = (field, label) => {
+      const text = values[field]
+      if (!text) return null
+      const parsed = Number(text)
+      if (!Number.isFinite(parsed) || parsed < 1 || parsed > 3) {
+        issues.push({
+          row: rowNumber,
+          studentId,
+          type: 'warning',
+          message: `${label} "${text}" is not a number from 1.00 to 3.00; it was not imported`
+        })
+        return null
+      }
+      const value = Math.round(parsed * 100) / 100
+      if (value !== parsed) increment(corrections, 'gpa')
+      return value
     }
+    const gpa = parseGpa('gpa', 'GPA')
+    const cgpa = parseGpa('cgpa', 'CGPA')
     const unmatchedAddressFields = []
-    if (values.region && !address.regionCode) unmatchedAddressFields.push('region')
+    if (values.region && !address.regionCode)
+      unmatchedAddressFields.push('region')
     if (values.province && !address.divisionCode) {
       unmatchedAddressFields.push('province')
     }
@@ -588,8 +597,8 @@ export async function transformStudentRows(rows) {
       cityName: address.cityName,
       barangayName: values.barangay,
       birthdate,
-      gwa,
-      cgpa: gwa !== null && gwa >= 1 && gwa <= 3 ? gwa : null,
+      gpa,
+      cgpa,
       enrollmentStatus: values.enrollmentStatus,
       graduated: values.graduated,
       dateGraduated: dateGraduated || values.dateGraduated,
@@ -658,7 +667,8 @@ export async function excludeExistingStudents(result) {
 
 export async function uploadStudentRecords(records, onProgress = () => {}) {
   const user = auth.currentUser
-  if (!user) throw new Error('You need to sign in before importing student data.')
+  if (!user)
+    throw new Error('You need to sign in before importing student data.')
 
   let uploaded = 0
   try {

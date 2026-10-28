@@ -103,7 +103,7 @@ const topics = [
     icon: 'inventory_2',
     title: 'What we collect',
     points: [
-      'Student records: student ID, name, sex, age, year level, college, department, program, home address (region, province, city), and CGPA.',
+      'Student records: student ID, name, sex, age, year level, college, department, program, home address (region, province, city), GPA, and CGPA.',
       'Staff accounts: name, email, contact number, role, college, and sign-in dates.',
       'Activity logs: sign-ins, sign-outs, uploads, report exports, and changes to records and accounts.'
     ]

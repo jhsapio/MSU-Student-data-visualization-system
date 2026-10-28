@@ -172,60 +172,54 @@
           dense
           class="students-table"
         >
-          <template #body-cell-address="scope">
-            <q-td :props="scope">
-              <div>{{ scope.value }}</div>
-              <div class="text-caption text-grey-7">
-                {{ scope.row.regionName }}
-              </div>
-            </q-td>
-          </template>
           <template #body-cell-actions="scope">
-            <q-td :props="scope" class="text-right">
-              <q-btn
-                flat
-                round
-                dense
-                color="primary"
-                icon="edit"
-                aria-label="Edit student record"
-                :disable="loading"
-                @click="editStudent(scope.row)"
-              >
-                <q-tooltip>Edit student record</q-tooltip>
-              </q-btn>
-              <q-chip
-                v-if="isDeletionPending(scope.row)"
-                dense
-                color="orange-1"
-                text-color="orange-10"
-                icon="hourglass_top"
-                label="Pending"
-                class="pending-chip"
-              >
-                <q-tooltip max-width="240px">
-                  Waiting for an admin to approve this deletion.
-                </q-tooltip>
-              </q-chip>
-              <q-btn
-                v-else
-                flat
-                round
-                dense
-                color="negative"
-                icon="delete"
-                aria-label="Delete student record"
-                :disable="loading"
-                @click="confirmDelete(scope.row)"
-              >
-                <q-tooltip>
-                  {{
-                    authStore.isAdmin
-                      ? 'Delete student record'
-                      : 'Request deletion (needs admin approval)'
-                  }}
-                </q-tooltip>
-              </q-btn>
+            <q-td :props="scope">
+              <div class="row-actions">
+                <q-btn
+                  flat
+                  round
+                  dense
+                  color="primary"
+                  icon="edit"
+                  aria-label="Edit student record"
+                  :disable="loading"
+                  @click="editStudent(scope.row)"
+                >
+                  <q-tooltip>Edit student record</q-tooltip>
+                </q-btn>
+                <q-chip
+                  v-if="isDeletionPending(scope.row)"
+                  dense
+                  color="orange-1"
+                  text-color="orange-10"
+                  icon="hourglass_top"
+                  label="Pending"
+                  class="pending-chip"
+                >
+                  <q-tooltip max-width="240px">
+                    Waiting for an admin to approve this deletion.
+                  </q-tooltip>
+                </q-chip>
+                <q-btn
+                  v-else
+                  flat
+                  round
+                  dense
+                  color="negative"
+                  icon="delete"
+                  aria-label="Delete student record"
+                  :disable="loading"
+                  @click="confirmDelete(scope.row)"
+                >
+                  <q-tooltip>
+                    {{
+                      authStore.isAdmin
+                        ? 'Delete student record'
+                        : 'Request deletion (needs admin approval)'
+                    }}
+                  </q-tooltip>
+                </q-btn>
+              </div>
             </q-td>
           </template>
         </q-table>
@@ -238,14 +232,15 @@
               <div class="text-h6">Edit student record</div>
             </q-card-section>
 
-            <q-card-section class="edit-fields">
+            <q-card-section class="edit-fields scroll">
+              <div class="edit-fields__heading">Student</div>
               <q-input
-                v-model="editForm.studentId"
+                v-model="editForm.lastName"
                 outlined
                 dense
-                label="Student ID"
-                maxlength="40"
-                :rules="[value => !!value?.trim() || 'Student ID is required']"
+                label="Last name"
+                maxlength="80"
+                :rules="[value => !!value?.trim() || 'Last name is required']"
               />
               <q-input
                 v-model="editForm.firstName"
@@ -256,12 +251,12 @@
                 :rules="[value => !!value?.trim() || 'First name is required']"
               />
               <q-input
-                v-model="editForm.lastName"
+                v-model="editForm.studentId"
                 outlined
                 dense
-                label="Last name"
-                maxlength="80"
-                :rules="[value => !!value?.trim() || 'Last name is required']"
+                label="ID Number"
+                maxlength="40"
+                :rules="[value => !!value?.trim() || 'ID number is required']"
               />
               <q-select
                 v-model="editForm.sex"
@@ -270,6 +265,15 @@
                 dense
                 label="Sex"
                 :rules="[value => !!value || 'Choose a sex']"
+              />
+              <q-input
+                v-model="editForm.birthdate"
+                type="date"
+                outlined
+                dense
+                stack-label
+                label="Birthdate"
+                :max="today"
               />
               <q-input
                 v-model.number="editForm.age"
@@ -287,31 +291,8 @@
                     `Age must be ${AGE_LIMITS[0]}–${AGE_LIMITS[1]}`
                 ]"
               />
-              <q-select
-                v-model="editForm.yearLevel"
-                :options="yearLevelOptions"
-                emit-value
-                map-options
-                outlined
-                dense
-                label="Year level"
-                :rules="[value => !!value || 'Choose a year level']"
-              />
-              <q-input
-                v-model.number="editForm.cgpa"
-                type="number"
-                outlined
-                dense
-                label="CGPA"
-                min="1"
-                max="3"
-                step="0.01"
-                :rules="[
-                  value =>
-                    (Number.isFinite(value) && value >= 1 && value <= 3) ||
-                    'CGPA must be between 1.00 and 3.00'
-                ]"
-              />
+
+              <div class="edit-fields__heading">Academic</div>
               <q-select
                 v-model="editForm.collegeSlug"
                 :options="collegeOptions"
@@ -342,6 +323,118 @@
                 label="Program"
                 :rules="[value => !!value || 'Choose a program']"
               />
+              <q-input
+                v-model="editForm.curriculumYear"
+                outlined
+                dense
+                label="Curriculum Year"
+                maxlength="80"
+              />
+              <q-select
+                v-model="editForm.yearLevel"
+                :options="yearLevelOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                label="Year Level"
+                :rules="[value => !!value || 'Choose a year level']"
+              />
+              <q-input
+                v-model="editForm.enrollmentStatus"
+                outlined
+                dense
+                label="Enrollment Status"
+                maxlength="80"
+              />
+              <q-input
+                :model-value="
+                  editingStudent?.schoolYear || schoolYearFromKey(term)
+                "
+                outlined
+                dense
+                readonly
+                label="School Year"
+                hint="Set by the Term filter"
+              />
+              <q-input
+                :model-value="
+                  editingStudent?.semester || semesterLabelFromKey(term)
+                "
+                outlined
+                dense
+                readonly
+                label="Semester"
+                hint="Set by the Term filter"
+              />
+              <q-input
+                v-model.number="editForm.load"
+                type="number"
+                outlined
+                dense
+                label="Load"
+                min="0"
+                max="300"
+                :rules="[unitsRule]"
+              />
+              <q-input
+                v-model.number="editForm.required"
+                type="number"
+                outlined
+                dense
+                label="Required"
+                min="0"
+                max="300"
+                :rules="[unitsRule]"
+              />
+              <q-input
+                v-model.number="editForm.earned"
+                type="number"
+                outlined
+                dense
+                label="Earned"
+                min="0"
+                max="300"
+                :rules="[unitsRule]"
+              />
+              <q-input
+                v-model.number="editForm.gpa"
+                type="number"
+                outlined
+                dense
+                label="GPA (this term)"
+                min="1"
+                max="3"
+                step="0.01"
+                :rules="[gpaRule]"
+              />
+              <q-input
+                v-model.number="editForm.cgpa"
+                type="number"
+                outlined
+                dense
+                label="CGPA"
+                min="1"
+                max="3"
+                step="0.01"
+                :rules="[gpaRule]"
+              />
+              <q-input
+                v-model="editForm.semesterStatus"
+                outlined
+                dense
+                label="Status at End of Semester"
+                maxlength="80"
+              />
+              <q-input
+                v-model="editForm.honors"
+                outlined
+                dense
+                label="Honors"
+                maxlength="80"
+              />
+
+              <div class="edit-fields__heading">Home address</div>
               <q-select
                 v-model="editForm.regionCode"
                 :options="regionOptions"
@@ -349,7 +442,7 @@
                 map-options
                 outlined
                 dense
-                label="Home region"
+                label="Region"
                 :rules="[value => !!value || 'Choose a region']"
               />
               <q-select
@@ -359,7 +452,7 @@
                 map-options
                 outlined
                 dense
-                label="Province / city / municipality"
+                label="Province"
                 :rules="[
                   value => !!value || 'Choose a province or municipality'
                 ]"
@@ -373,8 +466,29 @@
                 outlined
                 dense
                 clearable
-                label="City / municipality"
+                label="City / Municipality"
                 :rules="[value => !!value || 'Choose a city or municipality']"
+              />
+              <q-select
+                v-if="barangayOptions.length"
+                v-model="editForm.barangayCode"
+                :options="barangayOptions"
+                emit-value
+                map-options
+                outlined
+                dense
+                clearable
+                label="Barangay"
+                :loading="loadingBarangays"
+              />
+              <q-input
+                v-else
+                v-model="editForm.barangayName"
+                outlined
+                dense
+                label="Barangay"
+                maxlength="80"
+                :loading="loadingBarangays"
               />
             </q-card-section>
 
@@ -413,7 +527,7 @@ import {
   getDepartmentSlug,
   getProgramSlug
 } from '../../data/collegeData'
-import { getSearchIndex } from '../../data/psgc'
+import { getBarangays, getSearchIndex } from '../../data/psgc'
 import {
   CURRENT_TERM,
   AGE_LIMITS,
@@ -432,7 +546,6 @@ import {
 } from '../../services/studentDeletionService.js'
 import {
   exportStudentsCsv,
-  homeLabel,
   searchRows,
   yearLevelLabel
 } from '../../data/studentExport'
@@ -463,17 +576,41 @@ const editForm = ref({
   firstName: '',
   lastName: '',
   sex: '',
+  birthdate: '',
   age: null,
   yearLevel: null,
+  curriculumYear: '',
+  enrollmentStatus: '',
+  load: null,
+  required: null,
+  earned: null,
+  gpa: null,
   cgpa: null,
+  semesterStatus: '',
+  honors: '',
   collegeSlug: '',
   departmentSlug: '',
   programSlug: '',
   regionCode: '',
   divisionCode: '',
-  cityCode: null
+  cityCode: null,
+  barangayCode: null,
+  barangayName: ''
 })
+const today = new Date().toISOString().slice(0, 10)
+// Load/Required/Earned are optional; v-model.number leaves '' when cleared
+const unitsRule = value =>
+  value === '' ||
+  value == null ||
+  (Number.isInteger(value) && value >= 0 && value <= 300) ||
+  'Enter a whole number from 0 to 300'
+const gpaRule = value =>
+  (Number.isFinite(value) && value >= 1 && value <= 3) ||
+  'Must be between 1.00 and 3.00'
 const addressIndex = ref([])
+const barangayOptions = ref([])
+const loadingBarangays = ref(false)
+let barangayRequestId = 0
 const collegeOptions = COLLEGE_OPTIONS.map(option => ({
   ...option,
   value: option.value.toLowerCase()
@@ -560,6 +697,59 @@ watch(
   (divisionCode, previousDivisionCode) => {
     if (divisionCode !== previousDivisionCode) {
       editForm.value.cityCode = null
+    }
+  }
+)
+
+// The barangays of the chosen city/municipality, or of the province-level
+// place when it has no cities under it. Empty while the address is incomplete.
+// Resolves false when a newer address change superseded this load.
+async function loadBarangayOptions() {
+  const { regionCode, divisionCode, cityCode } = editForm.value
+  const id = ++barangayRequestId
+  barangayOptions.value = []
+  if (!regionCode || !divisionCode || (cityOptions.value.length && !cityCode)) {
+    loadingBarangays.value = false
+    return true
+  }
+  loadingBarangays.value = true
+  try {
+    const barangays = await getBarangays(
+      regionCode,
+      cityCode ? divisionCode : null,
+      cityCode ?? divisionCode
+    )
+    if (id !== barangayRequestId) return false
+    barangayOptions.value = barangays.map(place => ({
+      label: place.name,
+      value: place.code
+    }))
+    return true
+  } catch {
+    // No barangay list: the field falls back to free text
+    return id === barangayRequestId
+  } finally {
+    if (id === barangayRequestId) loadingBarangays.value = false
+  }
+}
+
+watch(
+  [
+    () => editForm.value.regionCode,
+    () => editForm.value.divisionCode,
+    () => editForm.value.cityCode
+  ],
+  async () => {
+    if (!(await loadBarangayOptions())) return
+    // A barangay from the previous place no longer applies
+    if (
+      editForm.value.barangayCode &&
+      !barangayOptions.value.some(
+        option => option.value === editForm.value.barangayCode
+      )
+    ) {
+      editForm.value.barangayCode = null
+      editForm.value.barangayName = ''
     }
   }
 )
@@ -654,29 +844,44 @@ watch(
 
 const tableSearch = ref('')
 
+function schoolYearFromKey(termKey) {
+  const startYear = Number(termKey.split('-')[0])
+  return `${startYear}–${startYear + 1}`
+}
+
+function semesterLabelFromKey(termKey) {
+  return Number(termKey.split('-')[1]) === 1 ? '1st Semester' : '2nd Semester'
+}
+
 const columns = [
   {
+    name: 'name',
+    label: 'Student Name',
+    field: 'name',
+    align: 'left',
+    sortable: true
+  },
+  {
     name: 'studentId',
-    label: 'Student ID',
+    label: 'ID Number',
     field: 'studentId',
     align: 'left',
     sortable: true
   },
-  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
   { name: 'sex', label: 'Sex', field: 'sex', align: 'left', sortable: true },
-  { name: 'age', label: 'Age', field: 'age', align: 'right', sortable: true },
   {
-    name: 'yearLevel',
-    label: 'Year Level',
-    field: 'yearLevel',
-    format: (_, row) => yearLevelLabel(row),
+    name: 'birthdate',
+    label: 'Birthdate',
+    field: 'birthdate',
+    format: val => val || '—',
     align: 'left',
     sortable: true
   },
+  { name: 'age', label: 'Age', field: 'age', align: 'right', sortable: true },
   {
-    name: 'status',
-    label: 'Status',
-    field: 'status',
+    name: 'college',
+    label: 'College',
+    field: 'collegeLabel',
     align: 'left',
     sortable: true
   },
@@ -695,21 +900,138 @@ const columns = [
     sortable: true
   },
   {
-    name: 'cgpa',
-    label: 'CGPA',
-    field: 'cgpa',
-    format: cgpa => cgpa.toFixed(2),
+    name: 'curriculumYear',
+    label: 'Curriculum Year',
+    field: 'curriculumYear',
+    format: val => val || '—',
+    align: 'left',
+    sortable: false
+  },
+  {
+    name: 'yearLevel',
+    label: 'Year Level',
+    field: 'yearLevel',
+    format: (_, row) => yearLevelLabel(row),
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'schoolYear',
+    label: 'School Year',
+    field: row => row.schoolYear || schoolYearFromKey(term.value),
+    align: 'left',
+    sortable: false
+  },
+  {
+    name: 'semester',
+    label: 'Semester',
+    field: row => row.semester || semesterLabelFromKey(term.value),
+    align: 'left',
+    sortable: false
+  },
+  {
+    name: 'enrollmentStatus',
+    label: 'Enrollment Status',
+    field: 'enrollmentStatus',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'load',
+    label: 'Load',
+    field: 'load',
+    format: val => val ?? '—',
+    align: 'right',
+    sortable: false
+  },
+  {
+    name: 'required',
+    label: 'Required',
+    field: 'required',
+    format: val => val ?? '—',
+    align: 'right',
+    sortable: false
+  },
+  {
+    name: 'earned',
+    label: 'Earned',
+    field: 'earned',
+    format: val => val ?? '—',
+    align: 'right',
+    sortable: false
+  },
+  {
+    name: 'gpa',
+    label: 'GPA',
+    field: 'gpa',
+    format: val => (val != null ? val.toFixed(2) : '—'),
     align: 'right',
     sortable: true
   },
   {
-    name: 'address',
-    label: 'Home address',
-    field: homeLabel,
+    name: 'cgpa',
+    label: 'CGPA',
+    field: 'cgpa',
+    format: val => (val != null ? val.toFixed(2) : '—'),
+    align: 'right',
+    sortable: true
+  },
+  {
+    name: 'semesterStatus',
+    label: 'Status at End of Semester',
+    field: 'semesterStatus',
+    format: val => val || '—',
     align: 'left',
     sortable: true
   },
-  { name: 'actions', label: 'Actions', field: 'id', align: 'right' }
+  {
+    name: 'honors',
+    label: 'Honors',
+    field: 'honors',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'barangay',
+    label: 'Barangay',
+    field: 'barangayName',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'city',
+    label: 'City / Municipality',
+    field: row => row.cityName || row.divisionName,
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'province',
+    label: 'Province',
+    field: 'divisionName',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'region',
+    label: 'Region',
+    field: 'regionName',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'actions',
+    label: '',
+    field: 'id',
+    classes: 'actions-cell',
+    headerClasses: 'actions-cell'
+  }
 ]
 
 const formatNumber = n => n.toLocaleString()
@@ -731,15 +1053,26 @@ async function loadStudentForEdit(student) {
     firstName: student.firstName,
     lastName: student.lastName,
     sex: student.sex,
+    birthdate: student.birthdate ?? '',
     age: student.age,
     yearLevel: student.yearLevel,
-    cgpa: student.cgpa,
+    curriculumYear: student.curriculumYear ?? '',
+    enrollmentStatus: student.enrollmentStatus ?? '',
+    load: student.load ?? null,
+    required: student.required ?? null,
+    earned: student.earned ?? null,
+    gpa: student.gpa ?? null,
+    cgpa: student.cgpa ?? null,
+    semesterStatus: student.semesterStatus ?? '',
+    honors: student.honors ?? '',
     collegeSlug: student.collegeSlug,
     departmentSlug: student.departmentSlug,
     programSlug: student.programSlug,
     regionCode: student.regionCode,
     divisionCode: '',
-    cityCode: null
+    cityCode: null,
+    barangayCode: null,
+    barangayName: student.barangayName ?? ''
   }
   await nextTick()
   editForm.value.departmentSlug = student.departmentSlug
@@ -747,6 +1080,7 @@ async function loadStudentForEdit(student) {
   editForm.value.divisionCode = student.divisionCode
   await nextTick()
   editForm.value.cityCode = student.cityCode
+  editForm.value.barangayCode = student.barangayCode ?? null
   showEditDialog.value = true
 }
 
@@ -755,34 +1089,19 @@ async function saveStudent() {
 
   savingEdit.value = true
   try {
-    const updates = { ...editForm.value }
-    await updateStudent(editingStudent.value.id, updates, term.value)
+    const saved = await updateStudent(
+      editingStudent.value.id,
+      { ...editForm.value },
+      term.value
+    )
     const updatedStudentId = editingStudent.value.id
     rows.value = rows.value
       .map(row =>
         row.id === updatedStudentId
           ? {
               ...row,
-              ...updates,
-              name: `${updates.lastName.trim()}, ${updates.firstName.trim()}`,
-              collegeLabel: editCollege.value.label,
-              collegeName: editCollege.value.name,
-              departmentLabel: editDepartmentOptions.value.find(
-                option => option.value === updates.departmentSlug
-              ).label,
-              programLabel: editProgramOptions.value.find(
-                option => option.value === updates.programSlug
-              ).label,
-              regionName: regionOptions.value.find(
-                option => option.value === updates.regionCode
-              ).label,
-              divisionName: divisionOptions.value.find(
-                option => option.value === updates.divisionCode
-              ).label,
-              cityName:
-                cityOptions.value.find(
-                  option => option.value === updates.cityCode
-                )?.label ?? null
+              ...saved,
+              name: `${saved.lastName}, ${saved.firstName}`
             }
           : row
       )
@@ -882,7 +1201,7 @@ function exportCsv() {
 }
 
 .edit-dialog {
-  width: min(560px, 90vw);
+  width: min(720px, 90vw);
   max-width: 90vw;
 }
 
@@ -890,6 +1209,16 @@ function exportCsv() {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  max-height: 65vh;
+}
+
+.edit-fields__heading {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-strong);
 }
 
 @media (max-width: 599px) {
@@ -910,6 +1239,56 @@ function exportCsv() {
 
 .pending-chip {
   font-weight: 600;
+}
+
+/*
+ * The actions column takes no width. It sticks to the right edge of the
+ * scroll area, and its buttons float over the row instead of using a column.
+ */
+.students-table :deep(.actions-cell) {
+  position: sticky;
+  right: 0;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+
+.row-actions {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+/*
+ * Shown on row hover or keyboard focus; touch devices without hover always
+ * show them. :focus-visible, not :focus-within, so a button that keeps focus
+ * after a click (or gets it back when the edit dialog closes) doesn't pin
+ * the actions open.
+ */
+@media (hover: hover) {
+  .row-actions {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .students-table :deep(tbody tr:hover .row-actions),
+  .students-table :deep(tbody tr:has(:focus-visible) .row-actions) {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .college-badge {
