@@ -1,5 +1,6 @@
-// Builds an Excel (.xlsx) copy of a report generated on the Reports page:
-// a Summary sheet (filters, contents, totals) and one sheet per section.
+// Builds an Excel (.xlsx) copy of a report generated on the Reports page
+// (or a dashboard card's summary report, see summaryReport.js): a Summary
+// sheet (filters, contents, totals) and one sheet per section.
 // SheetJS is loaded only when a report is downloaded, so it isn't part of the
 // app's initial download.
 
@@ -30,7 +31,7 @@ const percent = (count, total) =>
 // `sheetNames` maps each section's title to the sheet it's on
 function summaryRows(report, sheetNames) {
   const rows = [
-    ['Student Population Report'],
+    [report.title ?? 'Student Population Report'],
     ['Mindanao State University – Main Campus'],
     ['Office of the University Registrar'],
     [],
@@ -65,7 +66,19 @@ function summaryRows(report, sheetNames) {
   return rows
 }
 
+// A section is either label + student count (+ % of the report's total), or,
+// with `columns`, label + one value per column (`row.values`)
 function sectionRows(section, total) {
+  if (section.columns) {
+    const rows = [
+      [section.title],
+      [],
+      [section.columnLabel, ...section.columns]
+    ]
+    section.rows.forEach(row => rows.push([row.label, ...row.values]))
+    if (section.totalRow) rows.push(['Total', ...section.totalRow])
+    return rows
+  }
   const showPercent = section.showPercent !== false
   const header = [section.columnLabel, 'Students']
   if (showPercent) header.push('%')
@@ -97,13 +110,18 @@ export async function downloadReportExcel(report, filename) {
   const toSheet = rows => {
     const sheet = XLSX.utils.aoa_to_sheet(rows)
     sheet['!cols'] = columnWidths(rows)
-    // Whole numbers with thousands separators (13,326); the "%" column of a
-    // section sheet (column C) always shows one decimal (13.0)
-    const percentColumn = rows.some(row => row[2] === '%')
+    // Whole numbers with thousands separators (13,326); a section sheet's
+    // "%" columns always show one decimal (13.0)
+    const percentColumns = new Set()
+    rows.forEach(row =>
+      row.forEach((cell, i) => {
+        if (cell === '%') percentColumns.add(XLSX.utils.encode_col(i))
+      })
+    )
     Object.keys(sheet).forEach(address => {
       const cell = sheet[address]
       if (address[0] === '!' || cell.t !== 'n') return
-      if (percentColumn && address.startsWith('C')) cell.z = '0.0'
+      if (percentColumns.has(address.match(/^[A-Z]+/)[0])) cell.z = '0.0'
       else if (Number.isInteger(cell.v)) cell.z = '#,##0'
     })
     return sheet

@@ -629,6 +629,11 @@ import DashboardSearch from '../components/DashboardSearch.vue'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import { createFilters, filtersToQuery } from '../data/studentData'
 import { highlightCard } from '../utils/highlightCard'
+import { getRegions as getRegionList } from '../data/psgc'
+import {
+  downloadSummaryReport as downloadCardReport,
+  percentOf
+} from '../data/summaryReport'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
@@ -910,10 +915,150 @@ const cgpaChartOptions = {
   }
 }
 
-// Called when "Download Summary Report" is clicked from a card's menu.
-// Wire this up to your actual export/report-generation logic.
-function downloadSummaryReport(cardName) {
-  console.log(`Downloading summary report for: ${cardName}`)
+// "Download Summary Report" in a card's menu: an Excel file of that card's
+// numbers for the selected term (see src/data/summaryReport.js)
+const genderColumns = ['Male', 'Female', 'Total', '%']
+const genderRow = (label, male, female, total) => ({
+  label,
+  values: [male, female, male + female, percentOf(male + female, total)]
+})
+
+const cardReports = {
+  'Student Status': () => ({
+    stats: [
+      { label: 'Change from previous term', value: change.value },
+      { label: 'Shiftees (counted in Enrolled)', value: shifteeCount.value }
+    ],
+    sections: [
+      {
+        title: 'Student Status',
+        columnLabel: 'Status',
+        columns: ['This term', 'Previous term', 'Change'],
+        rows: statusTiles.value.map(status => ({
+          label: status.label,
+          values: [status.value, status.previous, status.delta]
+        }))
+      }
+    ]
+  }),
+  Colleges: () => ({
+    stats: [{ label: 'Colleges', value: colleges.value.length }],
+    sections: [
+      {
+        title: 'Students by College',
+        columnLabel: 'College',
+        columns: ['Name', ...genderColumns],
+        rows: collegeBars.value.map(college => {
+          const counts = current.value.colleges?.[college.label] ?? {}
+          const row = genderRow(
+            college.label,
+            counts.male ?? 0,
+            counts.female ?? 0,
+            total.value
+          )
+          return { ...row, values: [college.name, ...row.values] }
+        })
+      }
+    ]
+  }),
+  Address: async () => {
+    const places = current.value.places ?? {}
+    const regions = (await getRegionList())
+      .map(region => ({ label: region.name, total: places[region.code] ?? 0 }))
+      .sort((a, b) => b.total - a.total)
+    const unknown = total.value - regions.reduce((sum, r) => sum + r.total, 0)
+    if (unknown > 0) regions.push({ label: 'Not specified', total: unknown })
+    return {
+      sections: [
+        {
+          title: 'Students by Home Region',
+          columnLabel: 'Region',
+          rows: regions
+        }
+      ]
+    }
+  },
+  'Year Level': () => ({
+    stats: [
+      { label: 'Male', value: male.value },
+      { label: 'Female', value: female.value }
+    ],
+    sections: [
+      {
+        title: 'Students by Year Level',
+        columnLabel: 'Year level',
+        columns: genderColumns,
+        rows: yearLevels.value.map(year =>
+          genderRow(year.label, year.male, year.female, total.value)
+        )
+      }
+    ]
+  }),
+  'Age Distribution': () => {
+    const counted = ageGroups.value.reduce((sum, g) => sum + g.value, 0)
+    return {
+      stats: [
+        { label: 'Median age', value: ageStats.value.median },
+        { label: 'Most common age', value: ageStats.value.mode },
+        {
+          label: `Aged ${CORE_AGE_RANGE[0]}–${CORE_AGE_RANGE[1]} (%)`,
+          value: Number(ageStats.value.coreShare.toFixed(1))
+        }
+      ],
+      sections: [
+        {
+          title: 'Students by Age',
+          columnLabel: 'Age',
+          columns: genderColumns,
+          rows: ageGroups.value.map(group =>
+            genderRow(
+              group.label,
+              group.male,
+              group.value - group.male,
+              counted
+            )
+          )
+        }
+      ]
+    }
+  },
+  CGPA: () => {
+    const { total: graded, average, median } = cgpaStats.value
+    return {
+      stats: [
+        { label: 'Students with a CGPA', value: graded },
+        { label: 'Average CGPA', value: Number(average.toFixed(2)) },
+        { label: 'Median CGPA (estimated)', value: Number(median.toFixed(2)) }
+      ],
+      sections: [
+        {
+          title: 'Students by CGPA',
+          columnLabel: 'CGPA range',
+          columns: ['Students', '%'],
+          rows: GPA_RANGES.map((range, i) => {
+            const count = cgpaGrade.value?.ranges?.[i] ?? 0
+            return {
+              label: range.label,
+              values: [count, percentOf(count, graded)]
+            }
+          })
+        }
+      ]
+    }
+  }
+}
+
+async function downloadSummaryReport(cardName) {
+  const { stats, sections } = await cardReports[cardName]()
+  await downloadCardReport({
+    title: `${cardName} Summary Report`,
+    termLabel: hasData.value
+      ? current.value.termLabel || current.value.key
+      : null,
+    total: total.value,
+    stats,
+    sections
+  })
 }
 </script>
 
