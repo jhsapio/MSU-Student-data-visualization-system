@@ -19,7 +19,8 @@
 //   places: { [PSGC code]: count }, // regions, provinces, cities
 //   barangays: { '<city or province code>|<barangay name>': count }
 // }
-// where counts = { total, male, female, byYear, standing }.
+// where counts = { total, male, female, byYear, byYearAge, standing }, and
+// byYearAge: { '1': [17–18, 19–20, 21–22, 23–24, 25+ counts], ... }.
 //
 // Summaries for the same term are added together with mergeSummaries(), so
 // a second upload to a term adds to its counts.
@@ -38,11 +39,17 @@ const emptyGrades = () => ({
   cgpa: { sum: 0, count: 0, ranges: Array(GPA_RANGE_COUNT).fill(0) }
 })
 
+// Age groups per year level, as on the program pages
+export const AGE_GROUP_LABELS = ['17–18', '19–20', '21–22', '23–24', '25+']
+const ageGroupIndex = age =>
+  age <= 18 ? 0 : age <= 20 ? 1 : age <= 22 ? 2 : age <= 24 ? 3 : 4
+
 const emptyCounts = () => ({
   total: 0,
   male: 0,
   female: 0,
   byYear: {},
+  byYearAge: {},
   standing: {},
   grades: emptyGrades()
 })
@@ -58,6 +65,12 @@ function addToCounts(counts, student) {
   counts[sexKey]++
   const year = (counts.byYear[student.yearLevel] ??= { male: 0, female: 0 })
   year[sexKey]++
+  if (Number.isInteger(student.age)) {
+    const ages = (counts.byYearAge[student.yearLevel] ??= Array(
+      AGE_GROUP_LABELS.length
+    ).fill(0))
+    ages[ageGroupIndex(student.age)]++
+  }
   bump(counts.standing, student.standing)
   for (const field of ['gpa', 'cgpa']) {
     const value = student[field]

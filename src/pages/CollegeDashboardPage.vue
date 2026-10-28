@@ -9,7 +9,11 @@
       <div>
         <div class="text-h5 text-weight-bold">College Dashboard</div>
         <div class="text-subtitle2 text-grey-7">
-          Student population breakdown by college
+          Student population breakdown by college<template
+            v-if="stats.termLabel"
+          >
+            · {{ stats.termLabel }}</template
+          >
         </div>
       </div>
 
@@ -99,6 +103,13 @@
         @click="clearSearch"
       />
     </div>
+
+    <NoDataBanner
+      class="q-mt-md"
+      :loading="stats.loading"
+      :error="stats.error"
+      :has-data="stats.hasData"
+    />
 
     <div class="row q-col-gutter-md q-mt-md">
       <div
@@ -201,11 +212,20 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { colleges, getCollegeSlug } from '../data/collegeData'
+import {
+  colleges,
+  collegeStatsState as stats,
+  getCollegeSlug,
+  loadCollegeStats
+} from '../data/collegeStats'
 import PieChart from '../components/charts/PieChart.vue'
+import NoDataBanner from '../components/NoDataBanner.vue'
 
 const route = useRoute()
 const router = useRouter()
+
+// Counts from the newest uploaded term
+loadCollegeStats()
 
 // Search term is mirrored to ?q= so it survives navigating into a college
 // and pressing back.
@@ -235,15 +255,17 @@ const matchesQuery = (college, q) =>
 // Largest colleges first, and in each card the largest departments first
 // (copied so the shared lists keep their order)
 const bySize = (a, b) => b.value - a.value
-const collegesBySize = [...colleges].sort(bySize).map(college => ({
-  ...college,
-  departments: [...college.departments].sort(bySize)
-}))
+const collegesBySize = computed(() =>
+  [...colleges].sort(bySize).map(college => ({
+    ...college,
+    departments: [...college.departments].sort(bySize)
+  }))
+)
 
 const filteredColleges = computed(() =>
   query.value
-    ? collegesBySize.filter(c => matchesQuery(c, query.value))
-    : collegesBySize
+    ? collegesBySize.value.filter(c => matchesQuery(c, query.value))
+    : collegesBySize.value
 )
 
 // Live suggestions for what's being typed, before it's submitted.
@@ -253,7 +275,7 @@ const activeSuggestion = ref(-1)
 const suggestions = computed(() => {
   const q = (searchInput.value ?? '').trim().toLowerCase()
   if (!q) return []
-  return collegesBySize.filter(c => matchesQuery(c, q)).slice(0, 6)
+  return collegesBySize.value.filter(c => matchesQuery(c, q)).slice(0, 6)
 })
 
 const showSuggestions = computed(
@@ -301,7 +323,10 @@ const totalStudents = computed(() =>
   colleges.reduce((sum, c) => sum + c.value, 0)
 )
 
-const sharePercent = value => ((value / totalStudents.value) * 100).toFixed(1)
+const sharePercent = value =>
+  totalStudents.value
+    ? ((value / totalStudents.value) * 100).toFixed(1)
+    : (0).toFixed(1)
 
 // Called when "Download Summary Report" is clicked from a card's menu.
 // Wire this up to your actual export/report-generation logic.

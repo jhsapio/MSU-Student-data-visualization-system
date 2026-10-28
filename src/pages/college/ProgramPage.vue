@@ -28,6 +28,12 @@
       <q-breadcrumbs-el :label="program?.label || 'Unknown Program'" />
     </q-breadcrumbs>
 
+    <NoDataBanner
+      :loading="stats.loading"
+      :error="stats.error"
+      :has-data="stats.hasData"
+    />
+
     <div
       v-if="!college || !department || !program"
       class="text-center text-grey-6 q-pa-xl"
@@ -275,8 +281,11 @@ import {
   getDepartmentBySlug,
   getProgramBySlug,
   getProgramBreakdown,
-  getProgramHistory
-} from '../../data/collegeData'
+  getProgramHistory,
+  collegeStatsState as stats,
+  loadCollegeStats
+} from '../../data/collegeStats'
+import NoDataBanner from '../../components/NoDataBanner.vue'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 
@@ -286,6 +295,9 @@ const GENDER_COLORS = ['#2563eb', '#ec4899']
 const AGE_COLORS = ['#fde047', '#facc15', '#eab308', '#d69e05', '#c28704']
 
 const route = useRoute()
+
+// Counts from the newest uploaded term
+loadCollegeStats()
 
 const showGenderTable = ref(false)
 const showAgeTable = ref(false)

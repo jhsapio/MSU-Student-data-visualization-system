@@ -14,6 +14,12 @@
       <q-breadcrumbs-el :label="department?.label || 'Unknown Department'" />
     </q-breadcrumbs>
 
+    <NoDataBanner
+      :loading="stats.loading"
+      :error="stats.error"
+      :has-data="stats.hasData"
+    />
+
     <div v-if="!college || !department" class="text-center text-grey-6 q-pa-xl">
       Department not found.
     </div>
@@ -379,13 +385,19 @@ import {
   getDepartmentBySlug,
   getDepartmentHistory,
   getDepartmentYearLevels,
-  getProgramSlug
-} from '../../data/collegeData'
+  getProgramSlug,
+  collegeStatsState as stats,
+  loadCollegeStats
+} from '../../data/collegeStats'
+import NoDataBanner from '../../components/NoDataBanner.vue'
 import PieChart from '../../components/charts/PieChart.vue'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
 const route = useRoute()
+
+// Counts from the newest uploaded term
+loadCollegeStats()
 const router = useRouter()
 
 const showProgramTable = ref(false)
