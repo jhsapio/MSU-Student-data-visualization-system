@@ -213,3 +213,34 @@ export function ageGroupsFromSummary(byAge = {}) {
   }
   return groups
 }
+
+// ---- Stored form ----
+// A summary has thousands of counts, and Firestore indexes every field of a
+// document (at most 40,000 index entries each), so the counts are stored as
+// one JSON text field, `counts`, next to a few plain fields (term labels,
+// `total`, who updated it). Older summaries stored every count as its own
+// field; readSummaryDoc() reads both.
+const STORED_META = [
+  'term',
+  'termLabel',
+  'schoolYear',
+  'semester',
+  'total',
+  'updatedAt',
+  'updatedByUid'
+]
+
+// The counts of a stored summary document's data
+export function readSummaryDoc(data = {}) {
+  if (typeof data.counts === 'string') return JSON.parse(data.counts)
+  const counts = { ...data }
+  STORED_META.filter(key => key !== 'total').forEach(key => delete counts[key])
+  return counts
+}
+
+// The document data that stores `counts` with its term's labels
+export const storedSummaryDoc = (counts, meta) => ({
+  ...meta,
+  total: counts.total ?? 0,
+  counts: JSON.stringify(counts)
+})

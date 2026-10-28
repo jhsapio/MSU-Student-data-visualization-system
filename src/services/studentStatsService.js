@@ -7,6 +7,7 @@
 // extra reads. Call clearStatsCache() after an upload.
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore'
 import { db } from '../firebase/config.js'
+import { readSummaryDoc } from '../utils/termSummary.js'
 
 const STUDENT_STATS = 'studentStats'
 
@@ -21,7 +22,21 @@ const termOrder = (a, b) => {
   return bYear - aYear || bSem - aSem
 }
 
-const toSummary = snapshot => ({ ...snapshot.data(), key: snapshot.id })
+// The counts with the term's labels and upload info, flat as the pages use
+// them (see readSummaryDoc() for how they are stored)
+const toSummary = snapshot => {
+  const data = snapshot.data()
+  return {
+    ...readSummaryDoc(data),
+    term: data.term,
+    termLabel: data.termLabel,
+    schoolYear: data.schoolYear,
+    semester: data.semester,
+    updatedAt: data.updatedAt,
+    updatedByUid: data.updatedByUid,
+    key: snapshot.id
+  }
+}
 
 // Every uploaded term's summary, newest first ([] before any upload)
 export function listTermSummaries() {

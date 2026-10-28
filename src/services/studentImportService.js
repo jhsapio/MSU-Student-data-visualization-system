@@ -10,7 +10,12 @@ import {
   serverTimestamp
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/config.js'
-import { buildTermSummary, mergeSummaries } from '../utils/termSummary.js'
+import {
+  buildTermSummary,
+  mergeSummaries,
+  readSummaryDoc,
+  storedSummaryDoc
+} from '../utils/termSummary.js'
 import { clearStatsCache } from './studentStatsService.js'
 import { clearStudentCache } from '../data/studentData.js'
 import {
@@ -794,27 +799,25 @@ function saveChunk(chunk, user) {
 
     terms.forEach((term, i) => {
       const students = byTerm.get(term)
-      const existing = stats[i].exists() ? stats[i].data() : {}
       // Only the counts are added; the labels come from the records
-      const {
-        term: _term,
-        termLabel: _termLabel,
-        schoolYear: _schoolYear,
-        semester: _semester,
-        updatedAt: _updatedAt,
-        updatedByUid: _updatedByUid,
-        ...existingCounts
-      } = existing
+      const existingCounts = stats[i].exists()
+        ? readSummaryDoc(stats[i].data())
+        : {}
       const { termLabel, schoolYear, semester } = students[0]
-      transaction.set(doc(db, STUDENT_STATS, term), {
-        ...mergeSummaries(existingCounts, buildTermSummary(students)),
-        term,
-        termLabel,
-        schoolYear,
-        semester,
-        updatedByUid: user.uid,
-        updatedAt: serverTimestamp()
-      })
+      transaction.set(
+        doc(db, STUDENT_STATS, term),
+        storedSummaryDoc(
+          mergeSummaries(existingCounts, buildTermSummary(students)),
+          {
+            term,
+            termLabel,
+            schoolYear,
+            semester,
+            updatedByUid: user.uid,
+            updatedAt: serverTimestamp()
+          }
+        )
+      )
     })
   })
 }
