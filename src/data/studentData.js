@@ -57,6 +57,15 @@ export let CURRENT_TERM = null
 
 export async function loadTerms() {
   const terms = await getUploadedTerms()
+  // Leave TERMS untouched when nothing changed: pages that read it in a
+  // computed would otherwise recompute, and Custom Search, which calls this
+  // again from its watcher, would loop forever
+  const unchanged =
+    terms.length === TERMS.length &&
+    terms.every(
+      (term, i) => term.key === TERMS[i].key && term.label === TERMS[i].label
+    )
+  if (unchanged) return TERMS
   TERMS.splice(
     0,
     TERMS.length,

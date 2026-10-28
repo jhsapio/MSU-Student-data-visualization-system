@@ -309,7 +309,17 @@ const percent = (part, whole) =>
   whole ? `${((part / whole) * 100).toFixed(1)}%` : '0%'
 
 // ---- Filters (kept in the URL) ----
-const filters = computed(() => filtersFromQuery(route.query))
+// Kept as the same object while its values stay the same, so the query
+// below only reruns when a filter actually changes
+let lastFilters = null
+const filters = computed(() => {
+  const next = filtersFromQuery(route.query)
+  if (lastFilters && JSON.stringify(next) === JSON.stringify(lastFilters)) {
+    return lastFilters
+  }
+  lastFilters = next
+  return next
+})
 
 function setFilters(next) {
   router.replace({ query: filtersToQuery(next) })
@@ -551,12 +561,15 @@ const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
 
 const tableSearch = ref('')
 
+// The term is null before any upload
 function schoolYearFromKey(termKey) {
+  if (!termKey) return '—'
   const startYear = Number(termKey.split('-')[0])
   return `${startYear}–${startYear + 1}`
 }
 
 function semesterLabelFromKey(termKey) {
+  if (!termKey) return '—'
   return Number(termKey.split('-')[1]) === 1 ? '1st Semester' : '2nd Semester'
 }
 
