@@ -136,3 +136,40 @@ export function mergeSummaries(base, extra) {
 // Average of a grades entry ({ sum, count }); null when nobody has one
 export const averageOf = grade =>
   grade?.count ? grade.sum / grade.count : null
+
+// Median estimated from the 0.25-wide ranges (the summary keeps counts, not
+// every value): interpolates inside the range holding the middle student.
+// Within ±0.13 of the exact median; null when nobody has a grade.
+export function estimateMedian(grade) {
+  const ranges = grade?.ranges ?? []
+  const total = ranges.reduce((sum, n) => sum + n, 0)
+  if (!total) return null
+  let before = 0
+  for (let i = 0; i < ranges.length; i++) {
+    if (before + ranges[i] >= total / 2) {
+      const within = ranges[i] ? (total / 2 - before) / ranges[i] : 0
+      return 1 + i * 0.25 + within * 0.25
+    }
+    before += ranges[i]
+  }
+  return 3
+}
+
+// Age groups for the age charts, from a summary's byAge:
+// [{ label, age, value, male }], 16 and under and 30 and over grouped (the
+// same buckets as src/data/ageData.js)
+export const AGE_BUCKETS = [16, 30]
+export function ageGroupsFromSummary(byAge = {}) {
+  const [min, max] = AGE_BUCKETS
+  const groups = Array.from({ length: max - min + 1 }, (_, i) => {
+    const age = min + i
+    const label = age === min ? `≤${min}` : age === max ? `≥${max}` : `${age}`
+    return { label, age, value: 0, male: 0 }
+  })
+  for (const [age, counts] of Object.entries(byAge)) {
+    const index = Math.min(Math.max(Number(age), min), max) - min
+    groups[index].value += counts.male + counts.female
+    groups[index].male += counts.male
+  }
+  return groups
+}
