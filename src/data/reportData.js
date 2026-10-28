@@ -154,5 +154,6 @@ export function describeFilters(filters, students = []) {
   return items
 }
 
+// No term key means the newest uploaded term
 export const termLabel = termKey =>
-  TERMS.find(term => term.key === termKey)?.label ?? ''
+  TERMS.find(term => term.key === (termKey ?? TERMS[0]?.key))?.label ?? ''

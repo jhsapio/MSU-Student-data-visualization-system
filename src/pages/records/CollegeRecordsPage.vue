@@ -535,6 +535,7 @@ import {
   TERMS,
   YEAR_LEVELS,
   createFilters,
+  loadTerms,
   queryStudents,
   updateStudent
 } from '../../data/studentData'
@@ -563,6 +564,10 @@ const actor = () => ({
 
 // ---- Filters ----
 const term = ref(CURRENT_TERM)
+// Show the newest uploaded term once the terms load
+loadTerms().then(() => {
+  if (!term.value) term.value = CURRENT_TERM
+})
 const department = ref(null)
 const program = ref(null)
 const yearLevel = ref(null)
@@ -754,7 +759,9 @@ watch(
   }
 )
 
-const termOptions = TERMS.map(t => ({ label: t.label, value: t.key }))
+const termOptions = computed(() =>
+  TERMS.map(t => ({ label: t.label, value: t.key }))
+)
 
 const yearLevelOptions = YEAR_LEVELS.map((label, i) => ({
   label,

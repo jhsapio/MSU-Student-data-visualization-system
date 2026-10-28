@@ -96,7 +96,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useQuasar } from 'quasar'
-import { CURRENT_TERM, TERMS } from '../../data/studentData'
+import { CURRENT_TERM, TERMS, loadTerms } from '../../data/studentData'
 import { getPlaceStudents } from '../../data/addressData'
 import {
   exportStudentsCsv,
@@ -124,12 +124,14 @@ const loading = ref(false)
 const loadError = ref(false)
 const search = ref('')
 
-const termLabel = TERMS.find(term => term.key === CURRENT_TERM)?.label ?? ''
+// The newest uploaded term (the place lists show its students)
+loadTerms()
+const termLabel = computed(() => TERMS[0]?.label ?? '')
 
 const subtitle = computed(() => {
-  if (loading.value) return `Loading · ${termLabel}`
+  if (loading.value) return `Loading · ${termLabel.value}`
   const count = students.value.length
-  return `${formatNumber(count)} ${count === 1 ? 'student' : 'students'} · ${termLabel}`
+  return `${formatNumber(count)} ${count === 1 ? 'student' : 'students'} · ${termLabel.value}`
 })
 
 async function load() {

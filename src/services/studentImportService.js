@@ -12,6 +12,7 @@ import {
 import { auth, db } from '../firebase/config.js'
 import { buildTermSummary, mergeSummaries } from '../utils/termSummary.js'
 import { clearStatsCache } from './studentStatsService.js'
+import { clearStudentCache } from '../data/studentData.js'
 import {
   colleges,
   getCollegeSlug,
@@ -836,7 +837,10 @@ export async function uploadStudentRecords(records, onProgress = () => {}) {
     error.uploadedCount = uploaded
     throw error
   } finally {
-    // The dashboards read the summaries this just changed
-    if (uploaded) clearStatsCache()
+    // The dashboards and student lists read what this just changed
+    if (uploaded) {
+      clearStatsCache()
+      clearStudentCache()
+    }
   }
 }

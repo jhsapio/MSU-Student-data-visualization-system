@@ -1,13 +1,10 @@
 // The PSGC places from psgc.js, with `studentCount` from the newest uploaded
 // term's summary (studentStats, see studentStatsService.js) instead of
-// psgc.js's mock weights. The student lists (getPlaceStudents) still read
-// the mock records in studentData.js until they are wired to Firestore.
+// psgc.js's mock weights. The student lists (getPlaceStudents) read the
+// newest term's uploaded records (studentData.js).
 //
-// Student records have no barangay yet, so each student is placed in one of
-// their city's barangays, picked from their student ID (weighted like
-// psgc.js's mock split). The same student always lands in the same barangay,
-// so barangay counts and barangay student lists agree. Use the record's own
-// barangay instead once uploads include it.
+// Barangays come from each uploaded record's Barangay column, matched to the
+// PSGC barangay list by name, so counts and lists agree.
 
 import * as psgc from './psgc'
 import { createFilters, queryStudents } from './studentData'
@@ -68,58 +65,33 @@ export const getCityMunicipality = (regionCode, provinceCode, code) =>
   withCounts(psgc.getCityMunicipality(regionCode, provinceCode, code))
 
 // ---- Barangays ----
-// FNV-1a, so a student's barangay doesn't change between visits
-function hashString(text) {
-  let hash = 2166136261
-  for (const char of text) {
-    hash ^= char.charCodeAt(0)
-    hash = Math.imul(hash, 16777619)
-  }
-  return hash >>> 0
-}
-
-function pickBarangay(student, barangays, thresholds) {
-  const target = hashString(student.id) % thresholds[thresholds.length - 1]
-  return barangays[thresholds.findIndex(threshold => target < threshold)]
-}
-
-const cityBarangays = new Map()
-
 // The barangays of a city/municipality (provinceCode is null when it sits
 // directly under the region) and its students, each with `barangayCode` and
-// `barangayName`: { barangays, students }
-function getCityBarangays(regionCode, provinceCode, code) {
-  const key = `${regionCode}/${provinceCode}/${code}`
-  if (!cityBarangays.has(key)) {
-    const filters = provinceCode
-      ? { region: regionCode, division: provinceCode, city: code }
-      : { region: regionCode, division: code }
-    const request = Promise.all([
-      psgc.getBarangays(regionCode, provinceCode, code),
-      queryStudents(createFilters(filters))
-    ]).then(([barangays, students]) => {
-      // No barangay file for this place: list its students without one
-      if (barangays.length === 0) return { barangays, students }
-      let cumulative = 0
-      const thresholds = barangays.map(
-        barangay => (cumulative += psgc.weightOf(barangay.code))
-      )
+// `barangayName`: { barangays, students }. A student's barangay is the one
+// in their uploaded record, matched to the PSGC list by name; when it isn't
+// on the list, the record's own text is kept with no code.
+async function getCityBarangays(regionCode, provinceCode, code) {
+  const filters = provinceCode
+    ? { region: regionCode, division: provinceCode, city: code }
+    : { region: regionCode, division: code }
+  const [barangays, students] = await Promise.all([
+    psgc.getBarangays(regionCode, provinceCode, code),
+    queryStudents(createFilters(filters))
+  ])
+  const byName = new Map(
+    barangays.map(barangay => [barangayKey(code, barangay.name), barangay])
+  )
+  return {
+    barangays,
+    students: students.map(student => {
+      const barangay = byName.get(barangayKey(code, student.barangayName))
       return {
-        barangays,
-        students: students.map(student => {
-          const barangay = pickBarangay(student, barangays, thresholds)
-          return {
-            ...student,
-            barangayCode: barangay.code,
-            barangayName: barangay.name
-          }
-        })
+        ...student,
+        barangayCode: barangay?.code ?? null,
+        barangayName: barangay?.name ?? student.barangayName ?? ''
       }
     })
-    request.catch(() => cityBarangays.delete(key))
-    cityBarangays.set(key, request)
   }
-  return cityBarangays.get(key)
 }
 
 // The barangays of a city/municipality (or of an independent city, whose

@@ -9,7 +9,7 @@
       <div class="filter-form__grid">
         <q-select
           v-bind="menuProps"
-          :model-value="modelValue.term"
+          :model-value="modelValue.term ?? termOptions[0]?.value"
           :options="termOptions"
           emit-value
           map-options
@@ -189,7 +189,13 @@ import {
   getDepartmentSlug,
   getProgramSlug
 } from '../../data/collegeData'
-import { AGE_LIMITS, SEXES, TERMS, YEAR_LEVELS } from '../../data/studentData'
+import {
+  AGE_LIMITS,
+  SEXES,
+  TERMS,
+  YEAR_LEVELS,
+  loadTerms
+} from '../../data/studentData'
 import {
   getRegions,
   getRegionChildren,
@@ -251,7 +257,11 @@ function makeRoomBelow(event) {
 }
 
 // ---- Term & academic unit ----
-const termOptions = TERMS.map(term => ({ label: term.label, value: term.key }))
+// The uploaded terms, newest first
+loadTerms()
+const termOptions = computed(() =>
+  TERMS.map(term => ({ label: term.label, value: term.key }))
+)
 
 const collegeOptions = colleges.map(college => ({
   label: `${college.label} — ${college.name}`,
