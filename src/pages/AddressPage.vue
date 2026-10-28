@@ -26,6 +26,12 @@
       </q-badge>
     </div>
 
+    <NoDataBanner
+      :loading="summaryLoading"
+      :error="summaryError"
+      :has-data="hasData"
+    />
+
     <!-- SEARCH -->
     <q-select
       v-model="searchSelection"
@@ -192,7 +198,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import StudentListDialog from '../components/address/StudentListDialog.vue'
+import NoDataBanner from '../components/NoDataBanner.vue'
 import { useAuthStore } from '../stores/authStore'
+import { getLatestTermSummary } from '../services/studentStatsService'
 import {
   getRegions,
   searchPlaces,
@@ -203,6 +211,21 @@ import {
 
 const router = useRouter()
 const authStore = useAuthStore()
+
+// Whether any term has been uploaded (the counts come from its summary)
+const hasData = ref(false)
+const summaryLoading = ref(true)
+const summaryError = ref(false)
+getLatestTermSummary()
+  .then(summary => {
+    hasData.value = !!summary
+  })
+  .catch(() => {
+    summaryError.value = true
+  })
+  .finally(() => {
+    summaryLoading.value = false
+  })
 
 // ---- Student list (individual records are hidden from policy makers) ----
 const canViewStudents = computed(() => authStore.can('viewStudentRecords'))

@@ -1,8 +1,7 @@
-// The PSGC places from psgc.js, with `studentCount` counted from the student
-// records (studentData.js) instead of psgc.js's mock weights. The Address
-// pages use these, so a place's count always matches the list of students
-// shown for it. Once the records come from Firestore, only getStudents()
-// changes.
+// The PSGC places from psgc.js, with `studentCount` from the newest uploaded
+// term's summary (studentStats, see studentStatsService.js) instead of
+// psgc.js's mock weights. The student lists (getPlaceStudents) still read
+// the mock records in studentData.js until they are wired to Firestore.
 //
 // Student records have no barangay yet, so each student is placed in one of
 // their city's barangays, picked from their student ID (weighted like
@@ -11,37 +10,35 @@
 // barangay instead once uploads include it.
 
 import * as psgc from './psgc'
-import {
-  CURRENT_TERM,
-  createFilters,
-  getStudents,
-  queryStudents
-} from './studentData'
+import { createFilters, queryStudents } from './studentData'
+import { getLatestTermSummary } from '../services/studentStatsService'
 
 export { getPlaceRoute, PLACE_TYPE_LABELS, PLACE_TYPE_ICONS } from './psgc'
 
-const countsByTerm = new Map()
-
 // Students per PSGC code (region, province/independent city, and
-// city/municipality) in a term: Map<code, count>
-export function getPlaceCounts(term = CURRENT_TERM) {
-  if (!countsByTerm.has(term)) {
-    const request = getStudents(term).then(students => {
-      const counts = new Map()
-      const add = code => {
-        if (code) counts.set(code, (counts.get(code) ?? 0) + 1)
-      }
-      for (const student of students) {
-        add(student.regionCode)
-        add(student.divisionCode)
-        add(student.cityCode)
-      }
-      return counts
-    })
-    request.catch(() => countsByTerm.delete(term))
-    countsByTerm.set(term, request)
+// city/municipality) in the newest uploaded term, from its summary
+// (studentStats, one read for the whole session): Map<code, count>
+export async function getPlaceCounts() {
+  const summary = await getLatestTermSummary()
+  return new Map(Object.entries(summary?.places ?? {}))
+}
+
+// Barangay names as matched between the upload and the PSGC list
+const barangayKey = (parentCode, name) =>
+  `${parentCode}|${String(name ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')}`
+
+// Students per barangay in the newest uploaded term, keyed by barangayKey()
+async function getBarangayCounts() {
+  const summary = await getLatestTermSummary()
+  const counts = new Map()
+  for (const [key, count] of Object.entries(summary?.barangays ?? {})) {
+    const [parentCode, ...name] = key.split('|')
+    const normalized = barangayKey(parentCode, name.join('|'))
+    counts.set(normalized, (counts.get(normalized) ?? 0) + count)
   }
-  return countsByTerm.get(term)
+  return counts
 }
 
 async function withCounts(placesRequest) {
@@ -125,22 +122,16 @@ function getCityBarangays(regionCode, provinceCode, code) {
   return cityBarangays.get(key)
 }
 
+// The barangays of a city/municipality (or of an independent city, whose
+// provinceCode is null), each with its student count from the summary
 export async function getBarangays(regionCode, provinceCode, code) {
-  const { barangays, students } = await getCityBarangays(
-    regionCode,
-    provinceCode,
-    code
-  )
-  const counts = new Map()
-  for (const student of students) {
-    counts.set(
-      student.barangayCode,
-      (counts.get(student.barangayCode) ?? 0) + 1
-    )
-  }
+  const [barangays, counts] = await Promise.all([
+    psgc.getBarangays(regionCode, provinceCode, code),
+    getBarangayCounts()
+  ])
   return barangays.map(barangay => ({
     ...barangay,
-    studentCount: counts.get(barangay.code) ?? 0
+    studentCount: counts.get(barangayKey(code, barangay.name)) ?? 0
   }))
 }
 
