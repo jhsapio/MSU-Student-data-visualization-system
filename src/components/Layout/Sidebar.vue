@@ -20,27 +20,60 @@
 
     <!-- Navigation -->
     <q-list padding class="col">
-      <q-item
-        v-for="item in navItems"
-        :key="item.to"
-        clickable
-        v-ripple
-        :to="item.to"
-      >
-        <q-item-section avatar>
-          <q-icon :name="item.icon" />
-        </q-item-section>
-
-        <q-item-section> {{ item.label }} </q-item-section>
-
-        <q-tooltip
-          v-if="mini && !mobile"
-          anchor="center right"
-          self="center left"
+      <template v-for="item in navItems" :key="item.to">
+        <q-item
+          clickable
+          v-ripple
+          :to="item.to"
+          :active="item.children ? inGroup(item) : undefined"
         >
-          {{ item.label }}
-        </q-tooltip>
-      </q-item>
+          <q-item-section avatar>
+            <q-icon :name="item.icon" />
+          </q-item-section>
+
+          <q-item-section> {{ item.label }} </q-item-section>
+
+          <q-tooltip
+            v-if="mini && !mobile"
+            anchor="center right"
+            self="center left"
+          >
+            {{ item.label }}
+          </q-tooltip>
+        </q-item>
+
+        <!-- Sub-pages stay hidden until the user is inside the group -->
+        <q-slide-transition>
+          <div
+            v-if="item.children && inGroup(item)"
+            :class="{ 'nav-children': !(mini && !mobile) }"
+          >
+            <q-item
+              v-for="child in item.children"
+              :key="child.to"
+              clickable
+              v-ripple
+              dense
+              :to="child.to"
+              class="nav-child"
+            >
+              <q-item-section v-if="mini && !mobile" avatar>
+                <q-icon :name="child.icon" size="20px" />
+              </q-item-section>
+
+              <q-item-section> {{ child.label }} </q-item-section>
+
+              <q-tooltip
+                v-if="mini && !mobile"
+                anchor="center right"
+                self="center left"
+              >
+                {{ child.label }}
+              </q-tooltip>
+            </q-item>
+          </div>
+        </q-slide-transition>
+      </template>
     </q-list>
 
     <q-separator />
@@ -70,7 +103,7 @@
 import { computed } from 'vue'
 import { useAuthStore } from '../../stores/authStore.js'
 import { logoutUser } from '../../services/authService.js'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 const drawer = defineModel()
 defineProps({
@@ -85,16 +118,23 @@ defineProps({
 })
 
 const authStore = useAuthStore()
+const route = useRoute()
 const router = useRouter()
 
 const navItems = computed(() => {
   const items = [
-    { to: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
-    { to: '/explore', icon: 'manage_search', label: 'Custom Search' },
-    { to: '/college-dashboard', icon: 'school', label: 'Colleges' },
-    { to: '/age-distribution', icon: 'cake', label: 'Age Distribution' },
-    { to: '/gpa', icon: 'grading', label: 'GPA and CGPA' },
-    { to: '/address', icon: 'location_on', label: 'Address' },
+    {
+      to: '/dashboard',
+      icon: 'dashboard',
+      label: 'Dashboard',
+      children: [
+        { to: '/college-dashboard', icon: 'school', label: 'Colleges' },
+        { to: '/address', icon: 'location_on', label: 'Home Address' },
+        { to: '/age-distribution', icon: 'cake', label: 'Age' },
+        { to: '/gpa', icon: 'grading', label: 'Grades' },
+        { to: '/explore', icon: 'manage_search', label: 'Custom Search' }
+      ]
+    },
     { to: '/reports', icon: 'description', label: 'Reports' },
     {
       to: '/upload',
@@ -114,6 +154,14 @@ const navItems = computed(() => {
     item => !item.permission || authStore.can(item.permission)
   )
 })
+
+// True when the current page is the group's own page or one of its
+// sub-pages (including nested ones like /address/:region)
+function inGroup(item) {
+  return [item, ...item.children].some(
+    link => route.path === link.to || route.path.startsWith(`${link.to}/`)
+  )
+}
 
 async function handleSignOut() {
   await logoutUser({
@@ -154,5 +202,23 @@ async function handleSignOut() {
 :deep(.q-item.q-router-link--active .q-icon),
 :deep(.q-item.q-item--active .q-icon) {
   color: white !important;
+}
+
+/* Indented sub-list with a vertical guide line, as in the mockup */
+.nav-children {
+  margin: 2px 0 6px 40px;
+  border-left: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+.nav-children .nav-child {
+  min-height: 38px;
+  padding-left: 22px;
+}
+
+/* The active sub-page is marked by bold text, not a filled pill */
+.nav-children :deep(.q-item.nav-child.q-router-link--active),
+.nav-children :deep(.q-item.nav-child.q-item--active) {
+  background-color: transparent !important;
+  font-weight: 700;
 }
 </style>

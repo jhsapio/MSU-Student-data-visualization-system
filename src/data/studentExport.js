@@ -23,7 +23,9 @@ export function searchRows(rows, text) {
   const query = text.trim().toLowerCase()
   return rows.filter(
     row =>
-      row.name.toLowerCase().includes(query) || row.studentId.includes(query)
+      String(row.name ?? '')
+        .toLowerCase()
+        .includes(query) || String(row.studentId ?? '').includes(query)
   )
 }
 

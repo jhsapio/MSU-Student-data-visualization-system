@@ -216,8 +216,13 @@ import {
   colleges,
   collegeStatsState as stats,
   getCollegeSlug,
+  getCollegeYearLevels,
   loadCollegeStats
 } from '../data/collegeStats'
+import {
+  downloadSummaryReport as downloadCardReport,
+  percentOf
+} from '../data/summaryReport'
 import PieChart from '../components/charts/PieChart.vue'
 import NoDataBanner from '../components/NoDataBanner.vue'
 
@@ -328,10 +333,68 @@ const sharePercent = value =>
     ? ((value / totalStudents.value) * 100).toFixed(1)
     : (0).toFixed(1)
 
-// Called when "Download Summary Report" is clicked from a card's menu.
-// Wire this up to your actual export/report-generation logic.
-function downloadSummaryReport(collegeName) {
-  console.log(`Downloading summary report for: ${collegeName}`)
+// "Download Summary Report" in a college card's menu: an Excel file of the
+// college's departments, programs, and year levels for the newest term
+// (see src/data/summaryReport.js)
+const genderColumns = ['Male', 'Female', 'Total', '%']
+const genderRow = (label, node, total) => ({
+  label,
+  values: [
+    node.male,
+    node.female,
+    node.male + node.female,
+    percentOf(node.male + node.female, total)
+  ]
+})
+
+function downloadSummaryReport(collegeLabel) {
+  const college = colleges.find(c => c.label === collegeLabel)
+  const departments = [...college.departments].sort(bySize)
+  downloadCardReport({
+    title: `${college.label} Summary Report`,
+    termLabel: stats.hasData ? stats.termLabel || stats.term : null,
+    total: college.value,
+    stats: [
+      { label: 'College', value: college.name },
+      { label: 'Male', value: college.male },
+      { label: 'Female', value: college.female },
+      {
+        label: 'Share of all students (%)',
+        value: Number(sharePercent(college.value))
+      },
+      {
+        label: 'Change from previous term',
+        value: college.value - college.previousValue
+      }
+    ],
+    sections: [
+      {
+        title: 'Students by Department',
+        columnLabel: 'Department',
+        columns: genderColumns,
+        rows: departments.map(d => genderRow(d.label, d, college.value))
+      },
+      {
+        title: 'Students by Program',
+        columnLabel: 'Program',
+        columns: ['Department', ...genderColumns],
+        rows: departments.flatMap(department =>
+          [...department.programs].sort(bySize).map(program => {
+            const row = genderRow(program.label, program, college.value)
+            return { ...row, values: [department.label, ...row.values] }
+          })
+        )
+      },
+      {
+        title: 'Students by Year Level',
+        columnLabel: 'Year level',
+        columns: genderColumns,
+        rows: getCollegeYearLevels(college).map(year =>
+          genderRow(year.label, year, college.value)
+        )
+      }
+    ]
+  })
 }
 </script>
 
