@@ -178,7 +178,11 @@
       <q-card style="min-width: 380px; border-radius: 16px">
         <q-card-section>
           <div class="text-h6">
-            {{ activeChange.newValue ? 'Reactivate account' : 'Deactivate account' }}?
+            {{
+              activeChange.newValue
+                ? 'Reactivate account'
+                : 'Deactivate account'
+            }}?
           </div>
           <div class="text-grey-7">
             <template v-if="activeChange.newValue">
@@ -290,8 +294,7 @@ const filteredUsers = computed(() => {
       user.name.toLowerCase().includes(query) ||
       user.email.toLowerCase().includes(query)
     const matchesStatus =
-      status === 'all' ||
-      (status === 'active' ? user.isActive : !user.isActive)
+      status === 'all' || (status === 'active' ? user.isActive : !user.isActive)
 
     return matchesSearch && matchesStatus
   })

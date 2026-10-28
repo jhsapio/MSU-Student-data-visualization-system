@@ -260,6 +260,7 @@ import ReportSection from '../components/reports/ReportSection.vue'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from '../stores/authStore'
 import { downloadReportExcel } from '../data/reportExcel'
+import { GPA_FIELDS, getGpaDistribution } from '../data/gpaData'
 import { logActivity } from '../services/activityLogService.js'
 import {
   SEXES,
@@ -356,6 +357,11 @@ const PARTS = [
     label: 'Enrollment Trend',
     note: () => 'Student count per term'
   },
+  {
+    key: 'grades',
+    label: 'Academic Performance (GPA and CGPA)',
+    note: () => 'Students per GPA and CGPA range'
+  },
   // Not in the student records yet: listed, but left unchecked by default
   {
     key: 'status',
@@ -366,12 +372,6 @@ const PARTS = [
   {
     key: 'graduates',
     label: 'Graduates',
-    note: () => 'No data yet',
-    pending: true
-  },
-  {
-    key: 'grades',
-    label: 'Academic Performance (Grades)',
     note: () => 'No data yet',
     pending: true
   }
@@ -469,6 +469,21 @@ function buildSections(snapshot, wanted, students, trend) {
     })
   }
 
+  if (has('grades')) {
+    for (const field of GPA_FIELDS) {
+      sections.push({
+        key: `grades-${field.key}`,
+        title: `Students by ${field.label} (${field.key === 'gpa' ? 'This Term' : 'Cumulative'})`,
+        columnLabel: `${field.label} Range`,
+        rows: getGpaDistribution(students, field.key).map(range => ({
+          id: range.label,
+          label: range.label,
+          total: range.value
+        }))
+      })
+    }
+  }
+
   // Not in the student records yet — listed so the report is complete, and
   // filled in once the upload provides these fields
   if (has('status')) {
@@ -485,14 +500,6 @@ function buildSections(snapshot, wanted, students, trend) {
       title: 'Graduates',
       pending:
         'Will show graduates per college and program once student records include graduation status.'
-    })
-  }
-  if (has('grades')) {
-    sections.push({
-      key: 'grades',
-      title: 'Academic Performance (Grades)',
-      pending:
-        'Will show the GWA distribution once student records include grades.'
     })
   }
   return sections

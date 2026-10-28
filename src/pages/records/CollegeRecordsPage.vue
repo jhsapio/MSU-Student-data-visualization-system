@@ -398,19 +398,26 @@
                 :rules="[unitsRule]"
               />
               <q-input
-                v-model.number="editForm.gwa"
+                v-model.number="editForm.gpa"
                 type="number"
                 outlined
                 dense
-                label="GWA"
+                label="GPA (this term)"
                 min="1"
                 max="3"
                 step="0.01"
-                :rules="[
-                  value =>
-                    (Number.isFinite(value) && value >= 1 && value <= 3) ||
-                    'GWA must be between 1.00 and 3.00'
-                ]"
+                :rules="[gpaRule]"
+              />
+              <q-input
+                v-model.number="editForm.cgpa"
+                type="number"
+                outlined
+                dense
+                label="CGPA"
+                min="1"
+                max="3"
+                step="0.01"
+                :rules="[gpaRule]"
               />
               <q-input
                 v-model="editForm.semesterStatus"
@@ -577,7 +584,8 @@ const editForm = ref({
   load: null,
   required: null,
   earned: null,
-  gwa: null,
+  gpa: null,
+  cgpa: null,
   semesterStatus: '',
   honors: '',
   collegeSlug: '',
@@ -596,6 +604,9 @@ const unitsRule = value =>
   value == null ||
   (Number.isInteger(value) && value >= 0 && value <= 300) ||
   'Enter a whole number from 0 to 300'
+const gpaRule = value =>
+  (Number.isFinite(value) && value >= 1 && value <= 3) ||
+  'Must be between 1.00 and 3.00'
 const addressIndex = ref([])
 const barangayOptions = ref([])
 const loadingBarangays = ref(false)
@@ -951,9 +962,17 @@ const columns = [
     sortable: false
   },
   {
-    name: 'gwa',
-    label: 'GWA',
-    field: row => row.gwa ?? row.cgpa,
+    name: 'gpa',
+    label: 'GPA',
+    field: 'gpa',
+    format: val => (val != null ? val.toFixed(2) : '—'),
+    align: 'right',
+    sortable: true
+  },
+  {
+    name: 'cgpa',
+    label: 'CGPA',
+    field: 'cgpa',
     format: val => (val != null ? val.toFixed(2) : '—'),
     align: 'right',
     sortable: true
@@ -1042,7 +1061,8 @@ async function loadStudentForEdit(student) {
     load: student.load ?? null,
     required: student.required ?? null,
     earned: student.earned ?? null,
-    gwa: student.gwa ?? student.cgpa,
+    gpa: student.gpa ?? null,
+    cgpa: student.cgpa ?? null,
     semesterStatus: student.semesterStatus ?? '',
     honors: student.honors ?? '',
     collegeSlug: student.collegeSlug,

@@ -1,7 +1,9 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
     <!-- HEADER -->
-    <div class="row no-wrap items-center justify-between q-mb-lg header-container">
+    <div
+      class="row no-wrap items-center justify-between q-mb-lg header-container"
+    >
       <div class="col">
         <q-breadcrumbs class="q-mb-sm breadcrumbs">
           <template #separator>
@@ -28,7 +30,10 @@
         </div>
       </div>
 
-      <div v-if="region" class="col-auto column items-end q-gutter-y-sm q-ml-md">
+      <div
+        v-if="region"
+        class="col-auto column items-end q-gutter-y-sm q-ml-md"
+      >
         <q-badge color="maroon" text-color="white" class="total-badge">
           Total: {{ formatNumber(region.studentCount) }} students
         </q-badge>
@@ -54,13 +59,18 @@
       Region not found.
     </div>
 
-    <div v-else-if="children.length === 0" class="text-center text-grey-6 q-pa-xl">
+    <div
+      v-else-if="children.length === 0"
+      class="text-center text-grey-6 q-pa-xl"
+    >
       No province-level data available yet for this region.
     </div>
 
     <q-card v-else class="shadow-1 report-card border-radius-12">
       <q-card-section>
-        <div class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md">
+        <div
+          class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
+        >
           <q-icon name="account_balance" class="text-maroon" size="22px" />
           <span>Provinces &amp; Independent Cities</span>
           <span class="text-caption text-grey-6 q-ml-sm">{{ summary }}</span>
@@ -253,9 +263,24 @@ async function load() {
 watch(() => route.params.region, load, { immediate: true })
 
 const columns = [
-  { name: 'name', label: 'Province / Independent City', field: 'name', align: 'left' },
-  { name: 'studentCount', label: 'Students', field: 'studentCount', align: 'left' },
-  { name: 'percentage', label: 'Percentage', field: 'percentage', align: 'right' },
+  {
+    name: 'name',
+    label: 'Province / Independent City',
+    field: 'name',
+    align: 'left'
+  },
+  {
+    name: 'studentCount',
+    label: 'Students',
+    field: 'studentCount',
+    align: 'left'
+  },
+  {
+    name: 'percentage',
+    label: 'Percentage',
+    field: 'percentage',
+    align: 'right'
+  },
   { name: 'action', label: '', field: 'action', align: 'right' }
 ]
 
@@ -265,10 +290,7 @@ const rows = computed(() => {
   const total = region.value?.studentCount || 0
   const groupOf = child => (child.type === 'province' ? 0 : 1)
   return [...children.value]
-    .sort(
-      (a, b) =>
-        groupOf(a) - groupOf(b) || b.studentCount - a.studentCount
-    )
+    .sort((a, b) => groupOf(a) - groupOf(b) || b.studentCount - a.studentCount)
     .map(child => ({
       ...child,
       percentage: total

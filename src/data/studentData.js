@@ -14,12 +14,12 @@
 // { id, studentId, firstName, lastName, name, sex, age, yearLevel,
 //   collegeSlug, collegeLabel, collegeName, departmentSlug, departmentLabel,
 //   programSlug, programLabel, regionCode, regionName, divisionCode,
-//   divisionName, cityCode, cityName, cgpa }
+//   divisionName, cityCode, cityName, gpa, cgpa }
 // `cityCode`/`cityName` are null when the student's home is a place with no
 // subdivisions directly under a region (e.g. an independent city).
-// `cgpa` is the cumulative grade point average, 1.00 (highest) to 3.00, to two
-// decimals — see CGPA_LIMITS.
-// Edited records (updateStudent) also carry `gwa` (= `cgpa`), `birthdate`,
+// `gpa` is the grade point average for the term and `cgpa` the cumulative one
+// over every term so far, 1.00 (highest) to 3.00, to two decimals — see
+// GPA_LIMITS. Edited records (updateStudent) also carry `birthdate`,
 // `curriculumYear`, `enrollmentStatus`, `load`, `required`, `earned`,
 // `semesterStatus`, `honors`, `barangayCode` and `barangayName`.
 
@@ -59,10 +59,12 @@ const AGE_BUCKET_RANGES = [
 ]
 export const AGE_LIMITS = [17, 30]
 
-// CGPA always falls in this range, failing grades included
-export const CGPA_LIMITS = [1, 3]
+// GPA and CGPA always fall in this range, failing grades included
+export const GPA_LIMITS = [1, 3]
 const CGPA_MEAN = 2.15
 const CGPA_SD = 0.4
+// How far a term's GPA strays from the student's CGPA
+const GPA_SPREAD = 0.25
 
 const LAST_NAMES = [
   'Abdullah',
@@ -183,15 +185,22 @@ function shuffle(random, list) {
   return list
 }
 
-// Normally distributed around CGPA_MEAN, clamped to CGPA_LIMITS and rounded
-// to two decimals. Seeded by student so it doesn't shift the other fields.
-function randomCgpa(seed) {
+const roundGpa = value => {
+  const [min, max] = GPA_LIMITS
+  return Math.round(Math.min(max, Math.max(min, value)) * 100) / 100
+}
+
+// { gpa, cgpa }: the CGPA is normally distributed around CGPA_MEAN, and the
+// term's GPA around the CGPA. Seeded by student so it doesn't shift the other
+// fields. First-years in their first term have no earlier terms, so their
+// CGPA is their GPA.
+function randomGrades(seed, isFirstTerm) {
   const random = createRandom(hashString(seed))
-  const normal =
+  const normal = () =>
     Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
-  const [min, max] = CGPA_LIMITS
-  const cgpa = Math.min(max, Math.max(min, CGPA_MEAN + normal * CGPA_SD))
-  return Math.round(cgpa * 100) / 100
+  const cgpa = roundGpa(CGPA_MEAN + normal() * CGPA_SD)
+  if (isFirstTerm) return { gpa: cgpa, cgpa }
+  return { gpa: roundGpa(cgpa + normal() * GPA_SPREAD), cgpa }
 }
 
 // ---- Home addresses ----
@@ -395,14 +404,9 @@ export async function updateStudent(
   ) {
     throw new Error('Choose a valid year level.')
   }
-  if (
-    typeof updates.gwa !== 'number' ||
-    !Number.isFinite(updates.gwa) ||
-    updates.gwa < CGPA_LIMITS[0] ||
-    updates.gwa > CGPA_LIMITS[1]
-  ) {
+  if (!isValidGpa(updates.gpa) || !isValidGpa(updates.cgpa)) {
     throw new Error(
-      `GWA must be between ${CGPA_LIMITS[0].toFixed(2)} and ${CGPA_LIMITS[1].toFixed(2)}.`
+      `GPA and CGPA must be between ${GPA_LIMITS[0].toFixed(2)} and ${GPA_LIMITS[1].toFixed(2)}.`
     )
   }
   const birthdate = optionalBirthdate(updates.birthdate)
@@ -467,7 +471,6 @@ export async function updateStudent(
     barangayName = barangay.name
   }
 
-  const gwa = Math.round(updates.gwa * 100) / 100
   const editedStudents = readEditedStudents()
   const edits = {
     studentId: editedStudentId,
@@ -482,8 +485,8 @@ export async function updateStudent(
     load,
     required,
     earned,
-    gwa,
-    cgpa: gwa,
+    gpa: roundGpa(updates.gpa),
+    cgpa: roundGpa(updates.cgpa),
     semesterStatus,
     honors,
     collegeSlug: getCollegeSlug(college),
@@ -506,6 +509,12 @@ export async function updateStudent(
   localStorage.setItem(EDITED_STUDENTS_KEY, JSON.stringify(editedStudents))
   return edits
 }
+
+const isValidGpa = value =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  value >= GPA_LIMITS[0] &&
+  value <= GPA_LIMITS[1]
 
 // Optional free-text fields: blank is allowed and saved as ''
 function optionalText(value, label) {
@@ -606,7 +615,10 @@ async function generateTerm(termKey) {
               programSlug,
               programLabel: program.label,
               ...pickPlace(random, homePlaces),
-              cgpa: randomCgpa(`${termKey}/${studentId}/cgpa`)
+              ...randomGrades(
+                `${termKey}/${studentId}/cgpa`,
+                yearIndex === 0 && term.term === 1
+              )
             })
           })
         })

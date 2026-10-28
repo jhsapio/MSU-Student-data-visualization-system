@@ -1,7 +1,9 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
     <!-- HEADER -->
-    <div class="row no-wrap items-center justify-between q-mb-lg header-container">
+    <div
+      class="row no-wrap items-center justify-between q-mb-lg header-container"
+    >
       <div class="col">
         <q-breadcrumbs class="q-mb-sm breadcrumbs">
           <template #separator>
@@ -81,7 +83,9 @@
           <q-icon name="holiday_village" class="text-maroon" size="22px" />
           <span>Barangays</span>
           <span class="text-caption text-grey-6 q-ml-sm">{{
-            barangays.length === 1 ? '1 barangay' : `${barangays.length} barangays`
+            barangays.length === 1
+              ? '1 barangay'
+              : `${barangays.length} barangays`
           }}</span>
         </div>
 
@@ -148,16 +152,18 @@ const barangays = ref([])
 
 async function load() {
   loading.value = true
-  const { region: regionCode, division: divisionCode, city: cityCode } =
-    route.params
+  const {
+    region: regionCode,
+    division: divisionCode,
+    city: cityCode
+  } = route.params
 
-  const [regionData, divisionData, cityData, barangayData] =
-    await Promise.all([
-      getRegion(regionCode),
-      getProvince(regionCode, divisionCode),
-      getCityMunicipality(regionCode, divisionCode, cityCode),
-      getBarangays(regionCode, divisionCode, cityCode)
-    ])
+  const [regionData, divisionData, cityData, barangayData] = await Promise.all([
+    getRegion(regionCode),
+    getProvince(regionCode, divisionCode),
+    getCityMunicipality(regionCode, divisionCode, cityCode),
+    getBarangays(regionCode, divisionCode, cityCode)
+  ])
   region.value = regionData
   division.value = divisionData
   city.value = cityData

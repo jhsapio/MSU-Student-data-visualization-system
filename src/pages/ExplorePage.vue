@@ -559,14 +559,51 @@ function semesterLabelFromKey(termKey) {
 }
 
 const columns = [
-  { name: 'name', label: 'Student Name', field: 'name', align: 'left', sortable: true },
-  { name: 'studentId', label: 'ID Number', field: 'studentId', align: 'left', sortable: true },
+  {
+    name: 'name',
+    label: 'Student Name',
+    field: 'name',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'studentId',
+    label: 'ID Number',
+    field: 'studentId',
+    align: 'left',
+    sortable: true
+  },
   { name: 'sex', label: 'Sex', field: 'sex', align: 'left', sortable: true },
-  { name: 'birthdate', label: 'Birthdate', field: 'birthdate', format: val => val || '—', align: 'left', sortable: true },
+  {
+    name: 'birthdate',
+    label: 'Birthdate',
+    field: 'birthdate',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
   { name: 'age', label: 'Age', field: 'age', align: 'right', sortable: true },
-  { name: 'college', label: 'College', field: 'collegeLabel', align: 'left', sortable: true },
-  { name: 'department', label: 'Department', field: 'departmentLabel', align: 'left', sortable: true },
-  { name: 'program', label: 'Program', field: 'programLabel', align: 'left', sortable: true },
+  {
+    name: 'college',
+    label: 'College',
+    field: 'collegeLabel',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'department',
+    label: 'Department',
+    field: 'departmentLabel',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'program',
+    label: 'Program',
+    field: 'programLabel',
+    align: 'left',
+    sortable: true
+  },
   {
     name: 'curriculumYear',
     label: 'Curriculum Year',
@@ -605,13 +642,42 @@ const columns = [
     align: 'left',
     sortable: true
   },
-  { name: 'load', label: 'Load', field: 'load', format: val => val ?? '—', align: 'right', sortable: false },
-  { name: 'required', label: 'Required', field: 'required', format: val => val ?? '—', align: 'right', sortable: false },
-  { name: 'earned', label: 'Earned', field: 'earned', format: val => val ?? '—', align: 'right', sortable: false },
   {
-    name: 'gwa',
-    label: 'GWA',
-    field: row => row.gwa ?? row.cgpa,
+    name: 'load',
+    label: 'Load',
+    field: 'load',
+    format: val => val ?? '—',
+    align: 'right',
+    sortable: false
+  },
+  {
+    name: 'required',
+    label: 'Required',
+    field: 'required',
+    format: val => val ?? '—',
+    align: 'right',
+    sortable: false
+  },
+  {
+    name: 'earned',
+    label: 'Earned',
+    field: 'earned',
+    format: val => val ?? '—',
+    align: 'right',
+    sortable: false
+  },
+  {
+    name: 'gpa',
+    label: 'GPA',
+    field: 'gpa',
+    format: val => (val != null ? val.toFixed(2) : '—'),
+    align: 'right',
+    sortable: true
+  },
+  {
+    name: 'cgpa',
+    label: 'CGPA',
+    field: 'cgpa',
     format: val => (val != null ? val.toFixed(2) : '—'),
     align: 'right',
     sortable: true
@@ -624,8 +690,22 @@ const columns = [
     align: 'left',
     sortable: true
   },
-  { name: 'honors', label: 'Honors', field: 'honors', format: val => val || '—', align: 'left', sortable: true },
-  { name: 'barangay', label: 'Barangay', field: 'barangayName', format: val => val || '—', align: 'left', sortable: true },
+  {
+    name: 'honors',
+    label: 'Honors',
+    field: 'honors',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'barangay',
+    label: 'Barangay',
+    field: 'barangayName',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
   {
     name: 'city',
     label: 'City / Municipality',
@@ -634,8 +714,22 @@ const columns = [
     align: 'left',
     sortable: true
   },
-  { name: 'province', label: 'Province', field: 'divisionName', format: val => val || '—', align: 'left', sortable: true },
-  { name: 'region', label: 'Region', field: 'regionName', format: val => val || '—', align: 'left', sortable: true }
+  {
+    name: 'province',
+    label: 'Province',
+    field: 'divisionName',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  },
+  {
+    name: 'region',
+    label: 'Region',
+    field: 'regionName',
+    format: val => val || '—',
+    align: 'left',
+    sortable: true
+  }
 ]
 
 function exportCsv() {

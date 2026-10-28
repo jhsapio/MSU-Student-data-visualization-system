@@ -82,11 +82,13 @@ const routes = [
         meta: { requiresAuth: true }
       },
       {
-        path: 'grade-distribution',
-        name: 'grade-distribution',
-        component: () => import('../pages/GradeDistributionPage.vue'),
+        path: 'gpa',
+        name: 'gpa',
+        component: () => import('../pages/GpaPage.vue'),
         meta: { requiresAuth: true }
       },
+      // Old bookmarks of the removed Grades by Subject page
+      { path: 'grade-distribution', redirect: { name: 'gpa' } },
       {
         path: 'upload',
         name: 'upload',

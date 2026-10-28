@@ -140,7 +140,7 @@
           icon="person_add"
           label="Create User"
           :loading="loading"
-           @click="submit"
+          @click="submit"
         />
       </q-card-actions>
     </q-card>
@@ -184,12 +184,18 @@ const statusOptions = [
 ]
 
 async function submit() {
-
-  if (!form.firstName || !form.lastName || !form.email || !form.password || !form.role || !form.college) {
-   $q.notify({
-  type: 'negative',
-  message: 'Please complete all required fields.'
-})
+  if (
+    !form.firstName ||
+    !form.lastName ||
+    !form.email ||
+    !form.password ||
+    !form.role ||
+    !form.college
+  ) {
+    $q.notify({
+      type: 'negative',
+      message: 'Please complete all required fields.'
+    })
     return
   }
 
@@ -203,39 +209,37 @@ async function submit() {
 
   if (form.password !== confirmPassword.value) {
     $q.notify({
-  type: 'negative',
-  message: 'Passwords do not match.'
-})
+      type: 'negative',
+      message: 'Passwords do not match.'
+    })
     return
   }
 
   loading.value = true
 
   try {
-  console.log("Sending user data...")
-  console.log(form)
+    console.log('Sending user data...')
+    console.log(form)
 
-  await createUser(form)
+    await createUser(form)
 
-  console.log("User created successfully!")
+    console.log('User created successfully!')
 
-  $q.notify({
-  type: 'positive',
-  message: 'User created successfully.'
-})
-
-  emit('created')
-  dialog.value = false
-
-} catch (error) {
     $q.notify({
-  type: 'negative',
-  message: error.message || 'Unable to create user.'
-})
+      type: 'positive',
+      message: 'User created successfully.'
+    })
+
+    emit('created')
+    dialog.value = false
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to create user.'
+    })
   } finally {
     loading.value = false
   }
-
 }
 </script>
 
@@ -244,4 +248,3 @@ async function submit() {
   border-radius: 18px;
 }
 </style>
-

@@ -30,13 +30,24 @@ const db = admin.firestore()
 const auth = admin.auth()
 
 async function confirm(prompt) {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
-  return new Promise(resolve => rl.question(prompt, ans => { rl.close(); resolve(ans.toLowerCase().startsWith('y')) }))
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout
+  })
+  return new Promise(resolve =>
+    rl.question(prompt, ans => {
+      rl.close()
+      resolve(ans.toLowerCase().startsWith('y'))
+    })
+  )
 }
 
 async function main() {
   console.log('Scanning Firestore for users with `rejected: true`...')
-  const snapshot = await db.collection('users').where('rejected', '==', true).get()
+  const snapshot = await db
+    .collection('users')
+    .where('rejected', '==', true)
+    .get()
 
   if (snapshot.empty) {
     console.log('No rejected users found.')
@@ -46,14 +57,20 @@ async function main() {
   const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
 
   console.log(`Found ${users.length} rejected user(s):`)
-  users.forEach(u => console.log(`- uid=${u.id} email=${u.email || '<no email>'}`))
+  users.forEach(u =>
+    console.log(`- uid=${u.id} email=${u.email || '<no email>'}`)
+  )
 
   if (!doDelete) {
-    console.log('\nDry run (no deletions). To actually delete, re-run with `--delete` flag.')
+    console.log(
+      '\nDry run (no deletions). To actually delete, re-run with `--delete` flag.'
+    )
     process.exit(0)
   }
 
-  const ok = await confirm('\nThis will DELETE these Auth users. Continue? (y/N) ')
+  const ok = await confirm(
+    '\nThis will DELETE these Auth users. Continue? (y/N) '
+  )
   if (!ok) {
     console.log('Aborted.')
     process.exit(0)
@@ -67,7 +84,10 @@ async function main() {
         await db.collection('users').doc(u.id).delete()
         console.log(`Removed Firestore doc for ${u.id}`)
       } else {
-        await db.collection('users').doc(u.id).update({ deletedAt: admin.firestore.FieldValue.serverTimestamp() })
+        await db
+          .collection('users')
+          .doc(u.id)
+          .update({ deletedAt: admin.firestore.FieldValue.serverTimestamp() })
         console.log(`Marked Firestore doc deletedAt for ${u.id}`)
       }
     } catch (err) {
@@ -79,4 +99,7 @@ async function main() {
   process.exit(0)
 }
 
-main().catch(err => { console.error(err); process.exit(1) })
+main().catch(err => {
+  console.error(err)
+  process.exit(1)
+})
