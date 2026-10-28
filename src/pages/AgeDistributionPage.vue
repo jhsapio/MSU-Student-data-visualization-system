@@ -8,8 +8,17 @@
     <div class="text-h5 text-weight-bold">Age Distribution</div>
     <div class="text-subtitle2 text-grey-7">
       Student population breakdown by age and gender ·
-      {{ formatNumber(stats.total) }} students
+      {{ formatNumber(stats.total) }} students<template v-if="summary">
+        · {{ summary.termLabel }}</template
+      >
     </div>
+
+    <NoDataBanner
+      class="q-mt-md"
+      :loading="loading"
+      :error="loadError"
+      :has-data="!!summary"
+    />
 
     <div class="row q-col-gutter-md q-mt-md">
       <div v-for="tile in statTiles" :key="tile.label" class="col-6 col-md-3">
@@ -47,33 +56,51 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
-  ageGroups,
   CORE_AGE_RANGE,
   getAgeStats,
   isCoreAge,
   shareOf
 } from '../data/ageData'
+import { getLatestTermSummary } from '../services/studentStatsService'
+import { ageGroupsFromSummary } from '../utils/termSummary'
 import AgeHistogram from '../components/charts/AgeHistogram.vue'
+import NoDataBanner from '../components/NoDataBanner.vue'
+
+// Ages from the newest uploaded term's summary (all 0 before any upload)
+const summary = ref(null)
+const loading = ref(true)
+const loadError = ref(false)
+getLatestTermSummary()
+  .then(latest => {
+    summary.value = latest
+  })
+  .catch(() => {
+    loadError.value = true
+  })
+  .finally(() => {
+    loading.value = false
+  })
+const ageGroups = computed(() => ageGroupsFromSummary(summary.value?.byAge))
 
 const formatNumber = n => n.toLocaleString('en-US')
 const formatPercent = n => n.toFixed(1) + '%'
 
-const stats = computed(() => getAgeStats(ageGroups))
+const stats = computed(() => getAgeStats(ageGroups.value))
 
 const [coreMin, coreMax] = CORE_AGE_RANGE
 
 const statTiles = computed(() => [
   {
     label: 'Median Age',
-    value: stats.value.median,
+    value: stats.value.total ? stats.value.median : '—',
     sub: 'half of students are this age or younger'
   },
   {
     label: 'Most Common Age',
-    value: stats.value.mode,
-    sub: `${formatNumber(Math.max(...ageGroups.map(g => g.value)))} students`
+    value: stats.value.total ? stats.value.mode : '—',
+    sub: `${formatNumber(Math.max(...ageGroups.value.map(g => g.value)))} students`
   },
   {
     label: `Ages ${coreMin}–${coreMax}`,
@@ -82,17 +109,17 @@ const statTiles = computed(() => [
   },
   {
     label: `Ages ${coreMax + 3} and Above`,
-    value: formatPercent(shareOf(ageGroups, g => g.age >= coreMax + 3)),
+    value: formatPercent(shareOf(ageGroups.value, g => g.age >= coreMax + 3)),
     sub: 'older / returning students'
   }
 ])
 
 // Adds female count and share of all students
 const tableRows = computed(() =>
-  ageGroups.map(group => ({
+  ageGroups.value.map(group => ({
     ...group,
     female: group.value - group.male,
-    share: (group.value / stats.value.total) * 100,
+    share: stats.value.total ? (group.value / stats.value.total) * 100 : 0,
     isCore: isCoreAge(group)
   }))
 )

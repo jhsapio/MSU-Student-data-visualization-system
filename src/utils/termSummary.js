@@ -11,6 +11,7 @@
 //   standing:  { Regular, Irregular },
 //   endStatus: { Completed, Dropped, LOA, Graduated },
 //   grades,                       // see emptyGrades()
+//   gradesByYear, gradesBySex, improved, // see emptyGradeDetail()
 //   colleges: {
 //     CBAA: { ...counts, grades, departments: {
 //       'accountancy-department': { ...counts, grades, programs: {
@@ -72,13 +73,35 @@ function addToCounts(counts, student) {
     ages[ageGroupIndex(student.age)]++
   }
   bump(counts.standing, student.standing)
+  addGrades(counts.grades, student)
+}
+
+function addGrades(grades, student) {
   for (const field of ['gpa', 'cgpa']) {
     const value = student[field]
     if (!Number.isFinite(value)) continue
-    const grade = counts.grades[field]
+    const grade = grades[field]
     grade.sum += value
     grade.count++
     grade.ranges[gpaRangeIndex(value)]++
+  }
+}
+
+// Grades split by year level and by sex, and how many students did better
+// this term than their CGPA (for the GPA page); kept for the whole term and
+// per college only, to keep the summary small
+const emptyGradeDetail = () => ({
+  gradesByYear: {},
+  gradesBySex: {},
+  improved: { better: 0, both: 0 }
+})
+
+function addGradeDetail(node, student) {
+  addGrades((node.gradesByYear[student.yearLevel] ??= emptyGrades()), student)
+  addGrades((node.gradesBySex[student.sex] ??= emptyGrades()), student)
+  if (Number.isFinite(student.gpa) && Number.isFinite(student.cgpa)) {
+    node.improved.both++
+    if (student.gpa < student.cgpa) node.improved.better++
   }
 }
 
@@ -87,6 +110,7 @@ function addToCounts(counts, student) {
 export function buildTermSummary(students) {
   const summary = {
     ...emptyCounts(),
+    ...emptyGradeDetail(),
     byAge: {},
     enrollmentStatus: {},
     endStatus: {},
@@ -96,6 +120,7 @@ export function buildTermSummary(students) {
   }
   for (const student of students) {
     addToCounts(summary, student)
+    addGradeDetail(summary, student)
     const sexKey = student.sex === 'Male' ? 'male' : 'female'
     if (Number.isInteger(student.age)) {
       const age = (summary.byAge[student.age] ??= { male: 0, female: 0 })
@@ -106,9 +131,11 @@ export function buildTermSummary(students) {
 
     const college = (summary.colleges[student.collegeLabel] ??= {
       ...emptyCounts(),
+      ...emptyGradeDetail(),
       departments: {}
     })
     addToCounts(college, student)
+    addGradeDetail(college, student)
     const department = (college.departments[student.departmentSlug] ??= {
       ...emptyCounts(),
       programs: {}
