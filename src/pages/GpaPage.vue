@@ -29,7 +29,8 @@
       <div class="col-12 col-sm-6 col-md-3">
         <q-select
           v-model="termKey"
-          :options="TERMS"
+          :options="termOptions"
+          :disable="!hasData"
           option-value="key"
           option-label="label"
           emit-value
@@ -43,9 +44,12 @@
       </div>
     </div>
 
-    <q-banner v-if="loadError" class="bg-red-1 text-negative q-mt-md" rounded>
-      Couldn't load student records. Try reloading the page.
-    </q-banner>
+    <NoDataBanner
+      class="q-mt-md"
+      :loading="loading"
+      :error="loadError"
+      :has-data="hasData"
+    />
 
     <div class="row q-col-gutter-md q-mt-sm">
       <div v-for="tile in statTiles" :key="tile.label" class="col-6 col-md-3">
@@ -170,19 +174,15 @@ import {
   PointElement,
   Tooltip
 } from 'chart.js'
-import { colleges } from '../data/collegeData'
 import {
-  TERMS,
-  CURRENT_TERM,
-  YEAR_LEVELS,
-  getStudents
-} from '../data/studentData'
-import {
-  GPA_FIELDS,
-  getAveragesBy,
-  getGpaDistribution,
-  getGpaStats
-} from '../data/gpaData'
+  colleges,
+  getDepartmentSlug,
+  getProgramSlug
+} from '../data/collegeData'
+import { GPA_FIELDS, GPA_RANGES } from '../data/gpaData'
+import { listTermSummaries } from '../services/studentStatsService'
+import { averageOf, estimateMedian } from '../utils/termSummary'
+import NoDataBanner from '../components/NoDataBanner.vue'
 
 ChartJS.register(
   BarElement,
@@ -201,16 +201,15 @@ const formatGpa = n => (n ? n.toFixed(2) : '—')
 const formatPercent = n => (n * 100).toFixed(1) + '%'
 
 // ---- Data ----
-// Every term is loaded once, for the per-term averages
-const studentsByTerm = ref({})
+// Every uploaded term's summary (one small read per term): grades per
+// college, program, year level, and sex, so no student records are read
+const summaries = ref([]) // newest first
 const loading = ref(true)
 const loadError = ref(false)
 
-Promise.all(TERMS.map(term => getStudents(term.key)))
-  .then(results => {
-    studentsByTerm.value = Object.fromEntries(
-      TERMS.map((term, i) => [term.key, results[i]])
-    )
+listTermSummaries()
+  .then(list => {
+    summaries.value = list
   })
   .catch(() => {
     loadError.value = true
@@ -219,9 +218,18 @@ Promise.all(TERMS.map(term => getStudents(term.key)))
     loading.value = false
   })
 
-const termKey = ref(CURRENT_TERM)
+const hasData = computed(() => summaries.value.length > 0)
+const termOptions = computed(() =>
+  summaries.value.map(s => ({ key: s.key, label: s.termLabel || s.key }))
+)
+const termKey = ref(null)
+watch(termOptions, options => {
+  if (!options.some(o => o.key === termKey.value)) {
+    termKey.value = options[0]?.key ?? null
+  }
+})
 const termLabel = computed(
-  () => TERMS.find(term => term.key === termKey.value)?.label ?? ''
+  () => termOptions.value.find(term => term.key === termKey.value)?.label ?? ''
 )
 
 // ---- Filters ----
@@ -231,48 +239,50 @@ const collegeOptions = [
   ...colleges.map(college => ({ label: college.label, value: college.label }))
 ]
 
-const inCollege = students =>
-  collegeFilter.value
-    ? students.filter(student => student.collegeLabel === collegeFilter.value)
-    : students
-
-const students = computed(() =>
-  inCollege(studentsByTerm.value[termKey.value] ?? [])
+// The part of a term's summary the filters select: the whole term, or one
+// college
+const scopeOf = summary =>
+  collegeFilter.value ? summary?.colleges?.[collegeFilter.value] : summary
+const scope = computed(
+  () => scopeOf(summaries.value.find(s => s.key === termKey.value)) ?? {}
 )
+const studentCount = computed(() => scope.value.total ?? 0)
 
 const filterSummary = computed(() => {
   const college = collegeFilter.value ? ` · ${collegeFilter.value}` : ''
-  return `${termLabel.value}${college} · ${formatNumber(students.value.length)} students`
+  return `${termLabel.value}${college} · ${formatNumber(studentCount.value)} students`
 })
 
 // ---- Summary ----
-const gpaStats = computed(() => getGpaStats(students.value, 'gpa'))
-const cgpaStats = computed(() => getGpaStats(students.value, 'cgpa'))
+const statsOf = grade => ({
+  total: grade?.count ?? 0,
+  average: averageOf(grade) ?? 0,
+  median: estimateMedian(grade) ?? 0
+})
+const gpaStats = computed(() => statsOf(scope.value.grades?.gpa))
+const cgpaStats = computed(() => statsOf(scope.value.grades?.cgpa))
 
 // Students whose GPA this term is better (lower) than their CGPA
 const improvedShare = computed(() => {
-  const graded = students.value.filter(
-    s => Number.isFinite(s.gpa) && Number.isFinite(s.cgpa)
-  )
-  if (!graded.length) return 0
-  return graded.filter(s => s.gpa < s.cgpa).length / graded.length
+  const { better = 0, both = 0 } = scope.value.improved ?? {}
+  return both ? better / both : 0
 })
 
 const statTiles = computed(() => [
   {
     label: 'Students',
-    value: formatNumber(students.value.length),
+    value: formatNumber(studentCount.value),
     sub: termLabel.value
   },
   {
     label: 'Average GPA',
     value: formatGpa(gpaStats.value.average),
-    sub: `median ${formatGpa(gpaStats.value.median)}`
+    sub: `median ≈ ${formatGpa(gpaStats.value.median)}`
   },
   {
     label: 'Average CGPA',
     value: formatGpa(cgpaStats.value.average),
-    sub: `median ${formatGpa(cgpaStats.value.median)}`
+    sub: `median ≈ ${formatGpa(cgpaStats.value.median)}`
   },
   {
     label: 'GPA Better than CGPA',
@@ -282,19 +292,18 @@ const statTiles = computed(() => [
 ])
 
 // ---- Distribution chart ----
-const distributionChartData = computed(() => {
-  const datasets = GPA_FIELDS.map(field => ({
+const distributionChartData = computed(() => ({
+  labels: GPA_RANGES.map(range => range.label),
+  datasets: GPA_FIELDS.map(field => ({
     label: field.label,
-    data: getGpaDistribution(students.value, field.key).map(g => g.value),
+    data: GPA_RANGES.map(
+      (_, i) => scope.value.grades?.[field.key]?.ranges?.[i] ?? 0
+    ),
     backgroundColor: COLORS[field.key],
     borderRadius: 4,
     maxBarThickness: 40
   }))
-  return {
-    labels: getGpaDistribution([]).map(g => g.label),
-    datasets
-  }
-})
+}))
 
 const distributionChartOptions = {
   responsive: true,
@@ -307,7 +316,7 @@ const distributionChartOptions = {
         label: context => {
           const count = context.parsed.y
           const field = GPA_FIELDS[context.datasetIndex].key
-          const total = getGpaStats(students.value, field).total
+          const total = scope.value.grades?.[field]?.count ?? 0
           const share = total ? ((count / total) * 100).toFixed(1) : '0.0'
           return `${context.dataset.label}: ${formatNumber(count)} students · ${share}%`
         }
@@ -328,17 +337,16 @@ const distributionChartOptions = {
 }
 
 // ---- Trend chart ----
-// TERMS is newest first; the chart reads oldest to newest
+// Summaries are newest first; the chart reads oldest to newest
 const trendChartData = computed(() => {
-  const terms = [...TERMS].reverse()
+  const terms = [...summaries.value].reverse()
   return {
-    labels: terms.map(term => term.label),
+    labels: terms.map(term => term.termLabel || term.key),
     datasets: GPA_FIELDS.map(field => ({
       label: `Average ${field.label}`,
       data: terms.map(term => {
-        const termStudents = inCollege(studentsByTerm.value[term.key] ?? [])
-        const { total, average } = getGpaStats(termStudents, field.key)
-        return total ? Math.round(average * 100) / 100 : null
+        const average = averageOf(scopeOf(term)?.grades?.[field.key])
+        return average === null ? null : Math.round(average * 100) / 100
       }),
       borderColor: COLORS[field.key],
       backgroundColor: COLORS[field.key],
@@ -371,33 +379,79 @@ const trendChartOptions = {
 }
 
 // ---- Group table ----
+// Each group's rows come from the selected scope of the summary:
+// [{ key, label, name, count, grades }]
+const YEAR_LEVELS = ['1st Year', '2nd Year', '3rd Year', '4th Year']
+const collegeByLabel = new Map(colleges.map(c => [c.label, c]))
+const programNames = new Map(
+  colleges.flatMap(college =>
+    college.departments.flatMap(department =>
+      department.programs.map(program => [
+        `${college.label}/${getDepartmentSlug(department)}/${getProgramSlug(program)}`,
+        { label: program.label, name: `${college.label} · ${department.label}` }
+      ])
+    )
+  )
+)
 const GROUPS = {
   college: {
     label: 'College',
-    of: s => ({
-      key: s.collegeLabel,
-      label: s.collegeLabel,
-      name: s.collegeName
-    })
+    rows: (_scope, summary) =>
+      Object.entries(summary?.colleges ?? {}).map(([label, counts]) => ({
+        key: label,
+        label,
+        name: collegeByLabel.get(label)?.name ?? '',
+        count: counts.total,
+        grades: counts.grades
+      }))
   },
   program: {
     label: 'Program',
-    of: s => ({
-      key: `${s.collegeSlug}/${s.departmentSlug}/${s.programSlug}`,
-      label: s.programLabel,
-      name: `${s.collegeLabel} · ${s.departmentLabel}`
-    })
+    rows: (_scope, summary) => {
+      const collegeEntries = collegeFilter.value
+        ? [[collegeFilter.value, summary?.colleges?.[collegeFilter.value]]]
+        : Object.entries(summary?.colleges ?? {})
+      return collegeEntries.flatMap(([collegeLabel, college]) =>
+        Object.entries(college?.departments ?? {}).flatMap(
+          ([departmentSlug, department]) =>
+            Object.entries(department.programs ?? {}).map(
+              ([programSlug, counts]) => {
+                const key = `${collegeLabel}/${departmentSlug}/${programSlug}`
+                const names = programNames.get(key)
+                return {
+                  key,
+                  label: names?.label ?? programSlug,
+                  name: names?.name ?? collegeLabel,
+                  count: counts.total,
+                  grades: counts.grades
+                }
+              }
+            )
+        )
+      )
+    }
   },
   yearLevel: {
     label: 'Year Level',
-    of: s => ({
-      key: s.yearLevel,
-      label: YEAR_LEVELS[s.yearLevel - 1] ?? `Year ${s.yearLevel}`
-    })
+    rows: scope =>
+      Object.entries(scope.gradesByYear ?? {}).map(([year, grades]) => ({
+        key: year,
+        label: YEAR_LEVELS[year - 1] ?? `Year ${year}`,
+        count:
+          (scope.byYear?.[year]?.male ?? 0) +
+          (scope.byYear?.[year]?.female ?? 0),
+        grades
+      }))
   },
   sex: {
     label: 'Sex',
-    of: s => ({ key: s.sex, label: s.sex })
+    rows: scope =>
+      Object.entries(scope.gradesBySex ?? {}).map(([sex, grades]) => ({
+        key: sex,
+        label: sex,
+        count: sex === 'Male' ? scope.male : scope.female,
+        grades
+      }))
   }
 }
 const groupOptions = Object.entries(GROUPS).map(([value, group]) => ({
@@ -412,8 +466,19 @@ watch(collegeFilter, college => {
 })
 
 const groupLabel = computed(() => GROUPS[groupBy.value].label)
+// Best (lowest) average GPA first
 const groupRows = computed(() =>
-  getAveragesBy(students.value, GROUPS[groupBy.value].of)
+  GROUPS[groupBy.value]
+    .rows(
+      scope.value,
+      summaries.value.find(s => s.key === termKey.value)
+    )
+    .map(({ grades, ...row }) => ({
+      ...row,
+      gpa: averageOf(grades?.gpa) ?? 0,
+      cgpa: averageOf(grades?.cgpa) ?? 0
+    }))
+    .sort((a, b) => (a.gpa || 9) - (b.gpa || 9))
 )
 
 const columns = computed(() => [

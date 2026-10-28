@@ -6,6 +6,12 @@
       <q-breadcrumbs-el :label="college?.label || 'Unknown College'" />
     </q-breadcrumbs>
 
+    <NoDataBanner
+      :loading="stats.loading"
+      :error="stats.error"
+      :has-data="stats.hasData"
+    />
+
     <div class="row items-center justify-between q-mb-lg">
       <div>
         <div class="row items-center no-wrap page-title">
@@ -368,13 +374,19 @@ import {
   getCollegeBySlug,
   getCollegeHistory,
   getCollegeYearLevels,
-  getDepartmentSlug
-} from '../../data/collegeData'
+  getDepartmentSlug,
+  collegeStatsState as stats,
+  loadCollegeStats
+} from '../../data/collegeStats'
+import NoDataBanner from '../../components/NoDataBanner.vue'
 import PieChart from '../../components/charts/PieChart.vue'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
 const route = useRoute()
+
+// Counts from the newest uploaded term
+loadCollegeStats()
 const router = useRouter()
 
 const showYearTable = ref(false)

@@ -15,6 +15,8 @@ rules_version = '2';
 //   delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
 //   and an admin approves or rejects it. Approved requests hide the record.
+// - studentStats: one summary of counts per term, written on import and read
+//   by every dashboard.
 // - Everything else is denied until a feature adds its own rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -159,6 +161,23 @@ service cloud.firestore {
         && request.resource.data.uploadedAt == request.time;
 
       allow update, delete: if false;
+    }
+
+    // One summary per term (see src/utils/termSummary.js): the counts every
+    // dashboard reads, so a page reads one document instead of every
+    // student. Written by the same roles that import students, in the same
+    // transaction as the students it counts. Never deleted from the app.
+    match /studentStats/{term} {
+      allow read: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker']);
+
+      allow create, update: if hasRole(['admin', 'registrar'])
+        && request.resource.data.term == term
+        && request.resource.data.total is int
+        && request.resource.data.total >= 0
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
     }
 
     match /activityLogs/{logId} {

@@ -326,7 +326,9 @@ function clearFilters() {
 }
 
 const termLabel = computed(
-  () => TERMS.find(term => term.key === filters.value.term)?.label ?? ''
+  () =>
+    TERMS.find(term => term.key === (filters.value.term ?? TERMS[0]?.key))
+      ?.label ?? ''
 )
 
 // ---- Querying ----

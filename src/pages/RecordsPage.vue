@@ -100,25 +100,31 @@ import { computed, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
 import { colleges, getCollegeSlug } from '../data/collegeData'
-import { CURRENT_TERM, TERMS, getStudents } from '../data/studentData'
+import { getLatestTermSummary } from '../services/studentStatsService'
 
 const router = useRouter()
 const $q = useQuasar()
 
 const search = ref('')
 
-// Largest colleges first (copied so the shared list keeps its order)
-const collegesBySize = [...colleges].sort((a, b) => b.value - a.value)
+// Largest colleges first (by this term's students; copied so the shared
+// list keeps its order)
+const collegesBySize = computed(() =>
+  [...colleges].sort(
+    (a, b) =>
+      (studentCounts.value[b.label] ?? 0) - (studentCounts.value[a.label] ?? 0)
+  )
+)
 
 const filteredColleges = computed(() => {
   const q = (search.value ?? '').trim().toLowerCase()
-  if (!q) return collegesBySize
-  return collegesBySize.filter(
+  if (!q) return collegesBySize.value
+  return collegesBySize.value.filter(
     c => c.label.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
   )
 })
 
-const currentTermLabel = TERMS.find(term => term.key === CURRENT_TERM)?.label
+const currentTermLabel = ref('')
 
 const programCount = college =>
   college.departments.reduce((sum, dept) => sum + dept.programs.length, 0)
@@ -143,19 +149,21 @@ const blend = (hex, amount) =>
 const headerBackground = hex =>
   `linear-gradient(135deg, ${blend(hex, 0.22)} 0%, ${blend(hex, 0.05)} 100%)`
 
-// Counted from the student records themselves, so each card matches the
-// number of rows on that college's records page
+// Students per college in the newest uploaded term, from its summary (one
+// read), so each card matches that college's records page
 const loading = ref(true)
 const studentCounts = ref({})
 
 onMounted(async () => {
   try {
-    const students = await getStudents(CURRENT_TERM)
-    const counts = {}
-    for (const student of students) {
-      counts[student.collegeLabel] = (counts[student.collegeLabel] ?? 0) + 1
-    }
-    studentCounts.value = counts
+    const summary = await getLatestTermSummary()
+    currentTermLabel.value = summary?.termLabel ?? ''
+    studentCounts.value = Object.fromEntries(
+      Object.entries(summary?.colleges ?? {}).map(([label, counts]) => [
+        label,
+        counts.total
+      ])
+    )
   } catch (error) {
     $q.notify({
       type: 'negative',

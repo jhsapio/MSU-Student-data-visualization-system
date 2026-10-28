@@ -250,6 +250,16 @@
             </div>
           </div>
 
+          <!-- Repeated next to the buttons so a failed import can't be missed -->
+          <div
+            v-if="uploadError"
+            class="row items-start no-wrap q-gutter-x-sm text-red-9 q-mt-lg"
+            role="alert"
+          >
+            <q-icon name="error" size="20px" class="q-mt-xs" />
+            <div>{{ uploadError }}</div>
+          </div>
+
           <div class="row justify-between q-gutter-sm q-mt-lg">
             <q-btn
               flat
@@ -259,19 +269,27 @@
               :disable="uploading"
               @click="reset"
             />
+            <!-- After a partial import: re-check the file, skip what was
+                 saved, and import the rest -->
             <q-btn
+              v-if="uploadError && uploadedCount > 0"
+              unelevated
+              no-caps
+              color="maroon"
+              icon="refresh"
+              label="Retry remaining records"
+              :loading="uploading || processing"
+              @click="retryUpload"
+            />
+            <q-btn
+              v-else
               unelevated
               no-caps
               color="maroon"
               icon="cloud_upload"
               :label="`Import ${formatNumber(result.records.length)} records`"
               :loading="uploading"
-              :disable="
-                !result.records.length ||
-                uploaded ||
-                uploading ||
-                (uploadError && uploadedCount > 0)
-              "
+              :disable="!result.records.length || uploaded || uploading"
               @click="startUpload"
             />
           </div>
@@ -391,6 +409,14 @@ function onDrop(event) {
   if (!dropped) return
   file.value = dropped
   processFile(dropped)
+}
+
+// Re-reads the same file: records saved before the error are found in the
+// database and skipped, so only the rest are imported
+async function retryUpload() {
+  if (!file.value) return
+  await processFile(file.value)
+  if (result.value?.records.length) await startUpload()
 }
 
 async function startUpload() {

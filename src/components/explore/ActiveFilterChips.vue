@@ -56,7 +56,7 @@ const chips = computed(() => {
   const add = (key, icon, label, clear) =>
     chips.push({ key, icon, label, clear, removable: Boolean(clear) })
 
-  const term = TERMS.find(item => item.key === f.term)
+  const term = TERMS.find(item => item.key === (f.term ?? TERMS[0]?.key))
   if (term) add('term', 'event', term.label, null)
 
   const college = colleges.find(item => getCollegeSlug(item) === f.college)

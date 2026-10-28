@@ -4,12 +4,20 @@ import {
   documentId,
   getDocs,
   query,
+  runTransaction,
   where,
-  writeBatch,
   doc,
   serverTimestamp
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/config.js'
+import {
+  buildTermSummary,
+  mergeSummaries,
+  readSummaryDoc,
+  storedSummaryDoc
+} from '../utils/termSummary.js'
+import { clearStatsCache } from './studentStatsService.js'
+import { clearStudentCache } from '../data/studentData.js'
 import {
   colleges,
   getCollegeSlug,
@@ -19,8 +27,11 @@ import {
 import { getSearchIndex } from '../data/psgc.js'
 
 const STUDENTS = 'students'
+const STUDENT_STATS = 'studentStats'
 const MAX_FILE_SIZE = 20 * 1024 * 1024
-const BATCH_SIZE = 500
+// Students written per transaction, leaving room under Firestore's
+// 500-write limit for the term summaries written with them
+const BATCH_SIZE = 450
 const LOOKUP_BATCH_SIZE = 30
 
 const HEADER_ALIASES = {
@@ -49,6 +60,13 @@ const HEADER_ALIASES = {
   province: ['province'],
   region: ['region'],
   enrollmentStatus: ['enrollment status', 'status'],
+  attended: ['attended', 'terms attended', 'semesters attended'],
+  standing: ['regular / irregular', 'regular irregular', 'academic standing'],
+  endStatus: [
+    'status at end of semester',
+    'end of semester status',
+    'end status'
+  ],
   graduated: ['graduated'],
   dateGraduated: ['date graduated', 'graduation date'],
   gpa: ['gpa', 'term gpa', 'semester gpa', 'semestral gpa', 'sem gpa'],
@@ -185,6 +203,66 @@ function parseYearLevel(value) {
   const name = Object.keys(names).find(word => text.startsWith(word))
   const number = name ? names[name] : Number(text.match(/\d+/)?.[0])
   return Number.isInteger(number) && number >= 1 && number <= 5 ? number : null
+}
+
+// The Registrar's "Attended" column, e.g.
+// "4-1st semester; 3-2nd semester; 1-Summer; " = how many 1st semesters,
+// 2nd semesters, and summers the student has attended, this term included.
+// Returns null when the text has none of them.
+function parseAttended(value) {
+  const text = normalizeValue(value).toLowerCase()
+  // Adds up every match, e.g. "1-2nd summer; 2-Summer" is 3 summers
+  const count = pattern =>
+    [...text.matchAll(pattern)].reduce((total, [, n]) => total + Number(n), 0)
+  const attended = {
+    first: count(/(\d+)\s*-\s*1st semester/g),
+    second: count(/(\d+)\s*-\s*2nd semester/g),
+    summer: count(/(\d+)\s*-\s*(?:2nd\s+)?summer/g)
+  }
+  return attended.first || attended.second || attended.summer ? attended : null
+}
+
+// Regular = the year level matches the semesters attended (Summer not
+// counted); Irregular = lower than that, i.e. not on track to graduate on
+// time (back subjects, shifting, ...)
+const standingFromAttended = (yearLevel, attended) =>
+  yearLevel < Math.ceil((attended.first + attended.second) / 2)
+    ? 'Irregular'
+    : 'Regular'
+
+function parseStanding(value) {
+  const text = normalizeValue(value).toLowerCase()
+  if (text.startsWith('irreg')) return 'Irregular'
+  if (text.startsWith('reg')) return 'Regular'
+  return null
+}
+
+const ENROLLMENT_STATUSES = [
+  'New',
+  'Continuing',
+  'Shiftee',
+  'Transferee',
+  'Returnee'
+]
+
+function parseEnrollmentStatus(value) {
+  const text = normalizeValue(value).toLowerCase()
+  return (
+    ENROLLMENT_STATUSES.find(status => text.startsWith(status.toLowerCase())) ??
+    null
+  )
+}
+
+// What happened at the end of the term. LOA = off-sem (skips the next term
+// and comes back); Dropped = stopped
+function parseEndStatus(value) {
+  const text = normalizeValue(value).toLowerCase()
+  if (!text) return null
+  if (text.startsWith('complete')) return 'Completed'
+  if (text.startsWith('drop')) return 'Dropped'
+  if (text === 'loa' || text.startsWith('leave')) return 'LOA'
+  if (text.startsWith('grad')) return 'Graduated'
+  return null
 }
 
 function resolveCollege(value) {
@@ -551,6 +629,32 @@ export async function transformStudentRows(rows) {
     }
     const gpa = parseGpa('gpa', 'GPA')
     const cgpa = parseGpa('cgpa', 'CGPA')
+
+    // Regular/Irregular comes from the file when given, otherwise it's
+    // worked out from the Attended counts
+    const warn = message =>
+      issues.push({ row: rowNumber, studentId, type: 'warning', message })
+    const attended = parseAttended(values.attended)
+    if (values.attended && !attended) {
+      warn(
+        `Attended "${values.attended}" could not be read; it was not imported`
+      )
+    }
+    const fileStanding = parseStanding(values.standing)
+    if (values.standing && !fileStanding) {
+      warn(`Regular / Irregular "${values.standing}" is not recognized`)
+    }
+    const standing =
+      fileStanding ??
+      (attended ? standingFromAttended(yearLevel, attended) : null)
+    const enrollmentStatus = parseEnrollmentStatus(values.enrollmentStatus)
+    if (values.enrollmentStatus && !enrollmentStatus) {
+      warn(`Enrollment status "${values.enrollmentStatus}" is not recognized`)
+    }
+    const endStatus = parseEndStatus(values.endStatus)
+    if (values.endStatus && !endStatus) {
+      warn(`End-of-semester status "${values.endStatus}" is not recognized`)
+    }
     const unmatchedAddressFields = []
     if (values.region && !address.regionCode)
       unmatchedAddressFields.push('region')
@@ -599,7 +703,10 @@ export async function transformStudentRows(rows) {
       birthdate,
       gpa,
       cgpa,
-      enrollmentStatus: values.enrollmentStatus,
+      enrollmentStatus: enrollmentStatus ?? values.enrollmentStatus,
+      attended,
+      standing,
+      endStatus,
       graduated: values.graduated,
       dateGraduated: dateGraduated || values.dateGraduated,
       term,
@@ -665,6 +772,56 @@ export async function excludeExistingStudents(result) {
   }
 }
 
+// Writes a chunk of students and adds them to their term's summary
+// (studentStats/{term}) in one transaction, so a summary always counts
+// exactly the students that were saved, even if an upload stops midway
+function saveChunk(chunk, user) {
+  const byTerm = new Map()
+  for (const record of chunk) {
+    if (!byTerm.has(record.term)) byTerm.set(record.term, [])
+    byTerm.get(record.term).push(record.data)
+  }
+
+  return runTransaction(db, async transaction => {
+    // A transaction does all its reads before any write
+    const terms = [...byTerm.keys()]
+    const stats = await Promise.all(
+      terms.map(term => transaction.get(doc(db, STUDENT_STATS, term)))
+    )
+
+    chunk.forEach(record => {
+      transaction.set(doc(db, STUDENTS, record.documentId), {
+        ...record.data,
+        uploadedByUid: user.uid,
+        uploadedAt: serverTimestamp()
+      })
+    })
+
+    terms.forEach((term, i) => {
+      const students = byTerm.get(term)
+      // Only the counts are added; the labels come from the records
+      const existingCounts = stats[i].exists()
+        ? readSummaryDoc(stats[i].data())
+        : {}
+      const { termLabel, schoolYear, semester } = students[0]
+      transaction.set(
+        doc(db, STUDENT_STATS, term),
+        storedSummaryDoc(
+          mergeSummaries(existingCounts, buildTermSummary(students)),
+          {
+            term,
+            termLabel,
+            schoolYear,
+            semester,
+            updatedByUid: user.uid,
+            updatedAt: serverTimestamp()
+          }
+        )
+      )
+    })
+  })
+}
+
 export async function uploadStudentRecords(records, onProgress = () => {}) {
   const user = auth.currentUser
   if (!user)
@@ -673,16 +830,8 @@ export async function uploadStudentRecords(records, onProgress = () => {}) {
   let uploaded = 0
   try {
     for (let i = 0; i < records.length; i += BATCH_SIZE) {
-      const batch = writeBatch(db)
       const chunk = records.slice(i, i + BATCH_SIZE)
-      chunk.forEach(record => {
-        batch.set(doc(db, STUDENTS, record.documentId), {
-          ...record.data,
-          uploadedByUid: user.uid,
-          uploadedAt: serverTimestamp()
-        })
-      })
-      await batch.commit()
+      await saveChunk(chunk, user)
       uploaded += chunk.length
       onProgress(uploaded, records.length)
     }
@@ -690,5 +839,11 @@ export async function uploadStudentRecords(records, onProgress = () => {}) {
   } catch (error) {
     error.uploadedCount = uploaded
     throw error
+  } finally {
+    // The dashboards and student lists read what this just changed
+    if (uploaded) {
+      clearStatsCache()
+      clearStudentCache()
+    }
   }
 }

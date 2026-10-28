@@ -1,39 +1,29 @@
-// Mock individual student records, generated from the aggregate mock data so
-// every count agrees with the dashboards: each program's headcount per term
-// comes from getProgramHistory(), and its year-level/sex/age split from
-// getProgramBreakdown(). Home addresses are drawn from the PSGC places,
-// weighted by the Address page's mock counts (so they match proportionally,
-// not exactly).
+// Individual student records, read from the Firestore `students` collection
+// that the Upload page fills (see services/studentImportService.js), one
+// term at a time and once per session. The dashboards' counts come from the
+// per-term summaries instead (services/studentStatsService.js); these
+// records serve the pages that list or filter students: Custom Search,
+// Reports, Records, and the Address student lists.
 //
-// Generation is seeded per term and program, so the same term always yields
-// the same students. Swap `getStudents()` for a Firestore query once the
-// upload pipeline writes real records — the filters and the Explore page
-// only depend on the record shape below.
-//
-// Record shape:
-// { id, studentId, firstName, lastName, name, sex, age, yearLevel,
-//   collegeSlug, collegeLabel, collegeName, departmentSlug, departmentLabel,
-//   programSlug, programLabel, regionCode, regionName, divisionCode,
-//   divisionName, cityCode, cityName, gpa, cgpa }
+// Record shape (see transformStudentRows in studentImportService.js):
+// { id, studentId, firstName, middleName, lastName, name, sex, age,
+//   yearLevel, collegeSlug, collegeLabel, collegeName, departmentSlug,
+//   departmentLabel, programSlug, programLabel, regionCode, regionName,
+//   divisionCode, divisionName, cityCode, cityName, barangayName, birthdate,
+//   gpa, cgpa, enrollmentStatus, attended, standing, endStatus, term, ... }
 // `cityCode`/`cityName` are null when the student's home is a place with no
 // subdivisions directly under a region (e.g. an independent city).
-// `gpa` is the grade point average for the term and `cgpa` the cumulative one
-// over every term so far, 1.00 (highest) to 3.00, to two decimals — see
-// GPA_LIMITS. Edited records (updateStudent) also carry `birthdate`,
-// `curriculumYear`, `enrollmentStatus`, `load`, `required`, `earned`,
-// `semesterStatus`, `honors`, `barangayCode` and `barangayName`.
+// Edits made on the Records page are kept in this browser (localStorage) and
+// laid over the records; deletions go through the admin approval workflow.
 
+import { reactive } from 'vue'
+import { collection, getDocs, query, where } from 'firebase/firestore'
+import { db } from '../firebase/config.js'
 import {
-  colleges,
   getCollegeSlug,
   getCollegeBySlug,
-  getDepartmentSlug,
   getDepartmentBySlug,
   getProgramBySlug,
-  getProgramSlug,
-  getProgramBreakdown,
-  getProgramHistory,
-  getSemesters,
   YEAR_LEVELS
 } from './collegeData'
 import { getBarangays, getSearchIndex } from './psgc'
@@ -41,226 +31,46 @@ import {
   getApprovedDeletionKeys,
   studentDeletionKey
 } from '../services/studentDeletionService.js'
-
-export const TERM_COUNT = 6
-export const TERMS = getSemesters(TERM_COUNT)
-export const CURRENT_TERM = TERMS[0].key
+import { getUploadedTerms } from '../services/studentStatsService.js'
 
 export const SEXES = ['Male', 'Female']
 export { YEAR_LEVELS }
 
-// Age range of each getProgramBreakdown() age bucket (AGE_GROUPS order)
-const AGE_BUCKET_RANGES = [
-  [17, 18],
-  [19, 20],
-  [21, 22],
-  [23, 24],
-  [25, 30]
-]
-export const AGE_LIMITS = [17, 30]
+// Ages a Records edit accepts
+export const AGE_LIMITS = [15, 60]
 
 // GPA and CGPA always fall in this range, failing grades included
 export const GPA_LIMITS = [1, 3]
-const CGPA_MEAN = 2.15
-const CGPA_SD = 0.4
-// How far a term's GPA strays from the student's CGPA
-const GPA_SPREAD = 0.25
-
-const LAST_NAMES = [
-  'Abdullah',
-  'Adiong',
-  'Alonto',
-  'Ampuan',
-  'Balindong',
-  'Cali',
-  'Dimakuta',
-  'Dimaporo',
-  'Disomimba',
-  'Guro',
-  'Lucman',
-  'Macarambon',
-  'Mangondato',
-  'Marohom',
-  'Pangandaman',
-  'Sarip',
-  'Tomawis',
-  'Usman',
-  'Aquino',
-  'Bautista',
-  'Castillo',
-  'Cruz',
-  'Dela Cruz',
-  'Fernandez',
-  'Flores',
-  'Garcia',
-  'Gonzales',
-  'Lopez',
-  'Mendoza',
-  'Navarro',
-  'Ramos',
-  'Reyes',
-  'Santos',
-  'Torres',
-  'Villanueva'
-]
-const FIRST_NAMES = {
-  Male: [
-    'Abdul',
-    'Ali',
-    'Amer',
-    'Ibrahim',
-    'Jamal',
-    'Mohammad',
-    'Nasser',
-    'Omar',
-    'Rashid',
-    'Yusoph',
-    'Adrian',
-    'Angelo',
-    'Carlo',
-    'Christian',
-    'Jerome',
-    'John Paul',
-    'Jose',
-    'Joshua',
-    'Kenneth',
-    'Mark',
-    'Miguel',
-    'Rafael'
-  ],
-  Female: [
-    'Aisah',
-    'Amina',
-    'Fatima',
-    'Jamila',
-    'Johaira',
-    'Norhana',
-    'Noraida',
-    'Rohaima',
-    'Sahara',
-    'Sittie',
-    'Andrea',
-    'Angelica',
-    'Bea',
-    'Camille',
-    'Ella',
-    'Hannah',
-    'Jasmine',
-    'Kristine',
-    'Maria',
-    'Nicole',
-    'Patricia',
-    'Princess'
-  ]
-}
-
-// ---- Seeded randomness ----
-function hashString(text) {
-  let hash = 2166136261
-  for (const char of text) {
-    hash ^= char.charCodeAt(0)
-    hash = Math.imul(hash, 16777619)
-  }
-  return hash >>> 0
-}
-
-// mulberry32: small, fast, good enough for mock data
-function createRandom(seed) {
-  let state = seed
-  return () => {
-    state = (state + 0x6d2b79f5) | 0
-    let t = Math.imul(state ^ (state >>> 15), 1 | state)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-const pick = (random, list) => list[Math.floor(random() * list.length)]
-
-function shuffle(random, list) {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1))
-    ;[list[i], list[j]] = [list[j], list[i]]
-  }
-  return list
-}
 
 const roundGpa = value => {
   const [min, max] = GPA_LIMITS
   return Math.round(Math.min(max, Math.max(min, value)) * 100) / 100
 }
 
-// { gpa, cgpa }: the CGPA is normally distributed around CGPA_MEAN, and the
-// term's GPA around the CGPA. Seeded by student so it doesn't shift the other
-// fields. First-years in their first term have no earlier terms, so their
-// CGPA is their GPA.
-function randomGrades(seed, isFirstTerm) {
-  const random = createRandom(hashString(seed))
-  const normal = () =>
-    Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
-  const cgpa = roundGpa(CGPA_MEAN + normal() * CGPA_SD)
-  if (isFirstTerm) return { gpa: cgpa, cgpa }
-  return { gpa: roundGpa(cgpa + normal() * GPA_SPREAD), cgpa }
-}
+// ---- Terms ----
+// The uploaded terms, newest first: [{ key, label, term, startYear }], e.g.
+// key '2026-1' = 1st Semester 2026–2027. Filled (in place, so pages that
+// read it in a computed update) by loadTerms(); CURRENT_TERM is the newest,
+// null before any upload.
+export const TERMS = reactive([])
+export let CURRENT_TERM = null
 
-// ---- Home addresses ----
-// The places a student can live in: every city/municipality, plus region
-// children that have no subdivisions. Weighted by mock student count.
-let homePlacesPromise = null
-
-function getHomePlaces() {
-  if (!homePlacesPromise) {
-    homePlacesPromise = getSearchIndex().then(buildHomePlaces)
-    homePlacesPromise.catch(() => {
-      homePlacesPromise = null
+export async function loadTerms() {
+  const terms = await getUploadedTerms()
+  TERMS.splice(
+    0,
+    TERMS.length,
+    ...terms.map(({ key, label }) => {
+      const [startYear, term] = key.split('-').map(Number)
+      return { key, label, term, startYear }
     })
-  }
-  return homePlacesPromise
-}
-
-function buildHomePlaces(index) {
-  const regions = new Map()
-  const divisions = new Map()
-  const divisionsWithCities = new Set()
-  for (const entry of index) {
-    if (entry.type === 'region') regions.set(entry.code, entry)
-    else if (!entry.cityCode) divisions.set(entry.code, entry)
-    else divisionsWithCities.add(entry.divisionCode)
-  }
-
-  const homes = index.filter(
-    entry =>
-      entry.studentCount > 0 &&
-      (entry.cityCode ||
-        (entry.divisionCode && !divisionsWithCities.has(entry.code)))
   )
-  const places = homes.map(entry => ({
-    regionCode: entry.regionCode,
-    regionName: regions.get(entry.regionCode).name,
-    divisionCode: entry.divisionCode,
-    divisionName: divisions.get(entry.divisionCode).name,
-    cityCode: entry.cityCode,
-    cityName: entry.cityCode ? entry.name : null
-  }))
-
-  let cumulative = 0
-  const thresholds = homes.map(entry => (cumulative += entry.studentCount))
-  return { places, thresholds, total: cumulative }
+  CURRENT_TERM = TERMS[0]?.key ?? null
+  return TERMS
 }
 
-function pickPlace(random, { places, thresholds, total }) {
-  const target = random() * total
-  let low = 0
-  let high = thresholds.length - 1
-  while (low < high) {
-    const mid = (low + high) >> 1
-    if (thresholds[mid] > target) high = mid
-    else low = mid + 1
-  }
-  return places[low]
-}
-
-// ---- Generation ----
+// ---- Records ----
+const STUDENTS = 'students'
 const studentsByTerm = new Map()
 // Deletions used to be browser-local. They are still honoured so records
 // deleted before the approval workflow stay hidden, but new deletions go
@@ -268,13 +78,27 @@ const studentsByTerm = new Map()
 const DELETED_STUDENTS_KEY = 'msu-sdvs-deleted-students'
 const EDITED_STUDENTS_KEY = 'msu-sdvs-edited-students'
 
-function getGeneratedStudents(termKey) {
+// One term's imported records, read once per session
+function getTermStudents(termKey) {
+  if (!termKey) return Promise.resolve([])
   if (!studentsByTerm.has(termKey)) {
-    const request = generateTerm(termKey)
+    const request = getDocs(
+      query(collection(db, STUDENTS), where('term', '==', termKey))
+    ).then(snapshot =>
+      snapshot.docs.map(record => {
+        const data = record.data()
+        return { ...data, id: data.studentId ?? record.id }
+      })
+    )
     request.catch(() => studentsByTerm.delete(termKey))
     studentsByTerm.set(termKey, request)
   }
   return studentsByTerm.get(termKey)
+}
+
+// After an upload, so the lists read the new records
+export function clearStudentCache() {
+  studentsByTerm.clear()
 }
 
 function readDeletedStudents() {
@@ -312,8 +136,12 @@ const studentRecordKey = (termKey, studentId) =>
 // All active students enrolled in a term. Generated records are cached.
 // Records whose deletion an admin approved are hidden for every user; the
 // browser-local list below only keeps deletions made before that workflow.
-export async function getStudents(termKey = CURRENT_TERM) {
-  const students = await getGeneratedStudents(termKey)
+export async function getStudents(termKey = null) {
+  if (!termKey) {
+    await loadTerms()
+    termKey = CURRENT_TERM
+  }
+  const students = await getTermStudents(termKey)
   const deletedStudents = readDeletedStudents()
   const editedStudents = readEditedStudents()
   const approvedDeletions = await getApprovedDeletionKeys()
@@ -342,11 +170,11 @@ export async function getStudents(termKey = CURRENT_TERM) {
     })
 }
 
-export async function updateStudent(
-  studentId,
-  updates,
-  termKey = CURRENT_TERM
-) {
+export async function updateStudent(studentId, updates, termKey = null) {
+  if (!termKey) {
+    await loadTerms()
+    termKey = CURRENT_TERM
+  }
   if (typeof studentId !== 'string' || !studentId) {
     throw new Error('A student ID is required.')
   }
@@ -550,84 +378,6 @@ function optionalBirthdate(value) {
   return value
 }
 
-async function generateTerm(termKey) {
-  const termIndex = TERMS.findIndex(term => term.key === termKey)
-  if (termIndex === -1) return []
-  const term = TERMS[termIndex]
-  const homePlaces = await getHomePlaces()
-
-  const students = []
-  const sequenceByEntryYear = new Map()
-
-  for (const college of colleges) {
-    const collegeSlug = getCollegeSlug(college)
-    for (const department of college.departments) {
-      const departmentSlug = getDepartmentSlug(department)
-      for (const program of department.programs) {
-        const programSlug = getProgramSlug(program)
-        const random = createRandom(
-          hashString(
-            `${termKey}/${collegeSlug}/${departmentSlug}/${programSlug}`
-          )
-        )
-        // getProgramHistory() is oldest first
-        const history = getProgramHistory(program, TERM_COUNT)
-        const count = history[history.length - 1 - termIndex].value
-        // Keeps the program's real year levels for the current semester
-        const breakdown = getProgramBreakdown(college, {
-          ...program,
-          value: count
-        })
-
-        breakdown.forEach((year, yearIndex) => {
-          const sexes = shuffle(random, [
-            ...Array(year.male).fill('Male'),
-            ...Array(year.female).fill('Female')
-          ])
-          const ages = shuffle(
-            random,
-            year.ages.flatMap((n, bucket) => Array(n).fill(bucket))
-          )
-          const entryYear = term.startYear - yearIndex
-
-          sexes.forEach((sex, i) => {
-            const [minAge, maxAge] = AGE_BUCKET_RANGES[ages[i]]
-            const sequence = (sequenceByEntryYear.get(entryYear) ?? 0) + 1
-            sequenceByEntryYear.set(entryYear, sequence)
-            const firstName = pick(random, FIRST_NAMES[sex])
-            const lastName = pick(random, LAST_NAMES)
-            const studentId = `${entryYear}-${String(sequence).padStart(5, '0')}`
-
-            students.push({
-              id: studentId,
-              studentId,
-              firstName,
-              lastName,
-              name: `${lastName}, ${firstName}`,
-              sex,
-              age: minAge + Math.floor(random() * (maxAge - minAge + 1)),
-              yearLevel: yearIndex + 1,
-              collegeSlug,
-              collegeLabel: college.label,
-              collegeName: college.name,
-              departmentSlug,
-              departmentLabel: department.label,
-              programSlug,
-              programLabel: program.label,
-              ...pickPlace(random, homePlaces),
-              ...randomGrades(
-                `${termKey}/${studentId}/cgpa`,
-                yearIndex === 0 && term.term === 1
-              )
-            })
-          })
-        })
-      }
-    }
-  }
-  return students
-}
-
 // ---- Filtering ----
 // Every filter is optional except `term`; null means "any".
 // `yearLevel` is 1-based. Place filters use PSGC codes.
@@ -666,6 +416,7 @@ export async function queryStudents(filters) {
 // How many students match `filters` (ignoring its term) in each term,
 // oldest first: [{ key, label, count }]
 export async function countByTerm(filters) {
+  await loadTerms()
   const counts = await Promise.all(
     TERMS.map(async term => {
       const students = await getStudents(term.key)
@@ -692,7 +443,9 @@ export function filtersFromQuery(query) {
       filters[key] = value
     }
   }
-  if (!TERMS.some(term => term.key === filters.term)) {
+  // Before the terms load, keep the URL's term; queryStudents() falls back
+  // to the newest term if it isn't an uploaded one
+  if (TERMS.length && !TERMS.some(term => term.key === filters.term)) {
     filters.term = CURRENT_TERM
   }
   return filters

@@ -12,6 +12,10 @@
         <q-select
           v-model="selectedTerm"
           :options="termOptions"
+          emit-value
+          map-options
+          :disable="!hasData"
+          :placeholder="hasData ? undefined : 'No uploaded term'"
           dense
           outlined
           options-dense
@@ -39,6 +43,34 @@
         @click="highlightCard('card-custom-search', 'start')"
       />
     </div>
+
+    <!-- Before any upload (or when the summaries can't be read) -->
+    <q-banner
+      v-if="!loading && (loadError || !hasData)"
+      rounded
+      class="q-mb-md"
+      :class="loadError ? 'bg-red-1 text-red-10' : 'bg-amber-1 text-brown-9'"
+    >
+      <template #avatar>
+        <q-icon
+          :name="loadError ? 'error_outline' : 'info'"
+          :color="loadError ? 'negative' : 'amber-9'"
+        />
+      </template>
+      <template v-if="loadError">
+        Couldn't load the student data. Check your connection and refresh the
+        page.
+      </template>
+      <template v-else>
+        No student data has been uploaded yet, so every count below is 0.
+        <template v-if="authStore.can('uploadData')">
+          Upload a file on <strong>Upload Data</strong> to fill the dashboard.
+        </template>
+      </template>
+      <template v-if="!loadError && authStore.can('uploadData')" #action>
+        <q-btn flat no-caps color="maroon" label="Upload Data" to="/upload" />
+      </template>
+    </q-banner>
 
     <!-- Summary tiles -->
     <div class="row q-col-gutter-md">
@@ -566,16 +598,19 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { colleges as collegeData, getSemesterLabels } from '../data/collegeData'
+import { colleges as collegeData } from '../data/collegeData'
 import { studentStatus } from '../data/statusData'
+import { CORE_AGE_RANGE, getAgeStats } from '../data/ageData'
+import { GPA_RANGES } from '../data/gpaData'
+import { listTermSummaries } from '../services/studentStatsService'
 import {
-  ageGroups as ageData,
-  CORE_AGE_RANGE,
-  getAgeStats
-} from '../data/ageData'
-import { getGpaDistribution, getGpaStats } from '../data/gpaData'
+  ageGroupsFromSummary,
+  averageOf,
+  estimateMedian
+} from '../utils/termSummary'
+import { useAuthStore } from '../stores/authStore'
 import { Bar } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -587,12 +622,13 @@ import {
 import AgeHistogram from '../components/charts/AgeHistogram.vue'
 import DashboardSearch from '../components/DashboardSearch.vue'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
-import { createFilters, filtersToQuery, getStudents } from '../data/studentData'
+import { createFilters, filtersToQuery } from '../data/studentData'
 import { highlightCard } from '../utils/highlightCard'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
 const router = useRouter()
+const authStore = useAuthStore()
 
 function goToAgeDistribution() {
   router.push('/age-distribution')
@@ -619,22 +655,108 @@ function runCustomSearch() {
 
 const formatNumber = n => n.toLocaleString('en-US')
 
-// Term selector — the data below is a single mock term, so switching terms
-// doesn't change anything yet. Wire this to term-filtered queries once
-// student records exist.
-const termOptions = getSemesterLabels(6)
-const selectedTerm = ref(termOptions[0])
+// Every number below comes from the uploaded terms' summaries
+// (studentStats/{term}, see src/services/studentStatsService.js): one small
+// read per term, not one per student.
+const summaries = ref([]) // newest first
+const loading = ref(true)
+const loadError = ref(false)
+listTermSummaries()
+  .then(list => {
+    summaries.value = list
+  })
+  .catch(() => {
+    loadError.value = true
+  })
+  .finally(() => {
+    loading.value = false
+  })
 
-// Replace with the timestamp of the latest data upload
-const asOfLabel = new Date().toLocaleDateString('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric'
+const hasData = computed(() => summaries.value.length > 0)
+
+// Term selector: the uploaded terms, newest first
+const termOptions = computed(() =>
+  summaries.value.map(s => ({ label: s.termLabel || s.key, value: s.key }))
+)
+const selectedTerm = ref(null)
+watch(termOptions, options => {
+  if (!options.some(o => o.value === selectedTerm.value)) {
+    selectedTerm.value = options[0]?.value ?? null
+  }
 })
 
-// Student status for this term — see src/data/statusData.js.
-// Shiftees are a subset of Enrolled, so the tiles don't sum to a total.
-const statuses = ref(studentStatus)
+const termIndex = computed(() =>
+  summaries.value.findIndex(s => s.key === selectedTerm.value)
+)
+// Missing counts read as 0, so the cards render before (or without) data
+const current = computed(() => summaries.value[termIndex.value] ?? {})
+const previous = computed(() => summaries.value[termIndex.value + 1] ?? null)
+const beforePrevious = computed(
+  () => summaries.value[termIndex.value + 2] ?? null
+)
+
+// When the selected term was last uploaded
+const asOfLabel = computed(() => {
+  const date = current.value.updatedAt?.toDate?.()
+  return date
+    ? date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      })
+    : '—'
+})
+
+// Student status for this term vs. the term before. Labels and colors come
+// from src/data/statusData.js; counts from the summaries:
+// - graduated: graduated at the end of the previous term
+// - stopped: dropped or on leave at the end of the previous term (didn't
+//   come back this term)
+const countOf = (summary, path) =>
+  path.reduce((value, key) => value?.[key], summary) ?? 0
+const stoppedAfter = summary =>
+  countOf(summary, ['endStatus', 'Dropped']) +
+  countOf(summary, ['endStatus', 'LOA'])
+const statuses = computed(() => {
+  const values = {
+    enrolled: [current.value.total ?? 0, previous.value?.total ?? 0],
+    graduated: [
+      countOf(previous.value, ['endStatus', 'Graduated']),
+      countOf(beforePrevious.value, ['endStatus', 'Graduated'])
+    ],
+    shiftee: [
+      countOf(current.value, ['enrollmentStatus', 'Shiftee']),
+      countOf(previous.value, ['enrollmentStatus', 'Shiftee'])
+    ],
+    stopped: [
+      previous.value ? stoppedAfter(previous.value) : 0,
+      beforePrevious.value ? stoppedAfter(beforePrevious.value) : 0
+    ]
+  }
+  // With no earlier term to compare, every change shows as 0
+  const withChange = ([value, before]) => ({
+    value,
+    previous: previous.value ? before : value
+  })
+  return [
+    ...studentStatus.map(s => ({
+      ...s,
+      ...withChange(values[s.key] ?? [0, 0])
+    })),
+    {
+      key: 'irregular',
+      label: 'Irregular',
+      ...withChange([
+        countOf(current.value, ['standing', 'Irregular']),
+        countOf(previous.value, ['standing', 'Irregular'])
+      ]),
+      color: '#7c3aed',
+      goodDirection: -1,
+      description:
+        'Year level lower than the semesters attended imply (not on track to graduate on time)'
+    }
+  ]
+})
 const statusTiles = computed(() =>
   statuses.value.map(s => ({ ...s, delta: s.value - s.previous }))
 )
@@ -651,10 +773,9 @@ const deltaClass = status => {
   return ''
 }
 
-// Replace these with real values from your API / store
 const total = computed(() => enrolled.value.value)
-const male = ref(10892)
-const female = computed(() => total.value - male.value)
+const male = computed(() => current.value.male ?? 0)
+const female = computed(() => current.value.female ?? 0)
 const malePercent = computed(() =>
   total.value ? (male.value / total.value) * 100 : 0
 )
@@ -670,11 +791,16 @@ const changePercent = computed(() =>
 )
 
 // Colleges bar chart — sorted largest first, bars scaled to the largest.
-// See src/data/collegeData.js.
-const colleges = ref(collegeData)
+// Names and colors from src/data/collegeData.js, counts from the summary.
+const colleges = computed(() =>
+  collegeData.map(c => ({
+    ...c,
+    value: current.value.colleges?.[c.label]?.total ?? 0
+  }))
+)
 const collegeBars = computed(() => {
   const sum = colleges.value.reduce((s, c) => s + c.value, 0)
-  const max = Math.max(...colleges.value.map(c => c.value))
+  const max = Math.max(1, ...colleges.value.map(c => c.value))
   return [...colleges.value]
     .sort((a, b) => b.value - a.value)
     .map(c => ({
@@ -684,19 +810,27 @@ const collegeBars = computed(() => {
     }))
 })
 
-// Year level distribution by gender — replace with real values from your API
-const yearLevels = ref([
-  { label: '1st Year', male: 2978, female: 2157 },
-  { label: '2nd Year', male: 2291, female: 1592 },
-  { label: '3rd Year', male: 2470, female: 1789 },
-  { label: '4th Year', male: 2066, female: 1378 },
-  { label: '5th Year+', male: 1087, female: 667 }
-])
+// Year level distribution by gender; 5th Year+ shows only when someone is
+// in it
+const YEAR_LABELS = ['1st Year', '2nd Year', '3rd Year', '4th Year']
+const yearLevels = computed(() => {
+  const byYear = current.value.byYear ?? {}
+  const rows = YEAR_LABELS.map((label, i) => ({
+    label,
+    male: byYear[i + 1]?.male ?? 0,
+    female: byYear[i + 1]?.female ?? 0
+  }))
+  const fifth = byYear[5]
+  if (fifth && fifth.male + fifth.female) {
+    rows.push({ label: '5th Year+', male: fifth.male, female: fifth.female })
+  }
+  return rows
+})
 
 // Bar length is scaled to the largest year level; segments split it by gender
 const yearLevelBars = computed(() => {
   const totals = yearLevels.value.map(y => y.male + y.female)
-  const max = Math.max(...totals)
+  const max = Math.max(1, ...totals)
   return yearLevels.value.map((year, i) => ({
     ...year,
     total: totals[i],
@@ -705,37 +839,26 @@ const yearLevelBars = computed(() => {
   }))
 })
 
-// Age distribution by gender — see src/data/ageData.js
-const ageGroups = ref(ageData)
+// Age distribution by gender
+const ageGroups = computed(() => ageGroupsFromSummary(current.value.byAge))
 const ageStats = computed(() => getAgeStats(ageGroups.value))
 
-// Students per CGPA range, from each student's exact CGPA (1.00 to 3.00) —
-// see src/data/gpaData.js. Uses the current term's student records.
-const cgpaStudents = ref([])
-const cgpaLoading = ref(true)
-const cgpaError = ref(false)
-
-getStudents()
-  .then(students => {
-    cgpaStudents.value = students
-  })
-  .catch(() => {
-    cgpaError.value = true
-  })
-  .finally(() => {
-    cgpaLoading.value = false
-  })
-
-const cgpaGroups = computed(() =>
-  getGpaDistribution(cgpaStudents.value, 'cgpa')
-)
-const cgpaStats = computed(() => getGpaStats(cgpaStudents.value, 'cgpa'))
+// Students per CGPA range (1.00 to 3.00, as on the GPA page). The median is
+// estimated from the ranges, since the summary keeps counts, not every CGPA.
+const cgpaLoading = loading
+const cgpaError = loadError
+const cgpaGrade = computed(() => current.value.grades?.cgpa)
+const cgpaStats = computed(() => ({
+  total: cgpaGrade.value?.count ?? 0,
+  average: averageOf(cgpaGrade.value) ?? 0,
+  median: estimateMedian(cgpaGrade.value) ?? 0
+}))
 const cgpaChartData = computed(() => ({
-  labels: cgpaGroups.value.map(g => g.label),
+  labels: GPA_RANGES.map(range => range.label),
   datasets: [
     {
       label: 'Students',
-      data: cgpaGroups.value.map(g => g.value),
+      data: GPA_RANGES.map((_, i) => cgpaGrade.value?.ranges?.[i] ?? 0),
       backgroundColor: '#800000',
       hoverBackgroundColor: '#a52a2a',
       borderRadius: 4,
