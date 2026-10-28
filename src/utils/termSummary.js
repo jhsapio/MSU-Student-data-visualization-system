@@ -1,0 +1,138 @@
+// Per-term summary of imported student records: every count the dashboards
+// show, computed once at upload time so a page reads one small document
+// instead of every student (see studentStatsService.js).
+//
+// Shape (all counts are numbers):
+// {
+//   total, male, female,
+//   byYear:  { '1': { male, female }, ... },
+//   byAge:   { '19': { male, female }, ... },
+//   enrollmentStatus: { New, Continuing, ... },
+//   standing:  { Regular, Irregular },
+//   endStatus: { Completed, Dropped, LOA, Graduated },
+//   grades,                       // see emptyGrades()
+//   colleges: {
+//     CBAA: { ...counts, grades, departments: {
+//       'accountancy-department': { ...counts, grades, programs: {
+//         'bs-accountancy': { ...counts, grades } } } } }
+//   },
+//   places: { [PSGC code]: count }, // regions, provinces, cities
+//   barangays: { '<city or province code>|<barangay name>': count }
+// }
+// where counts = { total, male, female, byYear, standing }.
+//
+// Summaries for the same term are added together with mergeSummaries(), so
+// a second upload to a term adds to its counts.
+
+// GPA and CGPA ranges, 0.25 wide from 1.00 to 3.00 (as on the GPA page);
+// the last range includes 3.00
+export const GPA_RANGE_COUNT = 8
+export const gpaRangeIndex = value =>
+  Math.min(
+    GPA_RANGE_COUNT - 1,
+    Math.max(0, Math.floor((Math.round(value * 100) - 100) / 25))
+  )
+
+const emptyGrades = () => ({
+  gpa: { sum: 0, count: 0, ranges: Array(GPA_RANGE_COUNT).fill(0) },
+  cgpa: { sum: 0, count: 0, ranges: Array(GPA_RANGE_COUNT).fill(0) }
+})
+
+const emptyCounts = () => ({
+  total: 0,
+  male: 0,
+  female: 0,
+  byYear: {},
+  standing: {},
+  grades: emptyGrades()
+})
+
+const bump = (map, key, by = 1) => {
+  if (key === null || key === undefined || key === '') return
+  map[key] = (map[key] ?? 0) + by
+}
+
+function addToCounts(counts, student) {
+  counts.total++
+  const sexKey = student.sex === 'Male' ? 'male' : 'female'
+  counts[sexKey]++
+  const year = (counts.byYear[student.yearLevel] ??= { male: 0, female: 0 })
+  year[sexKey]++
+  bump(counts.standing, student.standing)
+  for (const field of ['gpa', 'cgpa']) {
+    const value = student[field]
+    if (!Number.isFinite(value)) continue
+    const grade = counts.grades[field]
+    grade.sum += value
+    grade.count++
+    grade.ranges[gpaRangeIndex(value)]++
+  }
+}
+
+// `students` are the record objects studentImportService builds (or reads
+// back from Firestore)
+export function buildTermSummary(students) {
+  const summary = {
+    ...emptyCounts(),
+    byAge: {},
+    enrollmentStatus: {},
+    endStatus: {},
+    colleges: {},
+    places: {},
+    barangays: {}
+  }
+  for (const student of students) {
+    addToCounts(summary, student)
+    const sexKey = student.sex === 'Male' ? 'male' : 'female'
+    if (Number.isInteger(student.age)) {
+      const age = (summary.byAge[student.age] ??= { male: 0, female: 0 })
+      age[sexKey]++
+    }
+    bump(summary.enrollmentStatus, student.enrollmentStatus)
+    bump(summary.endStatus, student.endStatus)
+
+    const college = (summary.colleges[student.collegeLabel] ??= {
+      ...emptyCounts(),
+      departments: {}
+    })
+    addToCounts(college, student)
+    const department = (college.departments[student.departmentSlug] ??= {
+      ...emptyCounts(),
+      programs: {}
+    })
+    addToCounts(department, student)
+    const program = (department.programs[student.programSlug] ??= emptyCounts())
+    addToCounts(program, student)
+
+    // Each level of the student's home address, so any place page reads its
+    // count directly
+    bump(summary.places, student.regionCode)
+    bump(summary.places, student.divisionCode)
+    bump(summary.places, student.cityCode)
+    const barangayParent = student.cityCode ?? student.divisionCode
+    if (barangayParent && student.barangayName) {
+      bump(summary.barangays, `${barangayParent}|${student.barangayName}`)
+    }
+  }
+  return summary
+}
+
+// Adds two summaries (or any matching trees of numbers and number arrays)
+export function mergeSummaries(base, extra) {
+  if (Array.isArray(extra)) {
+    return extra.map((value, i) => mergeSummaries(base?.[i], value))
+  }
+  if (typeof extra === 'number') return (base ?? 0) + extra
+  if (extra && typeof extra === 'object') {
+    const merged = { ...base }
+    for (const [key, value] of Object.entries(extra)) {
+      merged[key] = mergeSummaries(base?.[key], value)
+    }
+    return merged
+  }
+  return extra ?? base
+}
+
+// Average of a grades entry ({ sum, count }); null when nobody has one
+export const averageOf = grade =>
+  grade?.count ? grade.sum / grade.count : null
