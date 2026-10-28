@@ -4,12 +4,13 @@ import {
   documentId,
   getDocs,
   query,
+  runTransaction,
   where,
-  writeBatch,
   doc,
   serverTimestamp
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/config.js'
+import { buildTermSummary, mergeSummaries } from '../utils/termSummary.js'
 import {
   colleges,
   getCollegeSlug,
@@ -19,8 +20,11 @@ import {
 import { getSearchIndex } from '../data/psgc.js'
 
 const STUDENTS = 'students'
+const STUDENT_STATS = 'studentStats'
 const MAX_FILE_SIZE = 20 * 1024 * 1024
-const BATCH_SIZE = 500
+// Students written per transaction, leaving room under Firestore's
+// 500-write limit for the term summaries written with them
+const BATCH_SIZE = 450
 const LOOKUP_BATCH_SIZE = 30
 
 const HEADER_ALIASES = {
@@ -761,6 +765,58 @@ export async function excludeExistingStudents(result) {
   }
 }
 
+// Writes a chunk of students and adds them to their term's summary
+// (studentStats/{term}) in one transaction, so a summary always counts
+// exactly the students that were saved, even if an upload stops midway
+function saveChunk(chunk, user) {
+  const byTerm = new Map()
+  for (const record of chunk) {
+    if (!byTerm.has(record.term)) byTerm.set(record.term, [])
+    byTerm.get(record.term).push(record.data)
+  }
+
+  return runTransaction(db, async transaction => {
+    // A transaction does all its reads before any write
+    const terms = [...byTerm.keys()]
+    const stats = await Promise.all(
+      terms.map(term => transaction.get(doc(db, STUDENT_STATS, term)))
+    )
+
+    chunk.forEach(record => {
+      transaction.set(doc(db, STUDENTS, record.documentId), {
+        ...record.data,
+        uploadedByUid: user.uid,
+        uploadedAt: serverTimestamp()
+      })
+    })
+
+    terms.forEach((term, i) => {
+      const students = byTerm.get(term)
+      const existing = stats[i].exists() ? stats[i].data() : {}
+      // Only the counts are added; the labels come from the records
+      const {
+        term: _term,
+        termLabel: _termLabel,
+        schoolYear: _schoolYear,
+        semester: _semester,
+        updatedAt: _updatedAt,
+        updatedByUid: _updatedByUid,
+        ...existingCounts
+      } = existing
+      const { termLabel, schoolYear, semester } = students[0]
+      transaction.set(doc(db, STUDENT_STATS, term), {
+        ...mergeSummaries(existingCounts, buildTermSummary(students)),
+        term,
+        termLabel,
+        schoolYear,
+        semester,
+        updatedByUid: user.uid,
+        updatedAt: serverTimestamp()
+      })
+    })
+  })
+}
+
 export async function uploadStudentRecords(records, onProgress = () => {}) {
   const user = auth.currentUser
   if (!user)
@@ -769,16 +825,8 @@ export async function uploadStudentRecords(records, onProgress = () => {}) {
   let uploaded = 0
   try {
     for (let i = 0; i < records.length; i += BATCH_SIZE) {
-      const batch = writeBatch(db)
       const chunk = records.slice(i, i + BATCH_SIZE)
-      chunk.forEach(record => {
-        batch.set(doc(db, STUDENTS, record.documentId), {
-          ...record.data,
-          uploadedByUid: user.uid,
-          uploadedAt: serverTimestamp()
-        })
-      })
-      await batch.commit()
+      await saveChunk(chunk, user)
       uploaded += chunk.length
       onProgress(uploaded, records.length)
     }
