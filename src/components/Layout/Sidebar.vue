@@ -132,7 +132,13 @@ const navItems = computed(() => {
         { to: '/address', icon: 'location_on', label: 'Home Address' },
         { to: '/age-distribution', icon: 'cake', label: 'Age' },
         { to: '/gpa', icon: 'grading', label: 'Grades' },
-        { to: '/explore', icon: 'manage_search', label: 'Custom Search' }
+        // Lists individual students, which Policy Makers can't see
+        {
+          to: '/explore',
+          icon: 'manage_search',
+          label: 'Custom Search',
+          permission: 'viewStudentRecords'
+        }
       ]
     },
     { to: '/reports', icon: 'description', label: 'Reports' },
@@ -150,9 +156,14 @@ const navItems = computed(() => {
     },
     { to: '/settings', icon: 'settings', label: 'Settings' }
   ]
-  return items.filter(
-    item => !item.permission || authStore.can(item.permission)
-  )
+  const allowed = item => !item.permission || authStore.can(item.permission)
+  return items
+    .filter(allowed)
+    .map(item =>
+      item.children
+        ? { ...item, children: item.children.filter(allowed) }
+        : item
+    )
 })
 
 // True when the current page is the group's own page or one of its
