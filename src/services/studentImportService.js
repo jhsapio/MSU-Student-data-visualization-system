@@ -284,17 +284,22 @@ function resolveCollege(value) {
   )
 }
 
-function resolveDivision(index, value, region) {
+// A province or independent city by name. Names are compared without "City
+// of", so a province and an independent city can match the same text (e.g.
+// "Iloilo" and "City of Iloilo"); `preferType` picks which one wins:
+// 'province' for the Province column, 'independent-city' for the City one.
+function resolveDivision(index, value, region, preferType) {
   const match = normalizeMatch(value)
   if (!match) return null
+  const candidates = index.filter(
+    place =>
+      place.divisionCode &&
+      place.cityCode === null &&
+      normalizeMatch(place.name) === match &&
+      (!region || place.regionCode === region.code)
+  )
   return (
-    index.find(
-      place =>
-        place.divisionCode &&
-        place.cityCode === null &&
-        normalizeMatch(place.name) === match &&
-        (!region || place.regionCode === region.code)
-    ) || null
+    candidates.find(place => place.type === preferType) ?? candidates[0] ?? null
   )
 }
 
@@ -336,8 +341,8 @@ function resolveAddress(index, raw) {
   const cityValue = normalizeValue(raw.city)
   const canResolveRegion = !regionValue || Boolean(region)
   const division = canResolveRegion
-    ? resolveDivision(index, divisionValue, region) ||
-      resolveDivision(index, cityValue, region)
+    ? resolveDivision(index, divisionValue, region, 'province') ||
+      resolveDivision(index, cityValue, region, 'independent-city')
     : null
   const canResolveCity =
     canResolveRegion &&
@@ -348,7 +353,7 @@ function resolveAddress(index, raw) {
     : null
   const singlePlace =
     canResolveCity && !division && !city && region
-      ? resolveDivision(index, cityValue, region)
+      ? resolveDivision(index, cityValue, region, 'independent-city')
       : null
 
   return {

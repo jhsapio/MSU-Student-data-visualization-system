@@ -73,7 +73,7 @@ const routes = [
         path: 'explore',
         name: 'explore',
         component: () => import('../pages/ExplorePage.vue'),
-        meta: { requiresAuth: true }
+        meta: { requiresAuth: true, permission: 'viewStudentRecords' }
       },
       {
         path: 'age-distribution',
