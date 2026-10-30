@@ -1352,7 +1352,7 @@ async function downloadSummaryReport(cardName) {
 
 .ph-map {
   width: 100%;
-  max-width: 180px;
+  max-width: 280px;
   height: auto;
   display: block;
   margin: 0 auto;
