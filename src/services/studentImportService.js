@@ -17,6 +17,7 @@ import {
   storedSummaryDoc
 } from '../utils/termSummary.js'
 import { clearStatsCache } from './studentStatsService.js'
+import { studentDocumentId } from './studentRecordService.js'
 import { clearStudentCache } from '../data/studentData.js'
 import {
   colleges,
@@ -89,9 +90,6 @@ const normalizeMatch = value =>
     .replace(/^city of /, '')
     .replace(/\bcity\b/g, '')
     .replace(/[^a-z0-9]/g, '')
-
-const studentDocumentId = (term, studentId) =>
-  encodeURIComponent(`${term}::${studentId}`)
 
 function increment(counters, key) {
   counters[key]++

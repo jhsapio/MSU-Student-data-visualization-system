@@ -13,8 +13,9 @@
 //   gpa, cgpa, enrollmentStatus, attended, standing, endStatus, term, ... }
 // `cityCode`/`cityName` are null when the student's home is a place with no
 // subdivisions directly under a region (e.g. an independent city).
-// Edits made on the Records page are kept in this browser (localStorage) and
-// laid over the records; deletions go through the admin approval workflow.
+// Edits made on the Records page are saved to Firestore for every user (see
+// services/studentRecordService.js); deletions go through the admin approval
+// workflow.
 
 import { reactive } from 'vue'
 import { collection, getDocs, query, where } from 'firebase/firestore'
@@ -32,6 +33,7 @@ import {
   studentDeletionKey
 } from '../services/studentDeletionService.js'
 import { getUploadedTerms } from '../services/studentStatsService.js'
+import { saveStudentEdits } from '../services/studentRecordService.js'
 
 export const SEXES = ['Male', 'Female']
 export { YEAR_LEVELS }
@@ -85,9 +87,17 @@ const studentsByTerm = new Map()
 // deleted before the approval workflow stay hidden, but new deletions go
 // through studentDeleteRequests (see services/studentDeletionService.js).
 const DELETED_STUDENTS_KEY = 'msu-sdvs-deleted-students'
-const EDITED_STUDENTS_KEY = 'msu-sdvs-edited-students'
 
-// One term's imported records, read once per session
+// Edits used to be kept in this browser only. They were never seen by other
+// users, so they are dropped now that edits are saved to Firestore.
+try {
+  localStorage.removeItem('msu-sdvs-edited-students')
+} catch {
+  // Storage blocked (e.g. private mode): there is nothing to clean up
+}
+
+// One term's imported records, read once per session. `docId` is the
+// record's Firestore document, which edits are written to.
 function getTermStudents(termKey) {
   if (!termKey) return Promise.resolve([])
   if (!studentsByTerm.has(termKey)) {
@@ -96,7 +106,7 @@ function getTermStudents(termKey) {
     ).then(snapshot =>
       snapshot.docs.map(record => {
         const data = record.data()
-        return { ...data, id: data.studentId ?? record.id }
+        return { ...data, id: data.studentId ?? record.id, docId: record.id }
       })
     )
     request.catch(() => studentsByTerm.delete(termKey))
@@ -124,21 +134,6 @@ function readDeletedStudents() {
   return new Set(deletedStudents)
 }
 
-function readEditedStudents() {
-  const stored = localStorage.getItem(EDITED_STUDENTS_KEY)
-  if (!stored) return {}
-
-  const editedStudents = JSON.parse(stored)
-  if (
-    editedStudents === null ||
-    typeof editedStudents !== 'object' ||
-    Array.isArray(editedStudents)
-  ) {
-    throw new Error('Saved student edits are invalid.')
-  }
-  return editedStudents
-}
-
 const studentRecordKey = (termKey, studentId) =>
   JSON.stringify([termKey, studentId])
 
@@ -152,34 +147,22 @@ export async function getStudents(termKey = null) {
   }
   const students = await getTermStudents(termKey)
   const deletedStudents = readDeletedStudents()
-  const editedStudents = readEditedStudents()
   const approvedDeletions = await getApprovedDeletionKeys()
-  return students
-    .filter(
-      student =>
-        !deletedStudents.has(studentRecordKey(termKey, student.id)) &&
-        !approvedDeletions.has(studentDeletionKey(termKey, student.id))
-    )
-    .map(student => {
-      const edits = editedStudents[studentRecordKey(termKey, student.id)]
-      return edits
-        ? {
-            ...student,
-            ...edits,
-            name: `${edits.lastName}, ${edits.firstName}`,
-            collegeLabel: edits.collegeLabel ?? student.collegeLabel,
-            collegeName: edits.collegeName ?? student.collegeName,
-            collegeSlug: edits.collegeSlug ?? student.collegeSlug,
-            departmentLabel: edits.departmentLabel ?? student.departmentLabel,
-            departmentSlug: edits.departmentSlug ?? student.departmentSlug,
-            programLabel: edits.programLabel ?? student.programLabel,
-            programSlug: edits.programSlug ?? student.programSlug
-          }
-        : student
-    })
+  return students.filter(
+    student =>
+      !deletedStudents.has(studentRecordKey(termKey, student.id)) &&
+      !approvedDeletions.has(studentDeletionKey(termKey, student.id))
+  )
 }
 
-export async function updateStudent(studentId, updates, termKey = null) {
+// Validates a Records edit and saves it for every user. `actor` ({ name,
+// role }) is who the activity log names.
+export async function updateStudent(
+  studentId,
+  updates,
+  termKey = null,
+  actor = null
+) {
   if (!termKey) {
     await loadTerms()
     termKey = CURRENT_TERM
@@ -205,22 +188,17 @@ export async function updateStudent(studentId, updates, termKey = null) {
   }
   const firstName = updates.firstName.trim()
   const lastName = updates.lastName.trim()
-  if (typeof updates.studentId !== 'string') {
-    throw new Error('Student ID is required.')
-  }
-  const editedStudentId = updates.studentId.trim()
   if (!firstName || !lastName) {
     throw new Error('First and last names are required.')
   }
-  if (!editedStudentId) throw new Error('Student ID is required.')
-  if (editedStudentId.length > 40) throw new Error('Student ID is too long.')
+  // The student number is the record's identity (and part of its Firestore
+  // document ID), so it can't be edited. A wrong one is fixed by deleting
+  // the record and uploading it again.
   if (
-    students.some(
-      student =>
-        student.id !== studentId && student.studentId === editedStudentId
-    )
+    updates.studentId !== undefined &&
+    String(updates.studentId).trim() !== currentStudent.studentId
   ) {
-    throw new Error('Another student already has this student ID.')
+    throw new Error('The ID number cannot be changed.')
   }
   if (!SEXES.includes(updates.sex)) {
     throw new Error('Choose a valid sex.')
@@ -308,11 +286,10 @@ export async function updateStudent(studentId, updates, termKey = null) {
     barangayName = barangay.name
   }
 
-  const editedStudents = readEditedStudents()
   const edits = {
-    studentId: editedStudentId,
     firstName,
     lastName,
+    name: `${lastName}, ${firstName}`,
     sex: updates.sex,
     birthdate,
     age: updates.age,
@@ -342,8 +319,9 @@ export async function updateStudent(studentId, updates, termKey = null) {
     barangayCode,
     barangayName
   }
-  editedStudents[studentRecordKey(termKey, studentId)] = edits
-  localStorage.setItem(EDITED_STUDENTS_KEY, JSON.stringify(editedStudents))
+  await saveStudentEdits({ docId: currentStudent.docId, edits, actor })
+  // The lists read the saved record next time
+  clearStudentCache()
   return edits
 }
 

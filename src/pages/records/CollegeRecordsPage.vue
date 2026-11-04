@@ -255,8 +255,8 @@
                 outlined
                 dense
                 label="ID Number"
-                maxlength="40"
-                :rules="[value => !!value?.trim() || 'ID number is required']"
+                readonly
+                hint="Can't be changed. To fix it, delete the record and upload it again."
               />
               <q-select
                 v-model="editForm.sex"
@@ -1099,7 +1099,8 @@ async function saveStudent() {
     const saved = await updateStudent(
       editingStudent.value.id,
       { ...editForm.value },
-      term.value
+      term.value,
+      actor()
     )
     const updatedStudentId = editingStudent.value.id
     rows.value = rows.value

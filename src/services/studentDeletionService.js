@@ -3,8 +3,10 @@
 // Registrar Staff can edit a student record immediately, but deleting one
 // only creates a pending request in `studentDeleteRequests`. An admin
 // approves or rejects it from Admin → Deletion Requests. Approved requests
-// are hidden from every user by data/studentData.js, so the deletion holds
-// across browsers even though the student data itself is still mock data.
+// are hidden from every user by data/studentData.js, and the approval takes
+// the student out of the term's dashboard counts (studentStats/{term}) in
+// the same transaction. The record itself stays in `students`, since the
+// rules never let the client delete one.
 //
 // Request shape:
 // {
@@ -24,11 +26,13 @@ import {
   collection,
   doc,
   getDocs,
-  serverTimestamp,
-  updateDoc
+  runTransaction,
+  serverTimestamp
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/config.js'
 import { logActivity } from './activityLogService.js'
+import { clearStatsCache } from './studentStatsService.js'
+import { adjustTermStats, readStudentAndStats } from './studentRecordService.js'
 
 const REQUESTS = 'studentDeleteRequests'
 
@@ -197,28 +201,45 @@ export async function deleteStudentRecord({
   actor = null
 }) {
   const user = currentUser()
-  const pending = (await listDeletionRequests({ status: 'pending' })).find(
+  const earlier = (await listDeletionRequests()).filter(
     request => request.term === termKey && request.studentId === student.id
   )
+  // Deleting twice would take the student out of the counts twice
+  if (earlier.some(request => request.status === 'approved')) {
+    throw new Error('This record has already been deleted.')
+  }
 
+  const pending = earlier.find(request => request.status === 'pending')
   if (pending) {
     await reviewDeletionRequest(pending, 'approved', actor)
     return
   }
 
-  await addDoc(collection(db, REQUESTS), {
-    ...requestFields({ student, termKey, termLabel }),
-    status: 'approved',
-    requestedByUid: user.uid,
-    requestedByName: actorName(actor, user),
-    requestedByEmail: user.email || '',
-    requestedAt: serverTimestamp(),
-    reviewedByUid: user.uid,
-    reviewedByName: actorName(actor, user),
-    reviewedAt: serverTimestamp()
+  const requestRef = doc(collection(db, REQUESTS))
+  await runTransaction(db, async transaction => {
+    const { student: record, stats } = await readStudentAndStats(
+      transaction,
+      termKey,
+      student.id
+    )
+    transaction.set(requestRef, {
+      ...requestFields({ student, termKey, termLabel }),
+      status: 'approved',
+      requestedByUid: user.uid,
+      requestedByName: actorName(actor, user),
+      requestedByEmail: user.email || '',
+      requestedAt: serverTimestamp(),
+      reviewedByUid: user.uid,
+      reviewedByName: actorName(actor, user),
+      reviewedAt: serverTimestamp()
+    })
+    if (record.exists()) {
+      adjustTermStats(transaction, stats, { remove: [record.data()] }, user)
+    }
   })
 
   invalidateApprovedDeletionCache()
+  clearStatsCache()
 
   await logActivity({
     action: 'student.delete',
@@ -243,16 +264,32 @@ export async function reviewDeletionRequest(request, decision, actor = null) {
   }
 
   const user = currentUser()
-  await updateDoc(doc(db, REQUESTS, request.id), {
-    status: decision,
-    reviewedByUid: user.uid,
-    reviewedByName: actorName(actor, user),
-    reviewedAt: serverTimestamp()
+  const approved = decision === 'approved'
+  const requestRef = doc(db, REQUESTS, request.id)
+  await runTransaction(db, async transaction => {
+    // Reviewing twice would take the student out of the counts twice
+    const current = await transaction.get(requestRef)
+    if (current.data()?.status !== 'pending') {
+      throw new Error('This request has already been reviewed.')
+    }
+    const { student: record, stats } = approved
+      ? await readStudentAndStats(transaction, request.term, request.studentId)
+      : {}
+
+    transaction.update(requestRef, {
+      status: decision,
+      reviewedByUid: user.uid,
+      reviewedByName: actorName(actor, user),
+      reviewedAt: serverTimestamp()
+    })
+    if (record?.exists()) {
+      adjustTermStats(transaction, stats, { remove: [record.data()] }, user)
+    }
   })
 
   invalidateApprovedDeletionCache()
+  if (approved) clearStatsCache()
 
-  const approved = decision === 'approved'
   await logActivity({
     action: approved ? 'student.delete.approve' : 'student.delete.reject',
     description: `${approved ? 'Approved' : 'Rejected'} deletion of ${

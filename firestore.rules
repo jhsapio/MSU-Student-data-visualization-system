@@ -15,8 +15,10 @@ rules_version = '2';
 //   delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
 //   and an admin approves or rejects it. Approved requests hide the record.
-// - studentStats: one summary of counts per term, written on import and read
-//   by every dashboard.
+// - students: imported records; Admins and Registrar Staff add and edit
+//   them, and nobody deletes one from the client.
+// - studentStats: one summary of counts per term, written on import, edit,
+//   and approved deletion, and read by every dashboard.
 // - Everything else is denied until a feature adds its own rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -146,9 +148,25 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Fields the Records page's Edit dialog may change. The student number,
+    // term, and upload info are never edited (the document ID is built from
+    // the term and student number).
+    function editableStudentFields() {
+      return ['firstName', 'lastName', 'name', 'sex', 'birthdate', 'age',
+              'yearLevel', 'curriculumYear', 'enrollmentStatus', 'load',
+              'required', 'earned', 'gpa', 'cgpa', 'semesterStatus',
+              'honors', 'collegeSlug', 'collegeLabel', 'collegeName',
+              'departmentSlug', 'departmentLabel', 'programSlug',
+              'programLabel', 'regionCode', 'regionName', 'divisionCode',
+              'divisionName', 'cityCode', 'cityName', 'barangayCode',
+              'barangayName', 'updatedByUid', 'updatedAt'];
+    }
+
     // Imported student records. Only active Admins and Registrar Staff may
-    // add data; existing records cannot be replaced from the client. Faculty
-    // may read records for dashboards and searches, but not import or edit.
+    // add or edit data; an upload cannot replace an existing record, and an
+    // edit changes only the fields above. Faculty may read records for
+    // dashboards and searches, but not import or edit. Deleting goes through
+    // studentDeleteRequests, so no record is ever deleted from the client.
     match /students/{studentRecordId} {
       allow read: if hasRole(['admin', 'registrar', 'faculty']);
 
@@ -160,13 +178,22 @@ service cloud.firestore {
         && request.resource.data.uploadedByUid == request.auth.uid
         && request.resource.data.uploadedAt == request.time;
 
-      allow update, delete: if false;
+      allow update: if hasRole(['admin', 'registrar'])
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(editableStudentFields())
+        && request.resource.data.firstName is string
+        && request.resource.data.lastName is string
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
     }
 
     // One summary per term (see src/utils/termSummary.js): the counts every
     // dashboard reads, so a page reads one document instead of every
-    // student. Written by the same roles that import students, in the same
-    // transaction as the students it counts. Never deleted from the app.
+    // student. Written by the same roles that import and edit students, in
+    // the same transaction as the change it counts (an upload, an edit, or
+    // an approved deletion). Never deleted from the app.
     match /studentStats/{term} {
       allow read: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker']);
 
