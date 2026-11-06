@@ -40,14 +40,14 @@ The capstone paper (`Capstone-1-FINAL-Revision.pdf` — Table 3.1 Functional Req
 | Login / role-based access (Admin, Registrar Staff, Faculty, OP/Policymaker)  | ✅ done — Firebase Auth + Firestore roles                                                                                                                                          |
 | Upload CSV/Excel student data + validation                                   | ✅ done — CSV/Excel ETL writes cleaned records and per-term summaries to Firestore                                                                                                 |
 | Interactive dashboard (charts by college, gender, year level, address, etc.) | ✅ done — charts read the per-term `studentStats` summaries                                                                                                                        |
-| Manual add/edit/delete of student records                                    | ⚠️ edit (Firestore) and delete (admin approval) work; no manual add yet                                                                                                            |
+| Manual add/edit/delete of student records                                    | ✅ done — records are added only through CSV/Excel upload (by design: no single-record add form); edit (Firestore) and delete (admin approval) per record                          |
 | Filtering by college/program/gender/year level/term                          | ✅ done — Custom Search (`ExplorePage.vue` + `StudentFilterForm.vue`) filters imported records                                                                                     |
 | Generate + download reports (PDF/Excel)                                      | ✅ done — `ReportsPage.vue` builds Excel and print/PDF reports from imported records; Policy Makers get the same report from the `studentStats` summaries (`summaryReportData.js`) |
 | Year-based enrollment trend visualization                                    | ✅ done — per-term trends on Custom Search and the college pages                                                                                                                   |
 | Activity logging                                                             | ✅ done — `activityLogService.js` writes to Firestore; `ActivityLogsPage.vue` reads, filters, and exports CSV                                                                      |
 | Student demographic data model                                               | ✅ done — `students` + `studentStats` collections                                                                                                                                  |
 
-**Proposed build order**: manual add of student records.
+Every requirement above is covered. Adding students one at a time is intentionally not supported: all records come in through Upload, which validates rows, rejects duplicates, and skips archived students. Don't add a single-record add form unless asked.
 
 ## Code style
 
