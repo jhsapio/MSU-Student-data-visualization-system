@@ -69,7 +69,11 @@
       </div>
     </div>
 
-    <div class="filter-form__group">
+    <div v-if="summaryOnly" class="filter-form__hint">
+      Totals only: filter by college or by home address, one at a time.
+    </div>
+
+    <div v-if="!summaryOnly" class="filter-form__group">
       <div class="filter-form__group-label">Student</div>
       <div class="filter-form__grid">
         <q-select
@@ -225,14 +229,27 @@ const {
 
 // Filters object — see createFilters() in src/data/studentData.js
 const props = defineProps({
-  modelValue: { type: Object, required: true }
+  modelValue: { type: Object, required: true },
+  // For reports built from the per-term summaries (Policy Makers): these
+  // count students per academic unit or per home address, not both, and
+  // can't filter by gender, year level, status, or age. So the Student
+  // filters are hidden, and choosing a college clears the address and
+  // vice versa.
+  summaryOnly: { type: Boolean, default: false }
 })
 const emit = defineEmits(['update:modelValue'])
 
+const NO_ACADEMIC = { college: null, department: null, program: null }
+const NO_ADDRESS = { region: null, division: null, city: null }
+
 // Clearing a parent filter (e.g. college) is done by the caller passing
 // null for its children in the same patch.
-const update = patch =>
-  emit('update:modelValue', { ...props.modelValue, ...patch })
+const update = patch => {
+  let exclusive = {}
+  if (props.summaryOnly && patch.college) exclusive = NO_ADDRESS
+  if (props.summaryOnly && patch.region) exclusive = NO_ACADEMIC
+  emit('update:modelValue', { ...props.modelValue, ...exclusive, ...patch })
+}
 
 // ---- Dropdown placement ----
 // Quasar flips a dropdown above its field when there is more room up
@@ -426,6 +443,12 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* Summary reports: "college or home address, one at a time" */
+.filter-form__hint {
+  font-size: 0.8rem;
+  color: var(--text-faint);
 }
 
 .filter-form__group-label {
