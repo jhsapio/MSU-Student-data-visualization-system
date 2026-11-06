@@ -375,13 +375,13 @@ import { computed, onMounted, ref } from 'vue'
 import { exportFile, useQuasar } from 'quasar'
 import {
   ACTIVITY_ACTIONS,
-  ACTIVITY_ROLE_LABELS,
   activityActionOptions,
   activityLogsToCsv,
   activityRoleLabel,
   listActivityLogs
 } from '../../services/activityLogService.js'
 import { initialsOf } from '../../utils/initials.js'
+import { ROLES } from '../../data/permissions.js'
 
 const $q = useQuasar()
 
@@ -459,13 +459,7 @@ const actionOptions = activityActionOptions
 
 // "All roles" first, then the four system roles (Admin, Registrar Staff,
 // Faculty, Policy Maker). Picking "All roles" clears the role filter.
-const roleOptions = [
-  { label: 'All roles', value: '' },
-  ...Object.entries(ACTIVITY_ROLE_LABELS).map(([value, label]) => ({
-    label,
-    value
-  }))
-]
+const roleOptions = [{ label: 'All roles', value: '' }, ...ROLES]
 
 const hasFilters = computed(() =>
   Boolean(

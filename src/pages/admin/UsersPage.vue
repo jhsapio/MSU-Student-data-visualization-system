@@ -221,6 +221,7 @@ import { useQuasar } from 'quasar'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
+import { ROLES } from '../../data/permissions.js'
 import { initialsOf } from '../../utils/initials.js'
 import { setUserActive, updateUserAccount } from '../../services/userService.js'
 
@@ -236,12 +237,7 @@ const editingUser = ref(null)
 const activeChange = ref({ user: null, newValue: true })
 const editForm = ref({ role: '' })
 
-const roleOptions = [
-  { label: 'Admin', value: 'admin' },
-  { label: 'Registrar Staff', value: 'registrar' },
-  { label: 'Faculty', value: 'faculty' },
-  { label: 'Policy Maker', value: 'policy_maker' }
-]
+const roleOptions = ROLES
 
 const statusFilterOptions = [
   { label: 'All', value: 'all' },

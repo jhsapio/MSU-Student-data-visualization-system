@@ -66,18 +66,12 @@
 
 <script setup>
 import { useAuthStore } from '../../stores/authStore.js'
-import { PERMISSIONS } from '../../data/permissions.js'
+import { PERMISSIONS, ROLES, ROLE_VALUES } from '../../data/permissions.js'
 
 const authStore = useAuthStore()
 
-const roles = [
-  { value: 'admin', label: 'Admin' },
-  { value: 'registrar', label: 'Registrar Staff' },
-  { value: 'faculty', label: 'Faculty' },
-  { value: 'policy_maker', label: 'Policy Maker' }
-]
-
-const allRoles = roles.map(role => role.value)
+const roles = ROLES
+const allRoles = ROLE_VALUES
 
 const accessRows = [
   { label: 'Dashboards, charts, and reports (totals)', roles: allRoles },

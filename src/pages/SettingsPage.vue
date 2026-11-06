@@ -239,6 +239,7 @@ import { useAuthStore } from '../stores/authStore.js'
 import { resetPassword } from '../services/authService.js'
 import { COLLEGE_OPTIONS } from '../data/collegeData'
 import { ROLES_WITH_COLLEGE } from '../data/registration.js'
+import { roleLabel as labelForRole } from '../data/permissions.js'
 import { initialsOf } from '../utils/initials.js'
 import AdminOverview from '../components/admin/AdminOverview.vue'
 import EditProfileDialog from '../components/settings/EditProfileDialog.vue'
@@ -274,15 +275,7 @@ const section = computed({
   set: name => router.replace({ query: { ...route.query, section: name } })
 })
 
-const roleLabels = {
-  admin: 'Admin',
-  registrar: 'Registrar Staff',
-  faculty: 'Faculty',
-  policy_maker: 'Policy Maker'
-}
-const roleLabel = computed(
-  () => roleLabels[authStore.role] || authStore.role || '—'
-)
+const roleLabel = computed(() => labelForRole(authStore.role, '—'))
 
 // The user doc stores the college code (e.g. "CICS"); show its full name.
 // Codes no longer in the list (e.g. "CAS") are shown as they are.

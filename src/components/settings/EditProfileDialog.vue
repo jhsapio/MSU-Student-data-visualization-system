@@ -208,6 +208,7 @@ import { useAuthStore } from '../../stores/authStore.js'
 import { saveProfile } from '../../services/profileService.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
+import { roleLabel as labelForRole } from '../../data/permissions.js'
 import {
   CONTACT_ERROR,
   CONTACT_PATTERN,
@@ -233,15 +234,7 @@ const form = reactive({
   college: ''
 })
 
-const roleLabels = {
-  admin: 'Admin',
-  registrar: 'Registrar Staff',
-  faculty: 'Faculty',
-  policy_maker: 'Policy Maker'
-}
-const roleLabel = computed(
-  () => roleLabels[authStore.role] || authStore.role || '—'
-)
+const roleLabel = computed(() => labelForRole(authStore.role, '—'))
 const hasCollege = computed(() => ROLES_WITH_COLLEGE.includes(authStore.role))
 
 const emailChanged = computed(

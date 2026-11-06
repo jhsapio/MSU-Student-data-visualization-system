@@ -15,6 +15,9 @@ rules_version = '2';
 //   delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
 //   and an admin approves or rejects it. Approved requests hide the record.
+//
+// Which roles appear in each hasRole([...]) mirrors src/data/permissions.js.
+// Change both together.
 // - students: imported records; Admins and Registrar Staff add and edit
 //   them, and nobody deletes one from the client.
 // - studentStats: one summary of counts per term, written on import, edit,

@@ -21,16 +21,11 @@ import {
 
 import { db, secondaryAuth, secondaryDb } from '../firebase/config.js'
 import { SELF_REGISTER_ROLES, isAllowedEmail } from '../data/registration.js'
+import { roleLabel as labelForRole } from '../data/permissions.js'
 import { logActivity } from './activityLogService.js'
 
 // Labels used in the audit trail (the logs store readable values)
-const ROLE_LABELS = {
-  admin: 'Admin',
-  registrar: 'Registrar Staff',
-  faculty: 'Faculty',
-  policy_maker: 'Policy Maker'
-}
-const roleLabel = role => ROLE_LABELS[role] || role || 'User'
+const roleLabel = role => labelForRole(role, 'User')
 const statusLabel = isActive => (isActive ? 'Active' : 'Inactive')
 const fullName = user =>
   [user.firstName, user.middleName, user.lastName]
