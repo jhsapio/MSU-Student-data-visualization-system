@@ -26,8 +26,10 @@ import {
   collection,
   doc,
   getDocs,
+  query,
   runTransaction,
-  serverTimestamp
+  serverTimestamp,
+  where
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/config.js'
 import { logActivity } from './activityLogService.js'
@@ -55,10 +57,15 @@ function currentUser() {
 const actorName = (actor, user) =>
   actor?.name || user.displayName || user.email || 'Unknown user'
 
-// Every request, newest first. The collection stays small, so filtering and
-// sorting run here instead of needing a composite Firestore index.
+// Requests newest first, optionally only one status. The status filter must
+// be part of the query, not applied afterwards: the security rules let
+// Faculty read approved requests only, and Firestore refuses a query that
+// could return anything else. Sorting runs here, so no composite index.
 export async function listDeletionRequests({ status = null } = {}) {
-  const snapshot = await getDocs(collection(db, REQUESTS))
+  const requests = collection(db, REQUESTS)
+  const snapshot = await getDocs(
+    status ? query(requests, where('status', '==', status)) : requests
+  )
 
   return snapshot.docs
     .map(requestDoc => {
@@ -87,7 +94,6 @@ export async function listDeletionRequests({ status = null } = {}) {
         reviewedAt: data.reviewedAt?.toDate?.() ?? null
       }
     })
-    .filter(request => !status || request.status === status)
     .sort(
       (a, b) =>
         (b.requestedAt?.getTime() ?? 0) - (a.requestedAt?.getTime() ?? 0)

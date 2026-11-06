@@ -15,7 +15,8 @@ rules_version = '2';
 //   attributed to themselves, with their real role; only admins can read
 //   them; nobody can edit or delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
-//   and an admin approves or rejects it. Approved requests hide the record.
+//   and an admin approves or rejects it. Approved requests hide the record;
+//   Faculty read only those, not who asked for what.
 //
 // Which roles appear in each hasRole([...]) mirrors src/data/permissions.js.
 // Change both together.
@@ -125,7 +126,11 @@ service cloud.firestore {
     // approved request when deleting a record themselves). Approved requests
     // hide the record for every user. A request is never deleted.
     match /studentDeleteRequests/{requestId} {
-      allow read: if isAdmin() || hasRole(['registrar', 'faculty']);
+      // Faculty need the approved requests to hide deleted records, but not
+      // pending ones (which name the staff who asked). Their query must
+      // filter on status == 'approved' (see listDeletionRequests()).
+      allow read: if hasRole(['admin', 'registrar'])
+        || (hasRole(['faculty']) && resource.data.status == 'approved');
 
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly([
