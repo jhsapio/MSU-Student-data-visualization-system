@@ -10,9 +10,6 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoading = ref(true)
 
   const isAuthenticated = computed(() => !!user.value)
-  const isAdmin = computed(() => role.value === 'admin')
-  const isRegistrar = computed(() => role.value === 'registrar')
-  const isFaculty = computed(() => role.value === 'faculty')
 
   // Whether the signed-in user's role allows a permission (data/permissions.js)
   const can = permission => hasPermission(role.value, permission)
@@ -110,9 +107,6 @@ export const useAuthStore = defineStore('auth', () => {
     role,
     isLoading,
     isAuthenticated,
-    isAdmin,
-    isRegistrar,
-    isFaculty,
     can,
     fetchUserRole,
     applyProfileUpdate,
