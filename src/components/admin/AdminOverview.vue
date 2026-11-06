@@ -40,6 +40,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '../../stores/authStore.js'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { listPendingRequests } from '../../services/userService.js'
@@ -47,13 +48,19 @@ import { countActivityLogs } from '../../services/activityLogService.js'
 import { listDeletionRequests } from '../../services/studentDeletionService.js'
 
 const router = useRouter()
+const authStore = useAuthStore()
 const loading = ref(true)
 const totalUsers = ref(0)
 const pendingCount = ref(0)
 const logsCount = ref(0)
 const deletionCount = ref(0)
 
-const cards = computed(() => [
+// Each card is shown only to roles that can open its page
+const cards = computed(() =>
+  allCards.value.filter(card => authStore.can(card.permission))
+)
+
+const allCards = computed(() => [
   {
     label: 'Total Users',
     count: totalUsers.value,
@@ -61,7 +68,8 @@ const cards = computed(() => [
     action: 'Manage users',
     icon: 'group',
     iconClass: 'icon--users',
-    route: 'admin-users'
+    route: 'admin-users',
+    permission: 'manageUsers'
   },
   {
     label: 'Pending Requests',
@@ -70,7 +78,8 @@ const cards = computed(() => [
     action: 'Review requests',
     icon: 'how_to_reg',
     iconClass: 'icon--pending',
-    route: 'admin-pending-requests'
+    route: 'admin-pending-requests',
+    permission: 'manageUsers'
   },
   {
     label: 'Deletion Requests',
@@ -79,7 +88,8 @@ const cards = computed(() => [
     action: 'Review deletions',
     icon: 'delete_sweep',
     iconClass: 'icon--deletes',
-    route: 'admin-delete-requests'
+    route: 'admin-delete-requests',
+    permission: 'approveStudentDeletions'
   },
   {
     label: 'Activity Logs',
@@ -88,7 +98,8 @@ const cards = computed(() => [
     action: 'View logs',
     icon: 'history',
     iconClass: 'icon--logs',
-    route: 'admin-activity-logs'
+    route: 'admin-activity-logs',
+    permission: 'viewActivityLogs'
   }
 ])
 

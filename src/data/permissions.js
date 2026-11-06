@@ -39,5 +39,12 @@ export const PERMISSIONS = {
   viewActivityLogs: ['admin']
 }
 
+// Settings → Admin Panel is shown to anyone holding at least one of these
+export const ADMIN_PANEL_PERMISSIONS = [
+  'manageUsers',
+  'approveStudentDeletions',
+  'viewActivityLogs'
+]
+
 export const hasPermission = (role, permission) =>
   PERMISSIONS[permission]?.includes(role) ?? false

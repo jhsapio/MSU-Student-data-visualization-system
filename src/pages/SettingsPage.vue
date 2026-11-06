@@ -207,11 +207,7 @@
         </q-tab-panel>
 
         <!-- ADMIN PANEL (admin only) -->
-        <q-tab-panel
-          v-if="authStore.can('manageUsers')"
-          name="admin"
-          class="admin-tab-panel"
-        >
+        <q-tab-panel v-if="showAdminPanel" name="admin" class="admin-tab-panel">
           <div class="section-title">
             <q-icon name="admin_panel_settings" class="text-maroon" />
             <span>Admin Panel</span>
@@ -239,7 +235,10 @@ import { useAuthStore } from '../stores/authStore.js'
 import { resetPassword } from '../services/authService.js'
 import { COLLEGE_OPTIONS } from '../data/collegeData'
 import { ROLES_WITH_COLLEGE } from '../data/registration.js'
-import { roleLabel as labelForRole } from '../data/permissions.js'
+import {
+  ADMIN_PANEL_PERMISSIONS,
+  roleLabel as labelForRole
+} from '../data/permissions.js'
 import { initialsOf } from '../utils/initials.js'
 import AdminOverview from '../components/admin/AdminOverview.vue'
 import EditProfileDialog from '../components/settings/EditProfileDialog.vue'
@@ -250,6 +249,11 @@ import HelpSection from '../components/settings/HelpSection.vue'
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+
+// The panel links to several admin pages, each with its own permission
+const showAdminPanel = computed(() =>
+  ADMIN_PANEL_PERMISSIONS.some(permission => authStore.can(permission))
+)
 
 // ---- Sections (kept in the URL, e.g. #/settings?section=security) ----
 const sections = computed(() =>
@@ -264,7 +268,7 @@ const sections = computed(() =>
       icon: 'admin_panel_settings',
       adminOnly: true
     }
-  ].filter(item => !item.adminOnly || authStore.can('manageUsers'))
+  ].filter(item => !item.adminOnly || showAdminPanel.value)
 )
 
 const section = computed({
