@@ -15,16 +15,18 @@ rules_version = '2';
 //   attributed to themselves, with their real role; only admins can read
 //   them; nobody can edit or delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
-//   and an admin approves or rejects it. Approved requests hide the record;
-//   Faculty read only those, not who asked for what.
-//
-// Which roles appear in each hasRole([...]) mirrors src/data/permissions.js.
-// Change both together.
+//   and an admin approves or rejects it. Admins and Registrar Staff only.
 // - students: imported records; Admins and Registrar Staff add and edit
-//   them, and nobody deletes one from the client.
+//   them. A record is deleted only by an approved deletion, which moves it
+//   to deletedStudents in the same transaction.
+// - deletedStudents: the archive of deleted records; Admins and Registrar
+//   Staff read it, and nobody changes or removes an entry.
 // - studentStats: one summary of counts per term, written on import, edit,
 //   and approved deletion, and read by every dashboard.
 // - Everything else is denied until a feature adds its own rules.
+//
+// Which roles appear in each hasRole([...]) mirrors src/data/permissions.js.
+// Change both together.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -126,11 +128,8 @@ service cloud.firestore {
     // approved request when deleting a record themselves). Approved requests
     // hide the record for every user. A request is never deleted.
     match /studentDeleteRequests/{requestId} {
-      // Faculty need the approved requests to hide deleted records, but not
-      // pending ones (which name the staff who asked). Their query must
-      // filter on status == 'approved' (see listDeletionRequests()).
-      allow read: if hasRole(['admin', 'registrar'])
-        || (hasRole(['faculty']) && resource.data.status == 'approved');
+      // Faculty don't need these: deleted records are gone from `students`
+      allow read: if hasRole(['admin', 'registrar']);
 
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly([
@@ -183,7 +182,8 @@ service cloud.firestore {
     // add or edit data; an upload cannot replace an existing record, and an
     // edit changes only the fields above. Faculty may read records for
     // dashboards and searches, but not import or edit. Deleting goes through
-    // studentDeleteRequests, so no record is ever deleted from the client.
+    // studentDeleteRequests: only an admin's approval removes a record, and
+    // only while archiving it in deletedStudents (see below).
     match /students/{studentRecordId} {
       allow read: if hasRole(['admin', 'registrar', 'faculty']);
 
@@ -203,7 +203,49 @@ service cloud.firestore {
         && request.resource.data.updatedByUid == request.auth.uid
         && request.resource.data.updatedAt == request.time;
 
-      allow delete: if false;
+      // Only together with its archive copy, whose own rule checks that an
+      // approved request covers this record
+      allow delete: if isAdmin()
+        && existsAfter(/databases/$(database)/documents/deletedStudents/$(studentRecordId));
+    }
+
+    // Archive of deleted student records (same document ID as in
+    // `students`). An approved deletion copies the record here and deletes
+    // it from `students` in one transaction, so Faculty and Policy Makers
+    // can't read it any more and nothing is lost. Registrar Staff read it so
+    // a re-upload skips deleted students. Entries are never changed or
+    // removed from the app.
+    function studentDoc(id) {
+      return /databases/$(database)/documents/students/$(id);
+    }
+
+    function deleteRequestDoc(id) {
+      return /databases/$(database)/documents/studentDeleteRequests/$(id);
+    }
+
+    match /deletedStudents/{studentRecordId} {
+      allow read: if hasRole(['admin', 'registrar']);
+
+      // The record exists now and is deleted in the same transaction, the
+      // copy is of that record, and an approved request names it
+      allow create: if isAdmin()
+        && exists(studentDoc(studentRecordId))
+        && !existsAfter(studentDoc(studentRecordId))
+        && request.resource.data.term
+             == get(studentDoc(studentRecordId)).data.term
+        && request.resource.data.studentId
+             == get(studentDoc(studentRecordId)).data.studentId
+        && request.resource.data.deletedByUid == request.auth.uid
+        && request.resource.data.deletedAt == request.time
+        && request.resource.data.deleteRequestId is string
+        && getAfter(deleteRequestDoc(request.resource.data.deleteRequestId))
+             .data.status == 'approved'
+        && getAfter(deleteRequestDoc(request.resource.data.deleteRequestId))
+             .data.term == request.resource.data.term
+        && getAfter(deleteRequestDoc(request.resource.data.deleteRequestId))
+             .data.studentId == request.resource.data.studentId;
+
+      allow delete, update: if false;
     }
 
     // One summary per term (see src/utils/termSummary.js): the counts every

@@ -15,7 +15,8 @@
 // subdivisions directly under a region (e.g. an independent city).
 // Edits made on the Records page are saved to Firestore for every user (see
 // services/studentRecordService.js); deletions go through the admin approval
-// workflow.
+// workflow, which moves an approved record out of `students` into the
+// admin-only `deletedStudents` archive.
 
 import { reactive } from 'vue'
 import { collection, getDocs, query, where } from 'firebase/firestore'
@@ -28,10 +29,6 @@ import {
   YEAR_LEVELS
 } from './collegeData'
 import { getBarangays, getSearchIndex } from './psgc'
-import {
-  getApprovedDeletionKeys,
-  studentDeletionKey
-} from '../services/studentDeletionService.js'
 import { getUploadedTerms } from '../services/studentStatsService.js'
 import { saveStudentEdits } from '../services/studentRecordService.js'
 
@@ -138,7 +135,7 @@ const studentRecordKey = (termKey, studentId) =>
   JSON.stringify([termKey, studentId])
 
 // All active students enrolled in a term. Generated records are cached.
-// Records whose deletion an admin approved are hidden for every user; the
+// Records whose deletion an admin approved are no longer in `students`; the
 // browser-local list below only keeps deletions made before that workflow.
 export async function getStudents(termKey = null) {
   if (!termKey) {
@@ -147,11 +144,8 @@ export async function getStudents(termKey = null) {
   }
   const students = await getTermStudents(termKey)
   const deletedStudents = readDeletedStudents()
-  const approvedDeletions = await getApprovedDeletionKeys()
   return students.filter(
-    student =>
-      !deletedStudents.has(studentRecordKey(termKey, student.id)) &&
-      !approvedDeletions.has(studentDeletionKey(termKey, student.id))
+    student => !deletedStudents.has(studentRecordKey(termKey, student.id))
   )
 }
 

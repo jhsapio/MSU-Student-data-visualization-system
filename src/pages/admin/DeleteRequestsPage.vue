@@ -5,7 +5,7 @@
         <div class="text-h4 text-weight-bold">Deletion Requests</div>
         <div class="text-grey-7">
           Approve or reject student-record deletions requested by Registrar
-          Staff. Approved records are hidden for every user.
+          Staff. Approved records move to an admin-only archive.
         </div>
       </div>
     </div>
@@ -234,7 +234,7 @@ function confirmReview(request, decision) {
       $q.notify({
         type: 'positive',
         message: approved
-          ? 'Deletion approved. The record is now hidden.'
+          ? 'Deletion approved. The record moved to the archive.'
           : 'Deletion rejected. The record stays.'
       })
     } catch (error) {
