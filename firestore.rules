@@ -11,9 +11,9 @@ rules_version = '2';
 //   verified email and a non-admin role.
 // - accountRequests: old-style requests (before email verification); admins
 //   only, and no new ones can be created.
-// - activityLogs: append-only audit trail. Signed-in users may add an entry
-//   attributed to themselves; only admins can read them; nobody can edit or
-//   delete one.
+// - activityLogs: append-only audit trail. Active users may add an entry
+//   attributed to themselves, with their real role; only admins can read
+//   them; nobody can edit or delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
 //   and an admin approves or rejects it. Approved requests hide the record.
 //
@@ -222,12 +222,15 @@ service cloud.firestore {
     match /activityLogs/{logId} {
       allow read: if isAdmin();
 
-      // An entry can only be attributed to the signed-in user, must carry a
-      // server timestamp, and must use a known action/status. No password,
-      // token, or student record is validated here, so writers must keep
-      // `details` limited to audit facts.
-      allow create: if isSignedIn()
+      // An entry can only be written by an active account, attributed to
+      // that user with the role on their profile (so nobody can log an
+      // action as an admin), must carry a server timestamp, and must use a
+      // known action/status. No password, token, or student record is
+      // validated here, so writers must keep `details` limited to audit facts.
+      allow create: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker'])
         && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorRole
+             == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
         && request.resource.data.createdAt == request.time
         && request.resource.data.action is string
         && request.resource.data.action in [
