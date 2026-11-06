@@ -95,9 +95,10 @@
           <q-td :props="props">
             <div v-if="isProtected(props.row)" class="protected-pill">
               <q-icon name="lock_outline" size="14px" />
-              <span>Protected</span>
+              <span>You</span>
               <q-tooltip>
-                Admin accounts cannot be edited or deleted.
+                You can't change your own role or deactivate yourself. Ask
+                another admin.
               </q-tooltip>
             </div>
             <template v-else>
@@ -222,10 +223,12 @@ import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
 import { ROLES } from '../../data/permissions.js'
+import { useAuthStore } from '../../stores/authStore.js'
 import { initialsOf } from '../../utils/initials.js'
 import { setUserActive, updateUserAccount } from '../../services/userService.js'
 
 const $q = useQuasar()
+const authStore = useAuthStore()
 const users = ref([])
 const loading = ref(false)
 const search = ref('')
@@ -318,9 +321,10 @@ const activeUsers = computed(
   () => roleTabs.value.find(tab => tab.role === activeRole.value)?.users ?? []
 )
 
-// Admin accounts are locked: they can't be edited or deleted from this page.
-// Otherwise an admin could demote or remove the account that manages the system.
-const isProtected = user => user.role === 'admin'
+// Your own row is locked: an admin can manage other admins but can't demote
+// or deactivate themselves. Since nobody can remove their own admin access,
+// the last active admin always stays (firestore.rules enforces the same).
+const isProtected = user => user.id === authStore.user?.uid
 
 async function loadUsers() {
   loading.value = true

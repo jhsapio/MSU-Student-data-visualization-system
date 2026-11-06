@@ -4,10 +4,11 @@ rules_version = '2';
 // Deploy by pasting this file into Firebase Console → Firestore Database →
 // Rules → Publish (it isn't deployed from the repo).
 //
-// - users/{uid}: each user reads their own profile; admins manage everyone.
+// - users/{uid}: each user reads their own profile; admins manage everyone
+//   else, including other admins. Nobody, admins included, can change their
+//   own role or status, so the last active admin can never be removed.
 //   A new user can only create their own profile as a pending request with a
-//   verified email and a non-admin role, and can never change their own
-//   role or status.
+//   verified email and a non-admin role.
 // - accountRequests: old-style requests (before email verification); admins
 //   only, and no new ones can be created.
 // - activityLogs: append-only audit trail. Signed-in users may add an entry
@@ -79,11 +80,19 @@ service cloud.firestore {
         && request.resource.data.isActive == false
       );
 
-      // Admins change anything (approve, reject, role, status). Users only
+      // Admins change anything (approve, reject, role, status) on other
+      // accounts, and only their profile fields on their own. Users only
       // change their own profile fields, never role or status. An email
       // change must match the freshly refreshed Firebase Auth email, and
       // they can mark their email verified only if it really is.
-      allow update: if isAdmin() || (
+      allow update: if (
+        isAdmin()
+        && (
+          uid != request.auth.uid
+          || !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['role', 'isActive', 'pendingApproval', 'rejected'])
+        )
+      ) || (
         isOwner(uid)
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(ownProfileFields())
