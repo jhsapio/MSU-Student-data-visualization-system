@@ -27,14 +27,9 @@ const routes = [
     redirect: '/dashboard'
   },
   {
-    path: '/',
-    component: () => import('../layouts/MainLayout.vue'),
-    meta: { requiresAuth: true },
-    children: [
-      // ...
-    ]
-  },
-  {
+    // Every page below needs a signed-in user: a child's to.meta includes
+    // this requiresAuth. Pages limited to some roles add meta.permission
+    // (see data/permissions.js).
     path: '/',
     component: () => import('../layouts/MainLayout.vue'),
     meta: { requiresAuth: true },
@@ -42,50 +37,43 @@ const routes = [
       {
         path: 'dashboard',
         name: 'dashboard',
-        component: () => import('../pages/DashboardPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/DashboardPage.vue')
       },
       {
         path: 'college-dashboard',
         name: 'college-dashboard',
-        component: () => import('../pages/CollegeDashboardPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/CollegeDashboardPage.vue')
       },
       {
         path: 'college-dashboard/:college',
         name: 'college-departments',
-        component: () => import('../pages/college/DepartmentsPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/college/DepartmentsPage.vue')
       },
       {
         path: 'college-dashboard/:college/:department',
         name: 'college-department',
-        component: () => import('../pages/college/DepartmentPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/college/DepartmentPage.vue')
       },
       {
         path: 'college-dashboard/:college/:department/:program',
         name: 'college-program',
-        component: () => import('../pages/college/ProgramPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/college/ProgramPage.vue')
       },
       {
         path: 'explore',
         name: 'explore',
         component: () => import('../pages/ExplorePage.vue'),
-        meta: { requiresAuth: true, permission: 'viewStudentRecords' }
+        meta: { permission: 'viewStudentRecords' }
       },
       {
         path: 'age-distribution',
         name: 'age-distribution',
-        component: () => import('../pages/AgeDistributionPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/AgeDistributionPage.vue')
       },
       {
         path: 'gpa',
         name: 'gpa',
-        component: () => import('../pages/GpaPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/GpaPage.vue')
       },
       // Old bookmarks of the removed Grades by Subject page
       { path: 'grade-distribution', redirect: { name: 'gpa' } },
@@ -93,55 +81,49 @@ const routes = [
         path: 'upload',
         name: 'upload',
         component: () => import('../pages/UploadPage.vue'),
-        meta: { requiresAuth: true, permission: 'uploadData' }
+        meta: { permission: 'uploadData' }
       },
       {
         path: 'records',
         name: 'records',
         component: () => import('../pages/RecordsPage.vue'),
-        meta: { requiresAuth: true, permission: 'manageStudentRecords' }
+        meta: { permission: 'manageStudentRecords' }
       },
       {
         path: 'records/:college',
         name: 'college-records',
         component: () => import('../pages/records/CollegeRecordsPage.vue'),
-        meta: { requiresAuth: true, permission: 'manageStudentRecords' }
+        meta: { permission: 'manageStudentRecords' }
       },
       {
         path: 'reports',
         name: 'reports',
-        component: () => import('../pages/ReportsPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/ReportsPage.vue')
       },
       {
         path: 'address',
         name: 'address',
-        component: () => import('../pages/AddressPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/AddressPage.vue')
       },
       {
         path: 'address/:region',
         name: 'address-provinces',
-        component: () => import('../pages/address/ProvincesPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/address/ProvincesPage.vue')
       },
       {
         path: 'address/:region/:division',
         name: 'address-division',
-        component: () => import('../pages/address/CitiesPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/address/CitiesPage.vue')
       },
       {
         path: 'address/:region/:division/:city',
         name: 'address-barangays',
-        component: () => import('../pages/address/BarangaysPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/address/BarangaysPage.vue')
       },
       {
         path: 'settings',
         name: 'settings',
-        component: () => import('../pages/SettingsPage.vue'),
-        meta: { requiresAuth: true }
+        component: () => import('../pages/SettingsPage.vue')
       },
       {
         // The admin overview now lives in Settings → Admin Panel. Keep the old
@@ -156,7 +138,6 @@ const routes = [
         name: 'admin-users',
         component: () => import('../pages/admin/UsersPage.vue'),
         meta: {
-          requiresAuth: true,
           permission: 'manageUsers',
           backTo: { name: 'settings', query: { section: 'admin' } }
         }
@@ -166,7 +147,6 @@ const routes = [
         name: 'admin-pending-requests',
         component: () => import('../pages/admin/PendingRequestsPage.vue'),
         meta: {
-          requiresAuth: true,
           permission: 'manageUsers',
           backTo: { name: 'settings', query: { section: 'admin' } }
         }
@@ -176,7 +156,6 @@ const routes = [
         name: 'admin-delete-requests',
         component: () => import('../pages/admin/DeleteRequestsPage.vue'),
         meta: {
-          requiresAuth: true,
           permission: 'approveStudentDeletions',
           backTo: { name: 'settings', query: { section: 'admin' } }
         }
@@ -186,7 +165,6 @@ const routes = [
         name: 'admin-activity-logs',
         component: () => import('../pages/admin/ActivityLogsPage.vue'),
         meta: {
-          requiresAuth: true,
           permission: 'viewActivityLogs',
           backTo: { name: 'settings', query: { section: 'admin' } }
         }

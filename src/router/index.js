@@ -42,10 +42,6 @@ export default route(function () {
       return next('/unauthorized')
     }
 
-    if (to.meta.roles && !to.meta.roles.includes(authStore.role)) {
-      return next('/unauthorized')
-    }
-
     // The email-change link returns here with ?emailChanged=1. Let it through
     // even if the old session is still active so the page can sign out and
     // show the new login address.
