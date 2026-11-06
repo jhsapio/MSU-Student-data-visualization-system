@@ -24,9 +24,10 @@ export default route(function () {
   router.beforeEach(async (to, from, next) => {
     const authStore = useAuthStore()
 
-    // A deactivated account keeps its Firebase session until it signs out, so
-    // check the Firestore flag on every navigation. Deactivation therefore
-    // takes effect on the user's next click instead of at the next login.
+    // A deactivated account keeps its Firebase session until it signs out.
+    // An open session is signed out by boot/firebase.js as soon as the flag
+    // changes; this catches a restored session (page refresh) of an account
+    // that was deactivated while the tab was closed.
     if (authStore.isAuthenticated && authStore.user?.isActive === false) {
       await signOut(auth).catch(() => {})
       authStore.clearUser()

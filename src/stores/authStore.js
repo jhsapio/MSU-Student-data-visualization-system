@@ -1,7 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { db } from '../firebase/config.js'
-import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore'
+import {
+  doc,
+  getDoc,
+  onSnapshot,
+  updateDoc,
+  serverTimestamp
+} from 'firebase/firestore'
 import { hasPermission } from '../data/permissions.js'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -13,6 +19,29 @@ export const useAuthStore = defineStore('auth', () => {
 
   // Whether the signed-in user's role allows a permission (data/permissions.js)
   const can = permission => hasPermission(role.value, permission)
+
+  // Live copy of the signed-in user's role and status. An admin's change
+  // (deactivation, new role) reaches an open session right away; the boot
+  // file (boot/firebase.js) reacts by signing out or leaving a page the new
+  // role can't open.
+  let stopProfileWatch = null
+
+  function watchProfile(uid) {
+    stopProfileWatch?.()
+    stopProfileWatch = onSnapshot(
+      doc(db, 'users', uid),
+      snapshot => {
+        const data = snapshot.data()
+        if (!data || user.value?.uid !== uid) return
+        role.value = data.role
+        if (user.value.isActive !== (data.isActive !== false)) {
+          user.value = { ...user.value, isActive: data.isActive !== false }
+        }
+      },
+      // Expected once the user signs out; the next sign-in starts a new one
+      () => {}
+    )
+  }
 
   async function fetchUserRole(firebaseUser) {
     try {
@@ -45,6 +74,7 @@ export const useAuthStore = defineStore('auth', () => {
           isActive: data.isActive !== false
         }
         role.value = data.role
+        watchProfile(firebaseUser.uid)
         await updateDoc(doc(db, 'users', firebaseUser.uid), {
           lastLogin: serverTimestamp()
         })
@@ -97,6 +127,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function clearUser() {
+    stopProfileWatch?.()
+    stopProfileWatch = null
     user.value = null
     role.value = null
     isLoading.value = false
