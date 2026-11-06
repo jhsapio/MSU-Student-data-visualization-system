@@ -10,6 +10,33 @@
       </div>
     </div>
 
+    <!-- Deletions approved before the archive: still in student records -->
+    <q-banner
+      v-if="unarchived.length"
+      rounded
+      class="bg-amber-1 text-brown-9 q-mb-md"
+    >
+      <template #avatar>
+        <q-icon name="inventory_2" color="amber-9" />
+      </template>
+      {{ unarchived.length }} record{{ unarchived.length === 1 ? '' : 's' }}
+      deleted before the archive existed
+      {{ unarchived.length === 1 ? 'is' : 'are' }} still stored with the student
+      records. Move {{ unarchived.length === 1 ? 'it' : 'them' }} to the archive
+      so no other role can read {{ unarchived.length === 1 ? 'it' : 'them' }}.
+      Dashboard counts don't change.
+      <template #action>
+        <q-btn
+          unelevated
+          no-caps
+          color="primary"
+          label="Move to archive"
+          :loading="archiving"
+          @click="moveToArchive"
+        />
+      </template>
+    </q-banner>
+
     <div class="row items-center q-mb-md">
       <q-btn-toggle
         v-model="status"
@@ -131,7 +158,9 @@ import { useQuasar } from 'quasar'
 import { useAuthStore } from '../../stores/authStore.js'
 import {
   DELETION_STATUS_LABELS,
+  archiveApprovedDeletions,
   listDeletionRequests,
+  listUnarchivedDeletions,
   reviewDeletionRequest
 } from '../../services/studentDeletionService.js'
 
@@ -194,6 +223,40 @@ const formatDateTime = value =>
       })
     : '—'
 
+// Approved deletions whose record is still in `students`
+const unarchived = ref([])
+const archiving = ref(false)
+
+async function loadUnarchived() {
+  try {
+    unarchived.value = await listUnarchivedDeletions()
+  } catch (error) {
+    console.warn('Could not check for unarchived deletions:', error)
+  }
+}
+
+async function moveToArchive() {
+  archiving.value = true
+  try {
+    const moved = await archiveApprovedDeletions(unarchived.value, {
+      name: authStore.user?.displayName,
+      role: authStore.role
+    })
+    $q.notify({
+      type: 'positive',
+      message: `Moved ${moved} record${moved === 1 ? '' : 's'} to the archive.`
+    })
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.message || 'Unable to move the records to the archive.'
+    })
+  } finally {
+    archiving.value = false
+    await loadUnarchived()
+  }
+}
+
 async function loadRequests() {
   loading.value = true
   try {
@@ -248,7 +311,10 @@ function confirmReview(request, decision) {
   })
 }
 
-onMounted(loadRequests)
+onMounted(() => {
+  loadRequests()
+  loadUnarchived()
+})
 </script>
 
 <style scoped>
