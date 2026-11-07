@@ -76,7 +76,7 @@ const allRoles = ROLE_VALUES
 const accessRows = [
   { label: 'Dashboards, charts, and reports (totals)', roles: allRoles },
   {
-    label: 'Individual student records',
+    label: 'Individual student records (Faculty: own college only)',
     roles: PERMISSIONS.viewStudentRecords
   },
   { label: 'Upload student data', roles: PERMISSIONS.uploadData },

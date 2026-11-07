@@ -21,6 +21,7 @@
 import { reactive } from 'vue'
 import { collection, getDocs, query, where } from 'firebase/firestore'
 import { db } from '../firebase/config.js'
+import { useAuthStore } from '../stores/authStore.js'
 import {
   getCollegeSlug,
   getCollegeBySlug,
@@ -93,23 +94,55 @@ try {
   // Storage blocked (e.g. private mode): there is nothing to clean up
 }
 
+// ---- Faculty scope ----
+// Users who can view records but not every college's (Faculty) see only the
+// college on their profile, e.g. "CICS". firestore.rules enforces the same,
+// so their queries must filter on it. Returns null for users who see every
+// college (or no records at all, like Policy Makers, whose reports use the
+// summaries), and '' for a Faculty account with no college (which matches no
+// record).
+export function scopedCollege() {
+  const authStore = useAuthStore()
+  if (
+    !authStore.can('viewStudentRecords') ||
+    authStore.can('viewAllStudentRecords')
+  ) {
+    return null
+  }
+  return authStore.user?.college || ''
+}
+
+// The same as a college filter value (the slug, e.g. "cics"), or null
+export const scopedCollegeSlug = () => {
+  const college = scopedCollege()
+  return college === null ? null : college.toLowerCase()
+}
+
 // One term's imported records, read once per session. `docId` is the
-// record's Firestore document, which edits are written to.
+// record's Firestore document, which edits are written to. Cached per term
+// and scope, so another user signing in on the same tab never gets records
+// read for a wider scope.
 function getTermStudents(termKey) {
   if (!termKey) return Promise.resolve([])
-  if (!studentsByTerm.has(termKey)) {
+  const college = scopedCollege()
+  const cacheKey = `${termKey}|${college ?? '*'}`
+  if (!studentsByTerm.has(cacheKey)) {
+    const constraints = [where('term', '==', termKey)]
+    if (college !== null) {
+      constraints.push(where('collegeLabel', '==', college))
+    }
     const request = getDocs(
-      query(collection(db, STUDENTS), where('term', '==', termKey))
+      query(collection(db, STUDENTS), ...constraints)
     ).then(snapshot =>
       snapshot.docs.map(record => {
         const data = record.data()
         return { ...data, id: data.studentId ?? record.id, docId: record.id }
       })
     )
-    request.catch(() => studentsByTerm.delete(termKey))
-    studentsByTerm.set(termKey, request)
+    request.catch(() => studentsByTerm.delete(cacheKey))
+    studentsByTerm.set(cacheKey, request)
   }
-  return studentsByTerm.get(termKey)
+  return studentsByTerm.get(cacheKey)
 }
 
 // After an upload, so the lists read the new records
@@ -387,21 +420,31 @@ const matchesStatus = (student, status) =>
 
 // Every filter is optional except `term`; null means "any".
 // `yearLevel` is 1-based. Place filters use PSGC codes.
-export const createFilters = (overrides = {}) => ({
-  term: CURRENT_TERM,
-  college: null,
-  department: null,
-  program: null,
-  sex: null,
-  yearLevel: null,
-  status: null,
-  ageMin: null,
-  ageMax: null,
-  region: null,
-  division: null,
-  city: null,
-  ...overrides
-})
+// Faculty's college filter is always their own college (see scopedCollege())
+export const createFilters = (overrides = {}) =>
+  withScope({
+    term: CURRENT_TERM,
+    college: null,
+    department: null,
+    program: null,
+    sex: null,
+    yearLevel: null,
+    status: null,
+    ageMin: null,
+    ageMax: null,
+    region: null,
+    division: null,
+    city: null,
+    ...overrides
+  })
+
+// Pins the college filter to a Faculty user's college. A department or
+// program from another college is dropped with it.
+function withScope(filters) {
+  const college = scopedCollegeSlug()
+  if (college === null || filters.college === college) return filters
+  return { ...filters, college, department: null, program: null }
+}
 
 export const matchesFilters = (student, filters) =>
   (!filters.college || student.collegeSlug === filters.college) &&
@@ -459,7 +502,8 @@ export function filtersFromQuery(query) {
   if (TERMS.length && !TERMS.some(term => term.key === filters.term)) {
     filters.term = CURRENT_TERM
   }
-  return filters
+  // A URL can't widen a Faculty user's college
+  return withScope(filters)
 }
 
 export function filtersToQuery(filters) {

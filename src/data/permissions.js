@@ -26,6 +26,9 @@ export const roleLabel = (role, fallback = '') =>
 export const PERMISSIONS = {
   // Lists of individual students (Custom Search table, Address "View students")
   viewStudentRecords: ['admin', 'registrar', 'faculty'],
+  // Individual students of every college. Without it (Faculty), records are
+  // limited to the college on the user's profile.
+  viewAllStudentRecords: ['admin', 'registrar'],
   // Upload Data page
   uploadData: ['admin', 'registrar'],
   // Add and edit student records (Records page). Deleting one asks an admin

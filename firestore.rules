@@ -181,12 +181,18 @@ service cloud.firestore {
 
     // Imported student records. Only active Admins and Registrar Staff may
     // add or edit data; an upload cannot replace an existing record, and an
-    // edit changes only the fields above. Faculty may read records for
-    // dashboards and searches, but not import or edit. Deleting goes through
-    // studentDeleteRequests: only an admin's approval removes a record, and
-    // only while archiving it in deletedStudents (see below).
+    // edit changes only the fields above. Faculty may read the records of
+    // their own college (the `college` on their profile, which only an admin
+    // can change), but not import or edit; their queries must filter on
+    // collegeLabel (see getTermStudents() in src/data/studentData.js).
+    // Deleting goes through studentDeleteRequests: only an admin's approval
+    // removes a record, and only while archiving it in deletedStudents (see
+    // below).
     match /students/{studentRecordId} {
-      allow read: if hasRole(['admin', 'registrar', 'faculty']);
+      allow read: if hasRole(['admin', 'registrar'])
+        || (hasRole(['faculty'])
+            && resource.data.collegeLabel
+               == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.college);
 
       allow create: if hasRole(['admin', 'registrar'])
         && request.resource.data.studentId is string
