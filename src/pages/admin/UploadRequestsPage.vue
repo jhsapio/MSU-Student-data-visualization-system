@@ -134,7 +134,7 @@
                 dense
                 unelevated
                 no-caps
-                color="primary"
+                color="positive"
                 label="Approve"
                 class="q-ml-sm"
                 :loading="busyId === props.row.id"
@@ -246,7 +246,7 @@
           <q-btn
             unelevated
             no-caps
-            color="primary"
+            color="positive"
             label="Approve"
             @click="confirmApprove(reviewing)"
           />
@@ -426,7 +426,7 @@ function confirmApprove(request) {
       ', '
     )} and appear on every page. Records stored since the upload are skipped.`,
     cancel: { flat: true, noCaps: true, label: 'Cancel' },
-    ok: { color: 'primary', noCaps: true, label: 'Approve and import' },
+    ok: { color: 'positive', noCaps: true, label: 'Approve and import' },
     persistent: true
   }).onOk(async () => {
     showReview.value = false

@@ -179,7 +179,7 @@
                   flat
                   round
                   dense
-                  color="primary"
+                  color="grey-8"
                   icon="edit"
                   aria-label="Edit student record"
                   :disable="loading"
