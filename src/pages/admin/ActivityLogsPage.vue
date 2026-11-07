@@ -802,7 +802,7 @@ onMounted(loadLogs)
   background: #f6e7e7 !important;
 }
 
-/* Selected day: solid maroon instead of the default blue */
+/* Selected day: solid maroon with a soft shadow */
 .activity-date-picker .q-date__calendar-item > .q-btn.bg-primary {
   background: #800000 !important;
   color: #fff !important;
