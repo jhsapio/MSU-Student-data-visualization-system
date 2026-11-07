@@ -82,7 +82,7 @@ const topics = [
       'Open Upload Data from the sidebar.',
       'Drag in a .csv, .xlsx, or .xls file (up to 20 MB), or click "Choose a file".',
       'Review the summary: invalid rows, duplicates, and records already stored are skipped.',
-      'Click "Import" to save the new records.'
+      'Admins click "Import" to save the new records. Registrar Staff click "Submit for approval"; the records are saved once an admin approves the upload, and the page lists your uploads and their status.'
     ]
   },
   {

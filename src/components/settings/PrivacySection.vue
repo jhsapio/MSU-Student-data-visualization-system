@@ -79,7 +79,11 @@ const accessRows = [
     label: 'Individual student records (Faculty: own college only)',
     roles: PERMISSIONS.viewStudentRecords
   },
-  { label: 'Upload student data', roles: PERMISSIONS.uploadData },
+  {
+    label: 'Upload student data (Registrar Staff: with admin approval)',
+    roles: PERMISSIONS.uploadData
+  },
+  { label: 'Approve uploads', roles: PERMISSIONS.approveUploads },
   {
     label: 'Add and edit student records',
     roles: PERMISSIONS.manageStudentRecords

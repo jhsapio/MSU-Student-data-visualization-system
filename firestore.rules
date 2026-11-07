@@ -16,9 +16,12 @@ rules_version = '2';
 //   them; nobody can edit or delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
 //   and an admin approves or rejects it. Admins and Registrar Staff only.
-// - students: imported records; Admins and Registrar Staff add and edit
+// - students: imported records. Admins add them (their own uploads, and
+//   Registrar Staff uploads they approve); Admins and Registrar Staff edit
 //   them. A record is deleted only by an approved deletion, which moves it
 //   to deletedStudents in the same transaction.
+// - uploadRequests: Registrar Staff uploads waiting for an admin, with the
+//   checked records in a `chunks` subcollection until it is reviewed.
 // - deletedStudents: the archive of deleted records; Admins and Registrar
 //   Staff read it, and nobody changes or removes an entry.
 // - studentStats: one summary of counts per term, written on import, edit,
@@ -179,9 +182,10 @@ service cloud.firestore {
               'barangayName', 'updatedByUid', 'updatedAt'];
     }
 
-    // Imported student records. Only active Admins and Registrar Staff may
-    // add or edit data; an upload cannot replace an existing record, and an
-    // edit changes only the fields above. Faculty may read the records of
+    // Imported student records. Only active Admins add records (Registrar
+    // Staff uploads go through uploadRequests, which an admin approves);
+    // Admins and Registrar Staff edit them. An upload cannot replace an
+    // existing record, and an edit changes only the fields above. Faculty may read the records of
     // their own college (the `college` on their profile, which only an admin
     // can change), but not import or edit; their queries must filter on
     // collegeLabel (see getTermStudents() in src/data/studentData.js).
@@ -194,7 +198,7 @@ service cloud.firestore {
             && resource.data.collegeLabel
                == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.college);
 
-      allow create: if hasRole(['admin', 'registrar'])
+      allow create: if isAdmin()
         && request.resource.data.studentId is string
         && request.resource.data.term is string
         && request.resource.data.firstName is string
@@ -263,14 +267,72 @@ service cloud.firestore {
     match /studentStats/{term} {
       allow read: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker']);
 
-      allow create, update: if hasRole(['admin', 'registrar'])
-        && request.resource.data.term == term
+      // A new term's summary comes with its first (admin) upload; Registrar
+      // Staff edits adjust an existing one
+      allow create: if isAdmin() && validStats(term);
+      allow update: if hasRole(['admin', 'registrar']) && validStats(term);
+
+      allow delete: if false;
+    }
+
+    function validStats(term) {
+      return request.resource.data.term == term
         && request.resource.data.total is int
         && request.resource.data.total >= 0
         && request.resource.data.updatedByUid == request.auth.uid
         && request.resource.data.updatedAt == request.time;
+    }
+
+    // Uploads by Registrar Staff, waiting for an admin (see
+    // src/services/uploadRequestService.js). The records are checked in the
+    // uploader's browser and shown to the admin before approval; approving
+    // imports them as the admin. A request is never deleted; its chunks are
+    // removed once it is reviewed.
+    match /uploadRequests/{requestId} {
+      // Registrar Staff see only their own (their query must filter on it)
+      allow read: if isAdmin()
+        || (hasRole(['registrar'])
+            && resource.data.requestedByUid == request.auth.uid);
+
+      // Written after its chunks, as a complete pending request
+      allow create: if hasRole(['registrar'])
+        && request.resource.data.keys().hasOnly([
+             'fileName', 'terms', 'termLabels', 'recordCount', 'chunkCount',
+             'sourceRows', 'duplicates', 'errors', 'warnings', 'corrections',
+             'issueCount', 'issuesPreview', 'status', 'requestedByUid',
+             'requestedByName', 'requestedByEmail', 'requestedAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requestedByUid == request.auth.uid
+        && request.resource.data.requestedAt == request.time
+        && request.resource.data.recordCount is int
+        && request.resource.data.chunkCount is int;
+
+      // Approved or rejected once, by an admin
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.reviewedByUid == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'status', 'reviewedByUid', 'reviewedByName', 'reviewedAt',
+             'importedCount', 'skippedCount']);
 
       allow delete: if false;
+
+      match /chunks/{chunkId} {
+        allow read, delete: if isAdmin();
+
+        // Only before the request itself exists, so a submitted upload
+        // can't be changed afterwards
+        allow create: if hasRole(['registrar'])
+          && request.resource.data.keys().hasOnly([
+               'requestedByUid', 'index', 'records'])
+          && request.resource.data.requestedByUid == request.auth.uid
+          && request.resource.data.records is string
+          && !exists(/databases/$(database)/documents/uploadRequests/$(requestId));
+
+        allow update: if false;
+      }
     }
 
     match /activityLogs/{logId} {
@@ -295,7 +357,8 @@ service cloud.firestore {
              'student.create', 'student.update', 'student.delete',
              'student.delete.request', 'student.delete.approve',
              'student.delete.reject',
-             'upload.complete', 'report.export'
+             'upload.complete', 'upload.request', 'upload.approve',
+             'upload.reject', 'report.export'
            ]
         && request.resource.data.status in ['success', 'failed', 'partial'];
 
