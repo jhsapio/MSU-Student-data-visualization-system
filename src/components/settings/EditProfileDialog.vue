@@ -53,10 +53,12 @@
                 v-model="form.college"
                 outlined
                 dense
+                readonly
                 :options="COLLEGE_OPTIONS"
                 emit-value
                 map-options
                 label="College"
+                hint="Decides which students you can see. Ask an admin to change it."
               />
             </div>
             <div class="col-12" :class="hasCollege ? 'col-sm-6' : ''">
@@ -277,8 +279,9 @@ async function submit() {
 
   saving.value = true
   const payload = { ...form, currentPassword: currentPassword.value }
-  // Don't touch a field that doesn't apply to this role
-  if (!hasCollege.value) payload.college = undefined
+  // College is set by an admin (it decides which students Faculty see), so
+  // the profile never sends it
+  payload.college = undefined
   const result = await saveProfile(payload)
   saving.value = false
 

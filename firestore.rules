@@ -59,10 +59,11 @@ service cloud.firestore {
 
     // Fields a user may change on their own profile. Role, status, and the
     // approval flags are intentionally excluded, so nobody can promote
-    // themselves or reactivate their own account.
+    // themselves or reactivate their own account. College is excluded too:
+    // it decides which students Faculty can read, so only an admin sets it.
     function ownProfileFields() {
       return ['firstName', 'middleName', 'lastName', 'displayName', 'contact',
-              'college', 'email', 'lastLogin', 'emailVerified'];
+              'email', 'lastLogin', 'emailVerified'];
     }
 
     match /users/{uid} {
