@@ -34,8 +34,15 @@ export const useAuthStore = defineStore('auth', () => {
         const data = snapshot.data()
         if (!data || user.value?.uid !== uid) return
         role.value = data.role
-        if (user.value.isActive !== (data.isActive !== false)) {
-          user.value = { ...user.value, isActive: data.isActive !== false }
+        // The college decides which students Faculty can read, so the
+        // queries must follow an admin's change right away
+        const isActive = data.isActive !== false
+        const college = data.college || ''
+        if (
+          user.value.isActive !== isActive ||
+          user.value.college !== college
+        ) {
+          user.value = { ...user.value, isActive, college }
         }
       },
       // Expected once the user signs out; the next sign-in starts a new one

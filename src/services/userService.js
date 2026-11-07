@@ -239,7 +239,7 @@ function assertNotSelf(uid) {
   }
 }
 
-// Updates role/status and records exactly what changed (old → new).
+// Updates role/status/college and records exactly what changed (old → new).
 export async function updateUserAccount(uid, changes) {
   assertNotSelf(uid)
   const userRef = doc(db, 'users', uid)
@@ -263,6 +263,14 @@ export async function updateUserAccount(uid, changes) {
       label: 'Role',
       from: roleLabel(before.role),
       to: roleLabel(outgoing.role)
+    })
+  }
+  if ('college' in outgoing) {
+    changedFields.push({
+      field: 'college',
+      label: 'College',
+      from: before.college || '—',
+      to: outgoing.college || '—'
     })
   }
   if ('isActive' in outgoing) {

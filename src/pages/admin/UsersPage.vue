@@ -147,7 +147,9 @@
       <q-card style="min-width: 420px; border-radius: 16px">
         <q-card-section>
           <div class="text-h6">Edit User</div>
-          <div class="text-grey-7">Update the role of this account.</div>
+          <div class="text-grey-7">
+            Update the role of this account, and the college for Faculty.
+          </div>
         </q-card-section>
 
         <q-separator />
@@ -157,6 +159,16 @@
             v-model="editForm.role"
             :options="roleOptions"
             label="Role"
+            emit-value
+            map-options
+            outlined
+          />
+          <q-select
+            v-if="editNeedsCollege"
+            v-model="editForm.college"
+            :options="COLLEGE_OPTIONS"
+            label="College"
+            hint="Faculty can only see students from this college."
             emit-value
             map-options
             outlined
@@ -223,6 +235,7 @@ import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
 import { ROLES } from '../../data/permissions.js'
+import { COLLEGE_OPTIONS } from '../../data/collegeData'
 import { useAuthStore } from '../../stores/authStore.js'
 import { initialsOf } from '../../utils/initials.js'
 import { setUserActive, updateUserAccount } from '../../services/userService.js'
@@ -238,7 +251,7 @@ const showEditDialog = ref(false)
 const showActiveDialog = ref(false)
 const editingUser = ref(null)
 const activeChange = ref({ user: null, newValue: true })
-const editForm = ref({ role: '' })
+const editForm = ref({ role: '', college: '' })
 
 const roleOptions = ROLES
 
@@ -364,21 +377,33 @@ async function loadUsers() {
   }
 }
 
+// Faculty belong to one college, which limits the students they can see
+const editNeedsCollege = computed(() =>
+  ROLES_WITH_COLLEGE.includes(editForm.value.role)
+)
+
 function editUser(user) {
   if (isProtected(user)) return
   editingUser.value = user
   editForm.value = {
-    role: user.role
+    role: user.role,
+    college: user.college || ''
   }
   showEditDialog.value = true
 }
 
 async function saveUserChanges() {
   if (!editingUser.value || isProtected(editingUser.value)) return
+  if (editNeedsCollege.value && !editForm.value.college) {
+    $q.notify({ type: 'negative', message: 'Choose the college.' })
+    return
+  }
 
   try {
     await updateUserAccount(editingUser.value.id, {
-      role: editForm.value.role
+      role: editForm.value.role,
+      // Only Faculty have a college; other roles keep whatever is stored
+      ...(editNeedsCollege.value ? { college: editForm.value.college } : {})
     })
 
     await loadUsers()
