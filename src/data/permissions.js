@@ -29,8 +29,11 @@ export const PERMISSIONS = {
   // Individual students of every college. Without it (Faculty), records are
   // limited to the college on the user's profile.
   viewAllStudentRecords: ['admin', 'registrar'],
-  // Upload Data page
+  // Upload Data page. Users who can't also approve uploads (Registrar Staff)
+  // submit the file for an admin's approval instead of importing it.
   uploadData: ['admin', 'registrar'],
+  // Admin Panel: approve or reject uploads by Registrar Staff
+  approveUploads: ['admin'],
   // Add and edit student records (Records page). Deleting one asks an admin
   // for approval first when the user is Registrar Staff.
   manageStudentRecords: ['admin', 'registrar'],
@@ -45,6 +48,7 @@ export const PERMISSIONS = {
 // Settings → Admin Panel is shown to anyone holding at least one of these
 export const ADMIN_PANEL_PERMISSIONS = [
   'manageUsers',
+  'approveUploads',
   'approveStudentDeletions',
   'viewActivityLogs'
 ]

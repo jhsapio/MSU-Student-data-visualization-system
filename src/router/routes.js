@@ -152,6 +152,15 @@ const routes = [
         }
       },
       {
+        path: 'admin/upload-requests',
+        name: 'admin-upload-requests',
+        component: () => import('../pages/admin/UploadRequestsPage.vue'),
+        meta: {
+          permission: 'approveUploads',
+          backTo: { name: 'settings', query: { section: 'admin' } }
+        }
+      },
+      {
         path: 'admin/delete-requests',
         name: 'admin-delete-requests',
         component: () => import('../pages/admin/DeleteRequestsPage.vue'),

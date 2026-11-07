@@ -112,6 +112,21 @@ export const ACTIVITY_ACTIONS = {
     category: 'Data Upload',
     icon: 'cloud_upload'
   },
+  'upload.request': {
+    label: 'Upload submitted for approval',
+    category: 'Data Upload',
+    icon: 'pending_actions'
+  },
+  'upload.approve': {
+    label: 'Upload approved',
+    category: 'Data Upload',
+    icon: 'check_circle'
+  },
+  'upload.reject': {
+    label: 'Upload rejected',
+    category: 'Data Upload',
+    icon: 'cancel'
+  },
   'report.export': {
     label: 'Report exported',
     category: 'Reports',
