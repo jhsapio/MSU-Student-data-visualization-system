@@ -89,6 +89,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { logoutUser } from '../../services/authService'
 import { initialsOf } from '../../utils/initials.js'
+import { roleLabel } from '../../data/permissions.js'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -106,19 +107,10 @@ function goBack() {
   }
 }
 
-const roleLabels = {
-  admin: 'Admin',
-  registrar: 'Registrar Staff',
-  faculty: 'Faculty',
-  policy_maker: 'Policy Maker'
-}
-
 const userName = computed(
   () => authStore.user?.displayName || authStore.user?.email || 'User'
 )
-const userRole = computed(
-  () => roleLabels[authStore.role] || authStore.role || ''
-)
+const userRole = computed(() => roleLabel(authStore.role))
 const avatarUrl = computed(() => authStore.user?.photoURL || '')
 
 // Initials for the header avatar, e.g. "John Hero Sabalo Sapio" → "JS"

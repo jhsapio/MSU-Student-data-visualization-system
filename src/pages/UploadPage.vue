@@ -9,6 +9,9 @@
     <div class="text-subtitle1 text-grey-7 q-mb-md">
       Upload a raw student CSV or Excel file. The system cleans and checks the
       records before saving them.
+      <template v-if="needsApproval">
+        Your upload is saved once an admin approves it.
+      </template>
     </div>
 
     <q-card class="shadow-1 report-card border-radius-12 q-mb-md">
@@ -80,7 +83,11 @@
             <q-badge
               :color="result.records.length ? 'green-7' : 'orange-8'"
               :label="
-                result.records.length ? 'Ready to import' : 'Nothing to import'
+                result.records.length
+                  ? needsApproval
+                    ? 'Ready to submit'
+                    : 'Ready to import'
+                  : 'Nothing to import'
               "
             />
           </div>
@@ -162,7 +169,11 @@
 
           <div v-if="uploading" class="q-mb-md">
             <div class="row justify-between text-caption q-mb-xs">
-              <span>Saving student records...</span>
+              <span>{{
+                needsApproval
+                  ? 'Sending records for approval...'
+                  : 'Saving student records...'
+              }}</span>
               <span
                 >{{ formatNumber(uploadedCount) }} /
                 {{ formatNumber(result.records.length) }}</span
@@ -204,8 +215,15 @@
             <template #avatar
               ><q-icon name="check_circle" color="green-8"
             /></template>
-            Successfully saved {{ formatNumber(uploadedCount) }} student
-            {{ uploadedCount === 1 ? 'record' : 'records' }}.
+            <template v-if="needsApproval">
+              Sent {{ formatNumber(uploadedCount) }} student
+              {{ uploadedCount === 1 ? 'record' : 'records' }} for approval.
+              They appear in the system once an admin approves the upload.
+            </template>
+            <template v-else>
+              Successfully saved {{ formatNumber(uploadedCount) }} student
+              {{ uploadedCount === 1 ? 'record' : 'records' }}.
+            </template>
           </q-banner>
 
           <div v-if="visibleIssues.length" class="q-mt-md">
@@ -286,14 +304,70 @@
               unelevated
               no-caps
               color="maroon"
-              icon="cloud_upload"
-              :label="`Import ${formatNumber(result.records.length)} records`"
+              :icon="needsApproval ? 'send' : 'cloud_upload'"
+              :label="
+                needsApproval
+                  ? `Submit ${formatNumber(result.records.length)} records for approval`
+                  : `Import ${formatNumber(result.records.length)} records`
+              "
               :loading="uploading"
               :disable="!result.records.length || uploaded || uploading"
               @click="startUpload"
             />
           </div>
         </template>
+      </q-card-section>
+    </q-card>
+
+    <!-- Registrar Staff: their uploads and where each one stands -->
+    <q-card
+      v-if="needsApproval"
+      class="shadow-1 report-card border-radius-12 q-mb-md"
+    >
+      <q-card-section>
+        <div class="row items-center justify-between q-mb-sm">
+          <div class="section-title">
+            <q-icon name="history" class="text-maroon" size="22px" />
+            <span>Your uploads</span>
+          </div>
+          <q-btn
+            flat
+            dense
+            no-caps
+            color="maroon"
+            icon="refresh"
+            label="Refresh"
+            :loading="loadingRequests"
+            @click="loadMyRequests"
+          />
+        </div>
+        <q-table
+          flat
+          bordered
+          dense
+          :rows="myRequests"
+          :columns="requestColumns"
+          row-key="id"
+          :loading="loadingRequests"
+          :pagination="{ rowsPerPage: 5 }"
+          no-data-label="You haven't submitted an upload yet."
+          class="custom-table"
+        >
+          <template #body-cell-status="scope">
+            <q-td :props="scope">
+              <q-badge
+                :color="statusColor(scope.value)"
+                :label="UPLOAD_STATUS_LABELS[scope.value] || scope.value"
+              />
+              <div
+                v-if="scope.row.reviewedByName"
+                class="text-caption text-grey-7"
+              >
+                by {{ scope.row.reviewedByName }}
+              </div>
+            </q-td>
+          </template>
+        </q-table>
       </q-card-section>
     </q-card>
 
@@ -315,9 +389,15 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
+import { useAuthStore } from '../stores/authStore.js'
 import { logActivity } from '../services/activityLogService.js'
+import {
+  UPLOAD_STATUS_LABELS,
+  listUploadRequests,
+  submitUploadRequest
+} from '../services/uploadRequestService.js'
 import {
   excludeExistingStudents,
   readStudentFile,
@@ -326,6 +406,12 @@ import {
 } from '../services/studentImportService.js'
 
 const $q = useQuasar()
+const authStore = useAuthStore()
+
+// Users who can upload but not approve uploads (Registrar Staff) submit the
+// checked records for an admin's approval instead of importing them
+const needsApproval = computed(() => !authStore.can('approveUploads'))
+
 const file = ref(null)
 const dragging = ref(false)
 const processing = ref(false)
@@ -421,6 +507,7 @@ async function retryUpload() {
 
 async function startUpload() {
   if (!result.value?.records.length) return
+  if (needsApproval.value) return submitForApproval()
   uploading.value = true
   uploadError.value = ''
   uploadedCount.value = 0
@@ -484,6 +571,99 @@ async function startUpload() {
     uploading.value = false
   }
 }
+
+// Registrar Staff: store the checked records for an admin to approve (the
+// service logs the request)
+async function submitForApproval() {
+  uploading.value = true
+  uploadError.value = ''
+  uploadedCount.value = 0
+  try {
+    await submitUploadRequest({
+      result: result.value,
+      fileName: file.value?.name || '',
+      actor: { name: authStore.user?.displayName, role: authStore.role },
+      onProgress: count => {
+        uploadedCount.value = count
+      }
+    })
+    uploadedCount.value = result.value.records.length
+    uploaded.value = true
+    $q.notify({
+      message: 'Upload sent to an admin for approval',
+      color: 'positive',
+      icon: 'send'
+    })
+    loadMyRequests()
+  } catch (error) {
+    // Nothing reaches an admin from a failed submission; submit again
+    uploadedCount.value = 0
+    uploadError.value =
+      error.message || 'The upload could not be sent for approval.'
+    $q.notify({
+      message: uploadError.value,
+      color: 'negative',
+      icon: 'error',
+      timeout: 7000
+    })
+  } finally {
+    uploading.value = false
+  }
+}
+
+// ---- Your uploads (Registrar Staff) ----
+const myRequests = ref([])
+const loadingRequests = ref(false)
+
+const formatDate = value =>
+  value
+    ? value.toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
+    : '—'
+
+const requestColumns = [
+  {
+    name: 'requestedAt',
+    label: 'Submitted',
+    field: 'requestedAt',
+    format: formatDate,
+    align: 'left'
+  },
+  { name: 'fileName', label: 'File', field: 'fileName', align: 'left' },
+  {
+    name: 'terms',
+    label: 'Term',
+    field: row => row.termLabels.join(', '),
+    align: 'left'
+  },
+  {
+    name: 'records',
+    label: 'Records',
+    field: row =>
+      row.status === 'approved' ? row.importedCount : row.recordCount,
+    format: formatNumber,
+    align: 'right'
+  },
+  { name: 'status', label: 'Status', field: 'status', align: 'left' }
+]
+
+const statusColor = status =>
+  ({ pending: 'orange-8', approved: 'positive', rejected: 'negative' })[
+    status
+  ] || 'grey-7'
+
+async function loadMyRequests() {
+  if (!needsApproval.value) return
+  loadingRequests.value = true
+  try {
+    myRequests.value = await listUploadRequests({ mine: true })
+  } catch (error) {
+    console.warn('Could not load your uploads:', error)
+  } finally {
+    loadingRequests.value = false
+  }
+}
+
+onMounted(loadMyRequests)
 
 function reset() {
   file.value = null

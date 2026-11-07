@@ -40,20 +40,29 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '../../stores/authStore.js'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { listPendingRequests } from '../../services/userService.js'
 import { countActivityLogs } from '../../services/activityLogService.js'
 import { listDeletionRequests } from '../../services/studentDeletionService.js'
+import { listUploadRequests } from '../../services/uploadRequestService.js'
 
 const router = useRouter()
+const authStore = useAuthStore()
 const loading = ref(true)
 const totalUsers = ref(0)
 const pendingCount = ref(0)
 const logsCount = ref(0)
 const deletionCount = ref(0)
+const uploadCount = ref(0)
 
-const cards = computed(() => [
+// Each card is shown only to roles that can open its page
+const cards = computed(() =>
+  allCards.value.filter(card => authStore.can(card.permission))
+)
+
+const allCards = computed(() => [
   {
     label: 'Total Users',
     count: totalUsers.value,
@@ -61,7 +70,8 @@ const cards = computed(() => [
     action: 'Manage users',
     icon: 'group',
     iconClass: 'icon--users',
-    route: 'admin-users'
+    route: 'admin-users',
+    permission: 'manageUsers'
   },
   {
     label: 'Pending Requests',
@@ -70,7 +80,18 @@ const cards = computed(() => [
     action: 'Review requests',
     icon: 'how_to_reg',
     iconClass: 'icon--pending',
-    route: 'admin-pending-requests'
+    route: 'admin-pending-requests',
+    permission: 'manageUsers'
+  },
+  {
+    label: 'Upload Requests',
+    count: uploadCount.value,
+    caption: 'Registrar Staff uploads waiting for approval.',
+    action: 'Review uploads',
+    icon: 'cloud_upload',
+    iconClass: 'icon--uploads',
+    route: 'admin-upload-requests',
+    permission: 'approveUploads'
   },
   {
     label: 'Deletion Requests',
@@ -79,7 +100,8 @@ const cards = computed(() => [
     action: 'Review deletions',
     icon: 'delete_sweep',
     iconClass: 'icon--deletes',
-    route: 'admin-delete-requests'
+    route: 'admin-delete-requests',
+    permission: 'approveStudentDeletions'
   },
   {
     label: 'Activity Logs',
@@ -88,20 +110,27 @@ const cards = computed(() => [
     action: 'View logs',
     icon: 'history',
     iconClass: 'icon--logs',
-    route: 'admin-activity-logs'
+    route: 'admin-activity-logs',
+    permission: 'viewActivityLogs'
   }
 ])
 
 async function loadCounts() {
   try {
-    const [usersSnapshot, pendingRequests, deletionRequests, logCount] =
-      await Promise.all([
-        getDocs(collection(db, 'users')),
-        listPendingRequests(),
-        // Counts must still load if these rules aren't published yet
-        listDeletionRequests({ status: 'pending' }).catch(() => []),
-        countActivityLogs()
-      ])
+    const [
+      usersSnapshot,
+      pendingRequests,
+      deletionRequests,
+      uploadRequests,
+      logCount
+    ] = await Promise.all([
+      getDocs(collection(db, 'users')),
+      listPendingRequests(),
+      // Counts must still load if these rules aren't published yet
+      listDeletionRequests({ status: 'pending' }).catch(() => []),
+      listUploadRequests().catch(() => []),
+      countActivityLogs()
+    ])
     // Pending and rejected requests aren't users yet
     totalUsers.value = usersSnapshot.docs.filter(userDoc => {
       const user = userDoc.data()
@@ -109,6 +138,9 @@ async function loadCounts() {
     }).length
     pendingCount.value = pendingRequests.length
     deletionCount.value = deletionRequests.length
+    uploadCount.value = uploadRequests.filter(
+      request => request.status === 'pending'
+    ).length
     logsCount.value = logCount
   } catch (error) {
     console.error('Loading admin counts failed:', error)
@@ -156,6 +188,11 @@ onMounted(loadCounts)
 .icon--logs {
   background: #e7f6ec;
   color: #1e7b3c;
+}
+
+.icon--uploads {
+  background: #e8f0fe;
+  color: #1a56db;
 }
 
 .icon--deletes {

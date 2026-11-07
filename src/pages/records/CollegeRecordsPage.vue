@@ -43,7 +43,7 @@
       </div>
 
       <q-banner
-        v-if="isRegistrar"
+        v-if="!canDeleteDirectly"
         dense
         rounded
         class="approval-banner q-mb-md"
@@ -179,7 +179,7 @@
                   flat
                   round
                   dense
-                  color="primary"
+                  color="grey-8"
                   icon="edit"
                   aria-label="Edit student record"
                   :disable="loading"
@@ -213,7 +213,7 @@
                 >
                   <q-tooltip>
                     {{
-                      authStore.isAdmin
+                      canDeleteDirectly
                         ? 'Delete student record'
                         : 'Request deletion (needs admin approval)'
                     }}
@@ -255,8 +255,8 @@
                 outlined
                 dense
                 label="ID Number"
-                maxlength="40"
-                :rules="[value => !!value?.trim() || 'ID number is required']"
+                readonly
+                hint="Can't be changed. To fix it, delete the record and upload it again."
               />
               <q-select
                 v-model="editForm.sex"
@@ -556,7 +556,11 @@ const $q = useQuasar()
 const authStore = useAuthStore()
 
 const college = computed(() => getCollegeBySlug(route.params.college))
-const isRegistrar = computed(() => authStore.isRegistrar)
+// Users who approve deletions (admins) delete right away; everyone else on
+// this page (Registrar Staff) sends a request for approval
+const canDeleteDirectly = computed(() =>
+  authStore.can('approveStudentDeletions')
+)
 const actor = () => ({
   name: authStore.user?.displayName,
   role: authStore.role
@@ -1099,7 +1103,8 @@ async function saveStudent() {
     const saved = await updateStudent(
       editingStudent.value.id,
       { ...editForm.value },
-      term.value
+      term.value,
+      actor()
     )
     const updatedStudentId = editingStudent.value.id
     rows.value = rows.value
@@ -1144,7 +1149,7 @@ function confirmDelete(student) {
 
   const termLabel =
     TERMS.find(termOption => termOption.key === term.value)?.label ?? term.value
-  const deletingNow = authStore.isAdmin
+  const deletingNow = canDeleteDirectly.value
 
   $q.dialog({
     title: deletingNow ? 'Delete student record?' : 'Request deletion?',

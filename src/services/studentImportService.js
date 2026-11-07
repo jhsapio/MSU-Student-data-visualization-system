@@ -17,6 +17,8 @@ import {
   storedSummaryDoc
 } from '../utils/termSummary.js'
 import { clearStatsCache } from './studentStatsService.js'
+import { studentDocumentId } from './studentRecordService.js'
+import { DELETED_STUDENTS } from './studentDeletionService.js'
 import { clearStudentCache } from '../data/studentData.js'
 import {
   colleges,
@@ -89,9 +91,6 @@ const normalizeMatch = value =>
     .replace(/^city of /, '')
     .replace(/\bcity\b/g, '')
     .replace(/[^a-z0-9]/g, '')
-
-const studentDocumentId = (term, studentId) =>
-  encodeURIComponent(`${term}::${studentId}`)
 
 function increment(counters, key) {
   counters[key]++
@@ -738,32 +737,47 @@ export async function transformStudentRows(rows) {
   }
 }
 
-export async function excludeExistingStudents(result) {
-  const existingIds = new Set()
-  const documentIds = result.records.map(record => record.documentId)
-
+// Which of these document IDs exist in a collection, in batches of 30
+async function findExisting(collectionName, documentIds) {
+  const found = new Set()
   for (let i = 0; i < documentIds.length; i += LOOKUP_BATCH_SIZE) {
     const ids = documentIds.slice(i, i + LOOKUP_BATCH_SIZE)
     if (!ids.length) continue
     const snapshot = await getDocs(
-      query(collection(db, STUDENTS), where(documentId(), 'in', ids))
+      query(collection(db, collectionName), where(documentId(), 'in', ids))
     )
-    snapshot.forEach(student => existingIds.add(student.id))
+    snapshot.forEach(student => found.add(student.id))
   }
+  return found
+}
 
-  const records = result.records.filter(
-    record => !existingIds.has(record.documentId)
-  )
+// Skips records already stored for their semester, and records an admin
+// deleted (moved to the deletedStudents archive), so re-uploading the same
+// file never brings a deleted student back
+export async function excludeExistingStudents(result) {
+  const documentIds = result.records.map(record => record.documentId)
+  const [existingIds, deletedIds] = await Promise.all([
+    findExisting(STUDENTS, documentIds),
+    findExisting(DELETED_STUDENTS, documentIds)
+  ])
+  const skipReason = record =>
+    existingIds.has(record.documentId)
+      ? 'Already exists for this semester; it will not be overwritten'
+      : deletedIds.has(record.documentId)
+        ? 'Was deleted by an admin for this semester; it will not be re-added'
+        : null
+
+  const records = result.records.filter(record => !skipReason(record))
   const existingDuplicates = result.records.length - records.length
   const issues = [
     ...result.issues,
     ...result.records
-      .filter(record => existingIds.has(record.documentId))
+      .filter(record => skipReason(record))
       .map(record => ({
         row: '—',
         studentId: record.studentId,
         type: 'duplicate',
-        message: 'Already exists for this semester; it will not be overwritten'
+        message: skipReason(record)
       }))
   ]
 

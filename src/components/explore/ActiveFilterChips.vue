@@ -24,12 +24,13 @@ import {
   getDepartmentSlug,
   getProgramSlug
 } from '../../data/collegeData'
-import { TERMS, YEAR_LEVELS } from '../../data/studentData'
+import { TERMS, YEAR_LEVELS, scopedCollegeSlug } from '../../data/studentData'
 import { getSearchIndex } from '../../data/psgc'
 
 // One chip per active filter; removing a chip clears that filter (and any
 // filters that depend on it, e.g. removing the college clears the program).
-// The term always has a value, so its chip can't be removed.
+// The term always has a value, so its chip can't be removed, and neither
+// can a Faculty user's college.
 const props = defineProps({
   modelValue: { type: Object, required: true }
 })
@@ -66,12 +67,16 @@ const chips = computed(() => {
   const program = department?.programs.find(
     item => getProgramSlug(item) === f.program
   )
+  // Faculty's own college can't be removed (see scopedCollege())
   if (college) {
-    add('college', 'account_balance', college.label, {
-      college: null,
-      department: null,
-      program: null
-    })
+    add(
+      'college',
+      'account_balance',
+      college.label,
+      scopedCollegeSlug() === null
+        ? { college: null, department: null, program: null }
+        : null
+    )
   }
   if (department) {
     add('department', 'domain', department.label, {

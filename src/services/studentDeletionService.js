@@ -2,9 +2,12 @@
 //
 // Registrar Staff can edit a student record immediately, but deleting one
 // only creates a pending request in `studentDeleteRequests`. An admin
-// approves or rejects it from Admin → Deletion Requests. Approved requests
-// are hidden from every user by data/studentData.js, so the deletion holds
-// across browsers even though the student data itself is still mock data.
+// approves or rejects it from Admin → Deletion Requests. Approving moves the
+// record from `students` to the admin-only `deletedStudents` archive and
+// takes it out of the term's dashboard counts (studentStats/{term}), all in
+// one transaction. The security rules allow deleting a `students` doc only
+// together with that archive copy, so a deleted record can no longer be read
+// by Faculty or Policy Makers at all, and nothing is lost.
 //
 // Request shape:
 // {
@@ -23,14 +26,28 @@ import {
   addDoc,
   collection,
   doc,
+  documentId,
   getDocs,
+  query,
+  runTransaction,
   serverTimestamp,
-  updateDoc
+  where
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/config.js'
+import { clearStudentCache } from '../data/studentData.js'
 import { logActivity } from './activityLogService.js'
+import { clearStatsCache } from './studentStatsService.js'
+import {
+  adjustTermStats,
+  readStudentAndStats,
+  studentDocumentId
+} from './studentRecordService.js'
 
 const REQUESTS = 'studentDeleteRequests'
+const STUDENTS = 'students'
+export const DELETED_STUDENTS = 'deletedStudents'
+// Firestore allows at most 30 values in an `in` query
+const LOOKUP_BATCH_SIZE = 30
 
 export const DELETION_STATUS_LABELS = {
   pending: 'Pending',
@@ -51,10 +68,13 @@ function currentUser() {
 const actorName = (actor, user) =>
   actor?.name || user.displayName || user.email || 'Unknown user'
 
-// Every request, newest first. The collection stays small, so filtering and
-// sorting run here instead of needing a composite Firestore index.
+// Requests newest first, optionally only one status. Sorting runs here, so
+// no composite index is needed.
 export async function listDeletionRequests({ status = null } = {}) {
-  const snapshot = await getDocs(collection(db, REQUESTS))
+  const requests = collection(db, REQUESTS)
+  const snapshot = await getDocs(
+    status ? query(requests, where('status', '==', status)) : requests
+  )
 
   return snapshot.docs
     .map(requestDoc => {
@@ -83,40 +103,36 @@ export async function listDeletionRequests({ status = null } = {}) {
         reviewedAt: data.reviewedAt?.toDate?.() ?? null
       }
     })
-    .filter(request => !status || request.status === status)
     .sort(
       (a, b) =>
         (b.requestedAt?.getTime() ?? 0) - (a.requestedAt?.getTime() ?? 0)
     )
 }
 
-// Records an admin has approved for deletion, cached for the session so the
-// dashboards don't re-read the collection on every query.
-let approvedKeysPromise = null
-
-export function invalidateApprovedDeletionCache() {
-  approvedKeysPromise = null
+// Moves a record to the archive inside an approval transaction: the copy
+// keeps every field plus who deleted it and which request approved it. The
+// rules only accept the `students` delete together with this copy.
+function archiveRecord(transaction, record, requestId, user) {
+  transaction.set(doc(db, DELETED_STUDENTS, record.id), {
+    ...record.data(),
+    deleteRequestId: requestId,
+    deletedByUid: user.uid,
+    deletedAt: serverTimestamp()
+  })
+  transaction.delete(record.ref)
 }
 
-export function getApprovedDeletionKeys() {
-  if (!approvedKeysPromise) {
-    approvedKeysPromise = listDeletionRequests({ status: 'approved' })
-      .then(
-        requests =>
-          new Set(
-            requests.map(request =>
-              studentDeletionKey(request.term, request.studentId)
-            )
-          )
-      )
-      .catch(error => {
-        // Missing Firestore rules or an offline device must not break the
-        // records pages: the mock data simply has no approved deletions.
-        console.warn('Could not load approved student deletions:', error)
-        return new Set()
-      })
+// Which of these `students` document IDs exist, in batches of 30
+async function existingStudentDocs(ids) {
+  const found = new Set()
+  for (let i = 0; i < ids.length; i += LOOKUP_BATCH_SIZE) {
+    const batch = ids.slice(i, i + LOOKUP_BATCH_SIZE)
+    const snapshot = await getDocs(
+      query(collection(db, STUDENTS), where(documentId(), 'in', batch))
+    )
+    snapshot.forEach(record => found.add(record.id))
   }
-  return approvedKeysPromise
+  return found
 }
 
 // Records in this term whose deletion is still waiting for an admin.
@@ -197,28 +213,46 @@ export async function deleteStudentRecord({
   actor = null
 }) {
   const user = currentUser()
-  const pending = (await listDeletionRequests({ status: 'pending' })).find(
+  const earlier = (await listDeletionRequests()).filter(
     request => request.term === termKey && request.studentId === student.id
   )
+  // Deleting twice would take the student out of the counts twice
+  if (earlier.some(request => request.status === 'approved')) {
+    throw new Error('This record has already been deleted.')
+  }
 
+  const pending = earlier.find(request => request.status === 'pending')
   if (pending) {
     await reviewDeletionRequest(pending, 'approved', actor)
     return
   }
 
-  await addDoc(collection(db, REQUESTS), {
-    ...requestFields({ student, termKey, termLabel }),
-    status: 'approved',
-    requestedByUid: user.uid,
-    requestedByName: actorName(actor, user),
-    requestedByEmail: user.email || '',
-    requestedAt: serverTimestamp(),
-    reviewedByUid: user.uid,
-    reviewedByName: actorName(actor, user),
-    reviewedAt: serverTimestamp()
+  const requestRef = doc(collection(db, REQUESTS))
+  await runTransaction(db, async transaction => {
+    const { student: record, stats } = await readStudentAndStats(
+      transaction,
+      termKey,
+      student.id
+    )
+    transaction.set(requestRef, {
+      ...requestFields({ student, termKey, termLabel }),
+      status: 'approved',
+      requestedByUid: user.uid,
+      requestedByName: actorName(actor, user),
+      requestedByEmail: user.email || '',
+      requestedAt: serverTimestamp(),
+      reviewedByUid: user.uid,
+      reviewedByName: actorName(actor, user),
+      reviewedAt: serverTimestamp()
+    })
+    if (record.exists()) {
+      adjustTermStats(transaction, stats, { remove: [record.data()] }, user)
+      archiveRecord(transaction, record, requestRef.id, user)
+    }
   })
 
-  invalidateApprovedDeletionCache()
+  clearStudentCache()
+  clearStatsCache()
 
   await logActivity({
     action: 'student.delete',
@@ -235,24 +269,43 @@ export async function deleteStudentRecord({
   })
 }
 
-// Admin: approve or reject one request. Approving hides the record for every
-// user; rejecting leaves it in place.
+// Admin: approve or reject one request. Approving moves the record to the
+// archive; rejecting leaves it in place.
 export async function reviewDeletionRequest(request, decision, actor = null) {
   if (!['approved', 'rejected'].includes(decision)) {
     throw new Error('Choose whether to approve or reject the request.')
   }
 
   const user = currentUser()
-  await updateDoc(doc(db, REQUESTS, request.id), {
-    status: decision,
-    reviewedByUid: user.uid,
-    reviewedByName: actorName(actor, user),
-    reviewedAt: serverTimestamp()
+  const approved = decision === 'approved'
+  const requestRef = doc(db, REQUESTS, request.id)
+  await runTransaction(db, async transaction => {
+    // Reviewing twice would take the student out of the counts twice
+    const current = await transaction.get(requestRef)
+    if (current.data()?.status !== 'pending') {
+      throw new Error('This request has already been reviewed.')
+    }
+    const { student: record, stats } = approved
+      ? await readStudentAndStats(transaction, request.term, request.studentId)
+      : {}
+
+    transaction.update(requestRef, {
+      status: decision,
+      reviewedByUid: user.uid,
+      reviewedByName: actorName(actor, user),
+      reviewedAt: serverTimestamp()
+    })
+    if (record?.exists()) {
+      adjustTermStats(transaction, stats, { remove: [record.data()] }, user)
+      archiveRecord(transaction, record, request.id, user)
+    }
   })
 
-  invalidateApprovedDeletionCache()
+  if (approved) {
+    clearStudentCache()
+    clearStatsCache()
+  }
 
-  const approved = decision === 'approved'
   await logActivity({
     action: approved ? 'student.delete.approve' : 'student.delete.reject',
     description: `${approved ? 'Approved' : 'Rejected'} deletion of ${
@@ -268,4 +321,50 @@ export async function reviewDeletionRequest(request, decision, actor = null) {
     },
     actor
   })
+}
+
+// ---- Deletions approved before the archive existed ----
+// Those records were taken out of the counts but left in `students`, hidden
+// only by the app. These move them to the archive once; their counts were
+// already adjusted, so studentStats is not touched again.
+
+// Approved requests whose record is still in `students`
+export async function listUnarchivedDeletions() {
+  const approved = await listDeletionRequests({ status: 'approved' })
+  const docId = request => studentDocumentId(request.term, request.studentId)
+  const stillThere = await existingStudentDocs(approved.map(docId))
+  return approved.filter(request => stillThere.has(docId(request)))
+}
+
+// Admin: moves those records to the archive. Returns how many were moved.
+export async function archiveApprovedDeletions(requests, actor = null) {
+  const user = currentUser()
+  let moved = 0
+  for (const request of requests) {
+    const studentRef = doc(
+      db,
+      STUDENTS,
+      studentDocumentId(request.term, request.studentId)
+    )
+    const didMove = await runTransaction(db, async transaction => {
+      const record = await transaction.get(studentRef)
+      if (!record.exists()) return false
+      archiveRecord(transaction, record, request.id, user)
+      return true
+    })
+    if (didMove) moved++
+  }
+  if (!moved) return 0
+
+  clearStudentCache()
+  await logActivity({
+    action: 'student.delete',
+    description: `Moved ${moved} previously deleted student record${
+      moved === 1 ? '' : 's'
+    } to the archive.`,
+    targetType: 'student',
+    details: { archived: moved },
+    actor
+  })
+  return moved
 }

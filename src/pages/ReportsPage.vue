@@ -20,7 +20,7 @@
             >Which students to include</span
           >
         </div>
-        <StudentFilterForm v-model="filters" />
+        <StudentFilterForm v-model="filters" :summary-only="summaryOnly" />
         <ActiveFilterChips v-model="filters" class="q-mt-md" />
       </q-card-section>
     </q-card>
@@ -265,6 +265,7 @@ import { logActivity } from '../services/activityLogService.js'
 import {
   SEXES,
   createFilters,
+  loadTerms,
   queryStudents,
   countByTerm
 } from '../data/studentData'
@@ -274,9 +275,19 @@ import {
   describeFilters,
   termLabel
 } from '../data/reportData'
+import {
+  loadSummaryReport,
+  summaryCountByTerm,
+  summaryUnavailable
+} from '../data/summaryReportData'
 
 const $q = useQuasar()
 const authStore = useAuthStore()
+
+// Roles that can't read individual records (Policy Makers) get reports built
+// from the per-term summaries, which filter by academic unit or by home
+// address, not both (see data/summaryReportData.js)
+const summaryOnly = computed(() => !authStore.can('viewStudentRecords'))
 
 const formatNumber = n => n.toLocaleString('en-US')
 
@@ -379,13 +390,25 @@ const PARTS = [
 
 const included = ref(PARTS.filter(part => !part.pending).map(part => part.key))
 
+// Why a part can't be included with filters `f`, or null if it can
+function unavailableReason(part, f) {
+  if (summaryOnly.value) {
+    const reason = summaryUnavailable(part.key, f)
+    if (reason) return reason
+  }
+  return part.disabled?.(f) ? part.note(f) : null
+}
+
 const partOptions = computed(() =>
-  PARTS.map(part => ({
-    key: part.key,
-    label: part.label,
-    note: part.note(filters.value),
-    disabled: part.disabled?.(filters.value) ?? false
-  }))
+  PARTS.map(part => {
+    const reason = unavailableReason(part, filters.value)
+    return {
+      key: part.key,
+      label: part.label,
+      note: reason ?? part.note(filters.value),
+      disabled: !!reason
+    }
+  })
 )
 
 function selectAll() {
@@ -401,11 +424,16 @@ const previewCard = ref(null)
 const highlight = ref(false)
 let highlightTimer
 
-function buildSections(snapshot, wanted, students, trend) {
+// `source` gives the rows for each breakdown (see loadRecordSource() and
+// loadSummarySource() below)
+function buildSections(snapshot, wanted, source) {
   const sections = []
   const has = key =>
     wanted.includes(key) &&
-    !PARTS.find(part => part.key === key).disabled?.(snapshot)
+    !unavailableReason(
+      PARTS.find(part => part.key === key),
+      snapshot
+    )
 
   if (has('academic')) {
     const level = academicLevel(snapshot)
@@ -414,7 +442,7 @@ function buildSections(snapshot, wanted, students, trend) {
       title: `Student Population by ${level.label}`,
       columnLabel: level.label,
       chart: 'hbar',
-      rows: breakdown(students, level.category)
+      rows: source.rows(level.category)
     })
   }
   if (has('yearLevel')) {
@@ -422,11 +450,11 @@ function buildSections(snapshot, wanted, students, trend) {
       key: 'yearLevel',
       title: 'Student Population by Year Level',
       columnLabel: 'Year Level',
-      rows: breakdown(students, 'yearLevel')
+      rows: source.rows('yearLevel')
     })
   }
   if (has('sex')) {
-    const rows = breakdown(students, 'sex')
+    const rows = source.rows('sex')
     sections.push({
       key: 'sex',
       title: 'Student Population by Gender',
@@ -441,7 +469,7 @@ function buildSections(snapshot, wanted, students, trend) {
       key: 'ageGroup',
       title: 'Student Population by Age Group',
       columnLabel: 'Age Group',
-      rows: breakdown(students, 'ageGroup')
+      rows: source.rows('ageGroup')
     })
   }
   if (has('address')) {
@@ -451,7 +479,7 @@ function buildSections(snapshot, wanted, students, trend) {
       title: `Student Population by Home Address (${level.label})`,
       columnLabel: level.label,
       chart: 'hbar',
-      rows: topWithOthers(breakdown(students, level.category), 10)
+      rows: topWithOthers(source.rows(level.category), 10)
     })
   }
   if (has('trend')) {
@@ -461,7 +489,7 @@ function buildSections(snapshot, wanted, students, trend) {
       columnLabel: 'Term',
       chart: 'line',
       showPercent: false,
-      rows: trend.map(term => ({
+      rows: source.trend.map(term => ({
         id: term.key,
         label: term.label,
         total: term.count
@@ -475,11 +503,7 @@ function buildSections(snapshot, wanted, students, trend) {
         key: `grades-${field.key}`,
         title: `Students by ${field.label} (${field.key === 'gpa' ? 'This Term' : 'Cumulative'})`,
         columnLabel: `${field.label} Range`,
-        rows: getGpaDistribution(students, field.key).map(range => ({
-          id: range.label,
-          label: range.label,
-          total: range.value
-        }))
+        rows: source.gpaRows(field.key)
       })
     }
   }
@@ -538,21 +562,62 @@ async function generateAndShow() {
   highlightTimer = setTimeout(() => (highlight.value = false), 1600)
 }
 
-async function buildReport(snapshot, wanted) {
+// Where a report's numbers come from:
+// { total, male, female, averageAge, rows(category), gpaRows(field), trend,
+//   filterItems }. `male`/`female` are null and `averageAge` undefined when
+// the source can't tell them (the summary report with some filters).
+
+// The individual student records
+async function loadRecordSource(snapshot, wanted) {
   const [students, trend] = await Promise.all([
     queryStudents(snapshot),
     wanted.includes('trend') ? countByTerm(snapshot) : []
   ])
-
   const count = sex => students.filter(student => student.sex === sex).length
-  const averageAge = students.length
-    ? (
-        students.reduce((sum, student) => sum + student.age, 0) /
+  return {
+    total: students.length,
+    male: count('Male'),
+    female: count('Female'),
+    averageAge: students.length
+      ? students.reduce((sum, student) => sum + student.age, 0) /
         students.length
-      ).toFixed(1)
-    : '—'
+      : null,
+    rows: category => breakdown(students, category),
+    gpaRows: field =>
+      getGpaDistribution(students, field).map(range => ({
+        id: range.label,
+        label: range.label,
+        total: range.value
+      })),
+    trend,
+    filterItems: describeFilters(snapshot, students)
+  }
+}
 
-  const sections = buildSections(snapshot, wanted, students, trend)
+// The per-term summaries, for roles that can't read individual records
+async function loadSummarySource(snapshot, wanted) {
+  await loadTerms()
+  const [data, trend] = await Promise.all([
+    loadSummaryReport(snapshot),
+    wanted.includes('trend') ? summaryCountByTerm(snapshot) : []
+  ])
+  return {
+    ...data,
+    rows: category => data.rows[category] ?? [],
+    gpaRows: field => data.gpaRows[field] ?? [],
+    trend,
+    // The place names stand in for the student record describeFilters()
+    // reads them from
+    filterItems: describeFilters(snapshot, [data.names])
+  }
+}
+
+async function buildReport(snapshot, wanted) {
+  const source = summaryOnly.value
+    ? await loadSummarySource(snapshot, wanted)
+    : await loadRecordSource(snapshot, wanted)
+
+  const sections = buildSections(snapshot, wanted, source)
   const hasSummary = wanted.includes('summary')
 
   return {
@@ -562,43 +627,53 @@ async function buildReport(snapshot, wanted) {
       ...(hasSummary ? ['Summary Totals'] : []),
       ...sections.map(section => section.title)
     ],
-    filterItems: describeFilters(snapshot, students),
+    filterItems: source.filterItems,
     generatedAt: new Date().toLocaleString('en-PH', {
       dateStyle: 'long',
       timeStyle: 'short'
     }),
     generatedBy: authStore.user?.displayName || 'User',
-    total: students.length,
-    stats: hasSummary
-      ? [
-          {
-            label: 'Total Students',
-            value: formatNumber(students.length),
-            icon: 'groups',
-            color: '#800000'
-          },
-          {
-            label: 'Male',
-            value: formatNumber(count('Male')),
-            icon: 'male',
-            color: GENDER_COLORS[0]
-          },
-          {
-            label: 'Female',
-            value: formatNumber(count('Female')),
-            icon: 'female',
-            color: GENDER_COLORS[1]
-          },
-          {
-            label: 'Average Age',
-            value: averageAge,
-            icon: 'cake',
-            color: '#b45309'
-          }
-        ]
-      : null,
+    total: source.total,
+    stats: hasSummary ? summaryStats(source) : null,
     sections
   }
+}
+
+// The Summary Totals tiles; the summary report leaves out what it can't tell
+function summaryStats(source) {
+  const stats = [
+    {
+      label: 'Total Students',
+      value: formatNumber(source.total),
+      icon: 'groups',
+      color: '#800000'
+    }
+  ]
+  if (source.male != null) {
+    stats.push(
+      {
+        label: 'Male',
+        value: formatNumber(source.male),
+        icon: 'male',
+        color: GENDER_COLORS[0]
+      },
+      {
+        label: 'Female',
+        value: formatNumber(source.female),
+        icon: 'female',
+        color: GENDER_COLORS[1]
+      }
+    )
+  }
+  if (source.averageAge !== undefined) {
+    stats.push({
+      label: 'Average Age',
+      value: source.averageAge == null ? '—' : source.averageAge.toFixed(1),
+      icon: 'cake',
+      color: '#b45309'
+    })
+  }
+  return stats
 }
 
 watch(

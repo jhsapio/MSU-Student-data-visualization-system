@@ -1,5 +1,7 @@
 // Settings for self-registration (Register on the login page).
 
+import { ROLES } from './permissions.js'
+
 // Email domains allowed to register. Empty = any email (e.g. Gmail) is
 // allowed. To accept MSU institutional emails only, use:
 //   export const ALLOWED_EMAIL_DOMAINS = ['msumain.edu.ph']
@@ -8,11 +10,7 @@ export const ALLOWED_EMAIL_DOMAINS = []
 
 // Roles a user can request when registering. Admin accounts are created by
 // an admin, never through self-registration.
-export const SELF_REGISTER_ROLES = [
-  { value: 'registrar', label: 'Registrar Staff' },
-  { value: 'faculty', label: 'Faculty' },
-  { value: 'policy_maker', label: 'Policy Maker' }
-]
+export const SELF_REGISTER_ROLES = ROLES.filter(role => role.value !== 'admin')
 
 // Roles that belong to a college (only these are asked for one)
 export const ROLES_WITH_COLLEGE = ['faculty']

@@ -8,7 +8,15 @@
             Update your name, login email, and contact number.
           </div>
         </div>
-        <q-btn flat round dense icon="close" :disable="saving" v-close-popup />
+        <q-btn
+          flat
+          round
+          dense
+          icon="close"
+          aria-label="Close"
+          :disable="saving"
+          v-close-popup
+        />
       </q-card-section>
 
       <q-separator />
@@ -53,10 +61,12 @@
                 v-model="form.college"
                 outlined
                 dense
+                readonly
                 :options="COLLEGE_OPTIONS"
                 emit-value
                 map-options
                 label="College"
+                hint="Decides which students you can see. Ask an admin to change it."
               />
             </div>
             <div class="col-12" :class="hasCollege ? 'col-sm-6' : ''">
@@ -208,6 +218,7 @@ import { useAuthStore } from '../../stores/authStore.js'
 import { saveProfile } from '../../services/profileService.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
+import { roleLabel as labelForRole } from '../../data/permissions.js'
 import {
   CONTACT_ERROR,
   CONTACT_PATTERN,
@@ -233,15 +244,7 @@ const form = reactive({
   college: ''
 })
 
-const roleLabels = {
-  admin: 'Admin',
-  registrar: 'Registrar Staff',
-  faculty: 'Faculty',
-  policy_maker: 'Policy Maker'
-}
-const roleLabel = computed(
-  () => roleLabels[authStore.role] || authStore.role || '—'
-)
+const roleLabel = computed(() => labelForRole(authStore.role, '—'))
 const hasCollege = computed(() => ROLES_WITH_COLLEGE.includes(authStore.role))
 
 const emailChanged = computed(
@@ -284,8 +287,9 @@ async function submit() {
 
   saving.value = true
   const payload = { ...form, currentPassword: currentPassword.value }
-  // Don't touch a field that doesn't apply to this role
-  if (!hasCollege.value) payload.college = undefined
+  // College is set by an admin (it decides which students Faculty see), so
+  // the profile never sends it
+  payload.college = undefined
   const result = await saveProfile(payload)
   saving.value = false
 

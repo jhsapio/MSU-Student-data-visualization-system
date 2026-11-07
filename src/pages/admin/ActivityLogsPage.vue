@@ -267,7 +267,14 @@
             <div class="text-h6">{{ labelOf(selected.action) }}</div>
             <div class="text-grey-7">{{ selected.description }}</div>
           </div>
-          <q-btn flat round dense icon="close" v-close-popup />
+          <q-btn
+            flat
+            round
+            dense
+            icon="close"
+            aria-label="Close"
+            v-close-popup
+          />
         </q-card-section>
 
         <q-separator />
@@ -375,13 +382,13 @@ import { computed, onMounted, ref } from 'vue'
 import { exportFile, useQuasar } from 'quasar'
 import {
   ACTIVITY_ACTIONS,
-  ACTIVITY_ROLE_LABELS,
   activityActionOptions,
   activityLogsToCsv,
   activityRoleLabel,
   listActivityLogs
 } from '../../services/activityLogService.js'
 import { initialsOf } from '../../utils/initials.js'
+import { ROLES } from '../../data/permissions.js'
 
 const $q = useQuasar()
 
@@ -459,13 +466,7 @@ const actionOptions = activityActionOptions
 
 // "All roles" first, then the four system roles (Admin, Registrar Staff,
 // Faculty, Policy Maker). Picking "All roles" clears the role filter.
-const roleOptions = [
-  { label: 'All roles', value: '' },
-  ...Object.entries(ACTIVITY_ROLE_LABELS).map(([value, label]) => ({
-    label,
-    value
-  }))
-]
+const roleOptions = [{ label: 'All roles', value: '' }, ...ROLES]
 
 const hasFilters = computed(() =>
   Boolean(
@@ -801,7 +802,7 @@ onMounted(loadLogs)
   background: #f6e7e7 !important;
 }
 
-/* Selected day: solid maroon instead of the default blue */
+/* Selected day: solid maroon with a soft shadow */
 .activity-date-picker .q-date__calendar-item > .q-btn.bg-primary {
   background: #800000 !important;
   color: #fff !important;

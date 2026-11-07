@@ -27,6 +27,7 @@ import {
   serverTimestamp
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/config.js'
+import { roleLabel } from '../data/permissions.js'
 
 const LOGS = 'activityLogs'
 
@@ -111,6 +112,21 @@ export const ACTIVITY_ACTIONS = {
     category: 'Data Upload',
     icon: 'cloud_upload'
   },
+  'upload.request': {
+    label: 'Upload submitted for approval',
+    category: 'Data Upload',
+    icon: 'pending_actions'
+  },
+  'upload.approve': {
+    label: 'Upload approved',
+    category: 'Data Upload',
+    icon: 'check_circle'
+  },
+  'upload.reject': {
+    label: 'Upload rejected',
+    category: 'Data Upload',
+    icon: 'cancel'
+  },
   'report.export': {
     label: 'Report exported',
     category: 'Reports',
@@ -128,14 +144,7 @@ export const activityActionOptions = Object.entries(ACTIVITY_ACTIONS)
   .sort((a, b) => a.label.localeCompare(b.label))
 
 // Readable role names, shared by the table, the filters, and the CSV export
-export const ACTIVITY_ROLE_LABELS = {
-  admin: 'Admin',
-  registrar: 'Registrar Staff',
-  faculty: 'Faculty',
-  policy_maker: 'Policy Maker'
-}
-export const activityRoleLabel = role =>
-  ACTIVITY_ROLE_LABELS[role] || role || '—'
+export const activityRoleLabel = role => roleLabel(role, '—')
 
 // What an entry's `details` add up to on one line (used by the CSV export)
 function describeDetails(details) {

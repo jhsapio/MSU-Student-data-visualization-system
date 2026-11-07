@@ -17,8 +17,15 @@
           <div class="text-caption text-grey-7 q-mt-xs">
             {{ subtitle }}
           </div>
+          <div
+            v-if="ownCollege !== null"
+            class="text-caption text-maroon q-mt-xs"
+          >
+            Only students from your college ({{ ownCollege || 'none set' }}) are
+            listed; the place's total counts every college.
+          </div>
         </div>
-        <q-btn v-close-popup flat round dense icon="close" />
+        <q-btn v-close-popup flat round dense icon="close" aria-label="Close" />
       </q-card-section>
 
       <q-card-section class="row items-center q-gutter-sm q-pt-none">
@@ -96,7 +103,12 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useQuasar } from 'quasar'
-import { CURRENT_TERM, TERMS, loadTerms } from '../../data/studentData'
+import {
+  CURRENT_TERM,
+  TERMS,
+  loadTerms,
+  scopedCollege
+} from '../../data/studentData'
 import { getPlaceStudents } from '../../data/addressData'
 import {
   exportStudentsCsv,
@@ -104,6 +116,9 @@ import {
   searchRows,
   yearLevelLabel
 } from '../../data/studentExport'
+
+// Faculty's college (their list is limited to it), or null for everyone else
+const ownCollege = computed(() => scopedCollege())
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

@@ -89,7 +89,7 @@
               dense
               unelevated
               no-caps
-              color="primary"
+              color="positive"
               label="Approve"
               :loading="busyId === props.row.id"
               :disable="!!busyId"

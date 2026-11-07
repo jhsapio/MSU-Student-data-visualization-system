@@ -95,9 +95,10 @@
           <q-td :props="props">
             <div v-if="isProtected(props.row)" class="protected-pill">
               <q-icon name="lock_outline" size="14px" />
-              <span>Protected</span>
+              <span>You</span>
               <q-tooltip>
-                Admin accounts cannot be edited or deleted.
+                You can't change your own role or deactivate yourself. Ask
+                another admin.
               </q-tooltip>
             </div>
             <template v-else>
@@ -108,6 +109,7 @@
                 size="sm"
                 color="grey-8"
                 icon="edit"
+                aria-label="Edit role"
                 @click="editUser(props.row)"
               >
                 <q-tooltip>Edit role</q-tooltip>
@@ -120,6 +122,7 @@
                 size="sm"
                 color="negative"
                 icon="person_off"
+                aria-label="Deactivate account"
                 @click="confirmActiveChange(props.row, false)"
               >
                 <q-tooltip>Deactivate account</q-tooltip>
@@ -132,6 +135,7 @@
                 size="sm"
                 color="positive"
                 icon="how_to_reg"
+                aria-label="Reactivate account"
                 @click="confirmActiveChange(props.row, true)"
               >
                 <q-tooltip>Reactivate account</q-tooltip>
@@ -146,7 +150,9 @@
       <q-card style="min-width: 420px; border-radius: 16px">
         <q-card-section>
           <div class="text-h6">Edit User</div>
-          <div class="text-grey-7">Update the role of this account.</div>
+          <div class="text-grey-7">
+            Update the role of this account, and the college for Faculty.
+          </div>
         </q-card-section>
 
         <q-separator />
@@ -156,6 +162,16 @@
             v-model="editForm.role"
             :options="roleOptions"
             label="Role"
+            emit-value
+            map-options
+            outlined
+          />
+          <q-select
+            v-if="editNeedsCollege"
+            v-model="editForm.college"
+            :options="COLLEGE_OPTIONS"
+            label="College"
+            hint="Faculty can only see students from this college."
             emit-value
             map-options
             outlined
@@ -221,10 +237,14 @@ import { useQuasar } from 'quasar'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
+import { ROLES } from '../../data/permissions.js'
+import { COLLEGE_OPTIONS } from '../../data/collegeData'
+import { useAuthStore } from '../../stores/authStore.js'
 import { initialsOf } from '../../utils/initials.js'
 import { setUserActive, updateUserAccount } from '../../services/userService.js'
 
 const $q = useQuasar()
+const authStore = useAuthStore()
 const users = ref([])
 const loading = ref(false)
 const search = ref('')
@@ -234,14 +254,9 @@ const showEditDialog = ref(false)
 const showActiveDialog = ref(false)
 const editingUser = ref(null)
 const activeChange = ref({ user: null, newValue: true })
-const editForm = ref({ role: '' })
+const editForm = ref({ role: '', college: '' })
 
-const roleOptions = [
-  { label: 'Admin', value: 'admin' },
-  { label: 'Registrar Staff', value: 'registrar' },
-  { label: 'Faculty', value: 'faculty' },
-  { label: 'Policy Maker', value: 'policy_maker' }
-]
+const roleOptions = ROLES
 
 const statusFilterOptions = [
   { label: 'All', value: 'all' },
@@ -322,9 +337,10 @@ const activeUsers = computed(
   () => roleTabs.value.find(tab => tab.role === activeRole.value)?.users ?? []
 )
 
-// Admin accounts are locked: they can't be edited or deleted from this page.
-// Otherwise an admin could demote or remove the account that manages the system.
-const isProtected = user => user.role === 'admin'
+// Your own row is locked: an admin can manage other admins but can't demote
+// or deactivate themselves. Since nobody can remove their own admin access,
+// the last active admin always stays (firestore.rules enforces the same).
+const isProtected = user => user.id === authStore.user?.uid
 
 async function loadUsers() {
   loading.value = true
@@ -364,21 +380,33 @@ async function loadUsers() {
   }
 }
 
+// Faculty belong to one college, which limits the students they can see
+const editNeedsCollege = computed(() =>
+  ROLES_WITH_COLLEGE.includes(editForm.value.role)
+)
+
 function editUser(user) {
   if (isProtected(user)) return
   editingUser.value = user
   editForm.value = {
-    role: user.role
+    role: user.role,
+    college: user.college || ''
   }
   showEditDialog.value = true
 }
 
 async function saveUserChanges() {
   if (!editingUser.value || isProtected(editingUser.value)) return
+  if (editNeedsCollege.value && !editForm.value.college) {
+    $q.notify({ type: 'negative', message: 'Choose the college.' })
+    return
+  }
 
   try {
     await updateUserAccount(editingUser.value.id, {
-      role: editForm.value.role
+      role: editForm.value.role,
+      // Only Faculty have a college; other roles keep whatever is stored
+      ...(editNeedsCollege.value ? { college: editForm.value.college } : {})
     })
 
     await loadUsers()

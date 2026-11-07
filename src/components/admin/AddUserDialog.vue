@@ -11,7 +11,7 @@
           </div>
         </div>
 
-        <q-btn flat round dense icon="close" v-close-popup />
+        <q-btn flat round dense icon="close" aria-label="Close" v-close-popup />
       </q-card-section>
 
       <q-separator />
@@ -151,6 +151,7 @@
 import { reactive, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { createUser } from '../../services/userService.js'
+import { ROLES } from '../../data/permissions.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
 
 const dialog = defineModel()
@@ -171,12 +172,7 @@ const form = reactive({
   contact: ''
 })
 
-const roles = [
-  { label: 'Admin', value: 'admin' },
-  { label: 'Registrar', value: 'registrar' },
-  { label: 'Faculty', value: 'faculty' },
-  { label: 'Policy Maker', value: 'policy_maker' }
-]
+const roles = ROLES
 
 const statusOptions = [
   { label: 'Active', value: true },

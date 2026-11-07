@@ -19,18 +19,13 @@ import {
   where
 } from 'firebase/firestore'
 
-import { db, secondaryAuth, secondaryDb } from '../firebase/config.js'
+import { auth, db, secondaryAuth, secondaryDb } from '../firebase/config.js'
 import { SELF_REGISTER_ROLES, isAllowedEmail } from '../data/registration.js'
+import { roleLabel as labelForRole } from '../data/permissions.js'
 import { logActivity } from './activityLogService.js'
 
 // Labels used in the audit trail (the logs store readable values)
-const ROLE_LABELS = {
-  admin: 'Admin',
-  registrar: 'Registrar Staff',
-  faculty: 'Faculty',
-  policy_maker: 'Policy Maker'
-}
-const roleLabel = role => ROLE_LABELS[role] || role || 'User'
+const roleLabel = role => labelForRole(role, 'User')
 const statusLabel = isActive => (isActive ? 'Active' : 'Inactive')
 const fullName = user =>
   [user.firstName, user.middleName, user.lastName]
@@ -234,8 +229,19 @@ export async function createUser(userData) {
   }
 }
 
-// Updates role/status and records exactly what changed (old → new).
+// An admin can't change their own role or status, so the system can never be
+// left without an active admin. firestore.rules enforces the same.
+function assertNotSelf(uid) {
+  if (uid === auth.currentUser?.uid) {
+    throw new Error(
+      "You can't change your own role or status. Ask another admin."
+    )
+  }
+}
+
+// Updates role/status/college and records exactly what changed (old → new).
 export async function updateUserAccount(uid, changes) {
+  assertNotSelf(uid)
   const userRef = doc(db, 'users', uid)
   const snapshot = await getDoc(userRef)
   if (!snapshot.exists()) throw new Error('User not found.')
@@ -257,6 +263,14 @@ export async function updateUserAccount(uid, changes) {
       label: 'Role',
       from: roleLabel(before.role),
       to: roleLabel(outgoing.role)
+    })
+  }
+  if ('college' in outgoing) {
+    changedFields.push({
+      field: 'college',
+      label: 'College',
+      from: before.college || '—',
+      to: outgoing.college || '—'
     })
   }
   if ('isActive' in outgoing) {
@@ -285,16 +299,14 @@ export async function updateUserAccount(uid, changes) {
 
 // Deactivating is how accounts are "removed" from the app: sign-in is blocked
 // but the profile stays, so activity logs and report attribution keep working.
-// Admin accounts are protected and can't be deactivated here either.
+// Other admins can be deactivated; your own account can't.
 export async function setUserActive(uid, isActive) {
+  assertNotSelf(uid)
   const userRef = doc(db, 'users', uid)
   const snapshot = await getDoc(userRef)
   if (!snapshot.exists()) throw new Error('User not found.')
 
   const before = snapshot.data()
-  if (before.role === 'admin') {
-    throw new Error('Admin accounts are protected and cannot be deactivated.')
-  }
 
   const active = !!isActive
   if (!!before.isActive === active) return { success: true, changed: false }

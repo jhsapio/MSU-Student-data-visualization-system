@@ -173,6 +173,19 @@ export function mergeSummaries(base, extra) {
   return extra ?? base
 }
 
+// The same summary with every count negated, so mergeSummaries() can take
+// students back out of a term (an edited or deleted record)
+export function negateSummary(summary) {
+  if (Array.isArray(summary)) return summary.map(negateSummary)
+  if (typeof summary === 'number') return -summary
+  if (summary && typeof summary === 'object') {
+    return Object.fromEntries(
+      Object.entries(summary).map(([key, value]) => [key, negateSummary(value)])
+    )
+  }
+  return summary
+}
+
 // Average of a grades entry ({ sum, count }); null when nobody has one
 export const averageOf = grade =>
   grade?.count ? grade.sum / grade.count : null

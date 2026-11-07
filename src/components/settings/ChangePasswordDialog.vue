@@ -8,7 +8,15 @@
             Choose a new password for your account.
           </div>
         </div>
-        <q-btn flat round dense icon="close" :disable="saving" v-close-popup />
+        <q-btn
+          flat
+          round
+          dense
+          icon="close"
+          aria-label="Close"
+          :disable="saving"
+          v-close-popup
+        />
       </q-card-section>
 
       <q-separator />

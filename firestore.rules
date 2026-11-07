@@ -4,20 +4,32 @@ rules_version = '2';
 // Deploy by pasting this file into Firebase Console → Firestore Database →
 // Rules → Publish (it isn't deployed from the repo).
 //
-// - users/{uid}: each user reads their own profile; admins manage everyone.
+// - users/{uid}: each user reads their own profile; admins manage everyone
+//   else, including other admins. Nobody, admins included, can change their
+//   own role or status, so the last active admin can never be removed.
 //   A new user can only create their own profile as a pending request with a
-//   verified email and a non-admin role, and can never change their own
-//   role or status.
+//   verified email and a non-admin role.
 // - accountRequests: old-style requests (before email verification); admins
 //   only, and no new ones can be created.
-// - activityLogs: append-only audit trail. Signed-in users may add an entry
-//   attributed to themselves; only admins can read them; nobody can edit or
-//   delete one.
+// - activityLogs: append-only audit trail. Active users may add an entry
+//   attributed to themselves, with their real role; only admins can read
+//   them; nobody can edit or delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
-//   and an admin approves or rejects it. Approved requests hide the record.
-// - studentStats: one summary of counts per term, written on import and read
-//   by every dashboard.
+//   and an admin approves or rejects it. Admins and Registrar Staff only.
+// - students: imported records. Admins add them (their own uploads, and
+//   Registrar Staff uploads they approve); Admins and Registrar Staff edit
+//   them. A record is deleted only by an approved deletion, which moves it
+//   to deletedStudents in the same transaction.
+// - uploadRequests: Registrar Staff uploads waiting for an admin, with the
+//   checked records in a `chunks` subcollection until it is reviewed.
+// - deletedStudents: the archive of deleted records; Admins and Registrar
+//   Staff read it, and nobody changes or removes an entry.
+// - studentStats: one summary of counts per term, written on import, edit,
+//   and approved deletion, and read by every dashboard.
 // - Everything else is denied until a feature adds its own rules.
+//
+// Which roles appear in each hasRole([...]) mirrors src/data/permissions.js.
+// Change both together.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -50,10 +62,11 @@ service cloud.firestore {
 
     // Fields a user may change on their own profile. Role, status, and the
     // approval flags are intentionally excluded, so nobody can promote
-    // themselves or reactivate their own account.
+    // themselves or reactivate their own account. College is excluded too:
+    // it decides which students Faculty can read, so only an admin sets it.
     function ownProfileFields() {
       return ['firstName', 'middleName', 'lastName', 'displayName', 'contact',
-              'college', 'email', 'lastLogin', 'emailVerified'];
+              'email', 'lastLogin', 'emailVerified'];
     }
 
     match /users/{uid} {
@@ -74,11 +87,19 @@ service cloud.firestore {
         && request.resource.data.isActive == false
       );
 
-      // Admins change anything (approve, reject, role, status). Users only
+      // Admins change anything (approve, reject, role, status) on other
+      // accounts, and only their profile fields on their own. Users only
       // change their own profile fields, never role or status. An email
       // change must match the freshly refreshed Firebase Auth email, and
       // they can mark their email verified only if it really is.
-      allow update: if isAdmin() || (
+      allow update: if (
+        isAdmin()
+        && (
+          uid != request.auth.uid
+          || !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['role', 'isActive', 'pendingApproval', 'rejected'])
+        )
+      ) || (
         isOwner(uid)
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(ownProfileFields())
@@ -111,7 +132,8 @@ service cloud.firestore {
     // approved request when deleting a record themselves). Approved requests
     // hide the record for every user. A request is never deleted.
     match /studentDeleteRequests/{requestId} {
-      allow read: if isAdmin() || hasRole(['registrar', 'faculty']);
+      // Faculty don't need these: deleted records are gone from `students`
+      allow read: if hasRole(['admin', 'registrar']);
 
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly([
@@ -146,13 +168,37 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Imported student records. Only active Admins and Registrar Staff may
-    // add data; existing records cannot be replaced from the client. Faculty
-    // may read records for dashboards and searches, but not import or edit.
-    match /students/{studentRecordId} {
-      allow read: if hasRole(['admin', 'registrar', 'faculty']);
+    // Fields the Records page's Edit dialog may change. The student number,
+    // term, and upload info are never edited (the document ID is built from
+    // the term and student number).
+    function editableStudentFields() {
+      return ['firstName', 'lastName', 'name', 'sex', 'birthdate', 'age',
+              'yearLevel', 'curriculumYear', 'enrollmentStatus', 'load',
+              'required', 'earned', 'gpa', 'cgpa', 'semesterStatus',
+              'honors', 'collegeSlug', 'collegeLabel', 'collegeName',
+              'departmentSlug', 'departmentLabel', 'programSlug',
+              'programLabel', 'regionCode', 'regionName', 'divisionCode',
+              'divisionName', 'cityCode', 'cityName', 'barangayCode',
+              'barangayName', 'updatedByUid', 'updatedAt'];
+    }
 
-      allow create: if hasRole(['admin', 'registrar'])
+    // Imported student records. Only active Admins add records (Registrar
+    // Staff uploads go through uploadRequests, which an admin approves);
+    // Admins and Registrar Staff edit them. An upload cannot replace an
+    // existing record, and an edit changes only the fields above. Faculty may read the records of
+    // their own college (the `college` on their profile, which only an admin
+    // can change), but not import or edit; their queries must filter on
+    // collegeLabel (see getTermStudents() in src/data/studentData.js).
+    // Deleting goes through studentDeleteRequests: only an admin's approval
+    // removes a record, and only while archiving it in deletedStudents (see
+    // below).
+    match /students/{studentRecordId} {
+      allow read: if hasRole(['admin', 'registrar'])
+        || (hasRole(['faculty'])
+            && resource.data.collegeLabel
+               == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.college);
+
+      allow create: if isAdmin()
         && request.resource.data.studentId is string
         && request.resource.data.term is string
         && request.resource.data.firstName is string
@@ -160,35 +206,147 @@ service cloud.firestore {
         && request.resource.data.uploadedByUid == request.auth.uid
         && request.resource.data.uploadedAt == request.time;
 
-      allow update, delete: if false;
+      allow update: if hasRole(['admin', 'registrar'])
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(editableStudentFields())
+        && request.resource.data.firstName is string
+        && request.resource.data.lastName is string
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+
+      // Only together with its archive copy, whose own rule checks that an
+      // approved request covers this record
+      allow delete: if isAdmin()
+        && existsAfter(/databases/$(database)/documents/deletedStudents/$(studentRecordId));
+    }
+
+    // Archive of deleted student records (same document ID as in
+    // `students`). An approved deletion copies the record here and deletes
+    // it from `students` in one transaction, so Faculty and Policy Makers
+    // can't read it any more and nothing is lost. Registrar Staff read it so
+    // a re-upload skips deleted students. Entries are never changed or
+    // removed from the app.
+    function studentDoc(id) {
+      return /databases/$(database)/documents/students/$(id);
+    }
+
+    function deleteRequestDoc(id) {
+      return /databases/$(database)/documents/studentDeleteRequests/$(id);
+    }
+
+    match /deletedStudents/{studentRecordId} {
+      allow read: if hasRole(['admin', 'registrar']);
+
+      // The record exists now and is deleted in the same transaction, the
+      // copy is of that record, and an approved request names it
+      allow create: if isAdmin()
+        && exists(studentDoc(studentRecordId))
+        && !existsAfter(studentDoc(studentRecordId))
+        && request.resource.data.term
+             == get(studentDoc(studentRecordId)).data.term
+        && request.resource.data.studentId
+             == get(studentDoc(studentRecordId)).data.studentId
+        && request.resource.data.deletedByUid == request.auth.uid
+        && request.resource.data.deletedAt == request.time
+        && request.resource.data.deleteRequestId is string
+        && getAfter(deleteRequestDoc(request.resource.data.deleteRequestId))
+             .data.status == 'approved'
+        && getAfter(deleteRequestDoc(request.resource.data.deleteRequestId))
+             .data.term == request.resource.data.term
+        && getAfter(deleteRequestDoc(request.resource.data.deleteRequestId))
+             .data.studentId == request.resource.data.studentId;
+
+      allow delete, update: if false;
     }
 
     // One summary per term (see src/utils/termSummary.js): the counts every
     // dashboard reads, so a page reads one document instead of every
-    // student. Written by the same roles that import students, in the same
-    // transaction as the students it counts. Never deleted from the app.
+    // student. Written by the same roles that import and edit students, in
+    // the same transaction as the change it counts (an upload, an edit, or
+    // an approved deletion). Never deleted from the app.
     match /studentStats/{term} {
       allow read: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker']);
 
-      allow create, update: if hasRole(['admin', 'registrar'])
-        && request.resource.data.term == term
+      // A new term's summary comes with its first (admin) upload; Registrar
+      // Staff edits adjust an existing one
+      allow create: if isAdmin() && validStats(term);
+      allow update: if hasRole(['admin', 'registrar']) && validStats(term);
+
+      allow delete: if false;
+    }
+
+    function validStats(term) {
+      return request.resource.data.term == term
         && request.resource.data.total is int
         && request.resource.data.total >= 0
         && request.resource.data.updatedByUid == request.auth.uid
         && request.resource.data.updatedAt == request.time;
+    }
+
+    // Uploads by Registrar Staff, waiting for an admin (see
+    // src/services/uploadRequestService.js). The records are checked in the
+    // uploader's browser and shown to the admin before approval; approving
+    // imports them as the admin. A request is never deleted; its chunks are
+    // removed once it is reviewed.
+    match /uploadRequests/{requestId} {
+      // Registrar Staff see only their own (their query must filter on it)
+      allow read: if isAdmin()
+        || (hasRole(['registrar'])
+            && resource.data.requestedByUid == request.auth.uid);
+
+      // Written after its chunks, as a complete pending request
+      allow create: if hasRole(['registrar'])
+        && request.resource.data.keys().hasOnly([
+             'fileName', 'terms', 'termLabels', 'recordCount', 'chunkCount',
+             'sourceRows', 'duplicates', 'errors', 'warnings', 'corrections',
+             'issueCount', 'issuesPreview', 'status', 'requestedByUid',
+             'requestedByName', 'requestedByEmail', 'requestedAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requestedByUid == request.auth.uid
+        && request.resource.data.requestedAt == request.time
+        && request.resource.data.recordCount is int
+        && request.resource.data.chunkCount is int;
+
+      // Approved or rejected once, by an admin
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.reviewedByUid == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'status', 'reviewedByUid', 'reviewedByName', 'reviewedAt',
+             'importedCount', 'skippedCount']);
 
       allow delete: if false;
+
+      match /chunks/{chunkId} {
+        allow read, delete: if isAdmin();
+
+        // Only before the request itself exists, so a submitted upload
+        // can't be changed afterwards
+        allow create: if hasRole(['registrar'])
+          && request.resource.data.keys().hasOnly([
+               'requestedByUid', 'index', 'records'])
+          && request.resource.data.requestedByUid == request.auth.uid
+          && request.resource.data.records is string
+          && !exists(/databases/$(database)/documents/uploadRequests/$(requestId));
+
+        allow update: if false;
+      }
     }
 
     match /activityLogs/{logId} {
       allow read: if isAdmin();
 
-      // An entry can only be attributed to the signed-in user, must carry a
-      // server timestamp, and must use a known action/status. No password,
-      // token, or student record is validated here, so writers must keep
-      // `details` limited to audit facts.
-      allow create: if isSignedIn()
+      // An entry can only be written by an active account, attributed to
+      // that user with the role on their profile (so nobody can log an
+      // action as an admin), must carry a server timestamp, and must use a
+      // known action/status. No password, token, or student record is
+      // validated here, so writers must keep `details` limited to audit facts.
+      allow create: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker'])
         && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorRole
+             == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
         && request.resource.data.createdAt == request.time
         && request.resource.data.action is string
         && request.resource.data.action in [
@@ -199,7 +357,8 @@ service cloud.firestore {
              'student.create', 'student.update', 'student.delete',
              'student.delete.request', 'student.delete.approve',
              'student.delete.reject',
-             'upload.complete', 'report.export'
+             'upload.complete', 'upload.request', 'upload.approve',
+             'upload.reject', 'report.export'
            ]
         && request.resource.data.status in ['success', 'failed', 'partial'];
 
