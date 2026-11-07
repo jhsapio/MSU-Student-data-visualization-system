@@ -170,7 +170,14 @@
               {{ formatDateTime(reviewing.requestedAt) }}
             </div>
           </div>
-          <q-btn v-close-popup flat round dense icon="close" />
+          <q-btn
+            v-close-popup
+            flat
+            round
+            dense
+            icon="close"
+            aria-label="Close"
+          />
         </q-card-section>
 
         <q-card-section class="q-pt-none">

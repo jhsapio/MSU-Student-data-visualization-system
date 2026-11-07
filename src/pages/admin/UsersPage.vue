@@ -109,6 +109,7 @@
                 size="sm"
                 color="grey-8"
                 icon="edit"
+                aria-label="Edit role"
                 @click="editUser(props.row)"
               >
                 <q-tooltip>Edit role</q-tooltip>
@@ -121,6 +122,7 @@
                 size="sm"
                 color="negative"
                 icon="person_off"
+                aria-label="Deactivate account"
                 @click="confirmActiveChange(props.row, false)"
               >
                 <q-tooltip>Deactivate account</q-tooltip>
@@ -133,6 +135,7 @@
                 size="sm"
                 color="positive"
                 icon="how_to_reg"
+                aria-label="Reactivate account"
                 @click="confirmActiveChange(props.row, true)"
               >
                 <q-tooltip>Reactivate account</q-tooltip>

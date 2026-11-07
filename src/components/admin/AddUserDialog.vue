@@ -11,7 +11,7 @@
           </div>
         </div>
 
-        <q-btn flat round dense icon="close" v-close-popup />
+        <q-btn flat round dense icon="close" aria-label="Close" v-close-popup />
       </q-card-section>
 
       <q-separator />

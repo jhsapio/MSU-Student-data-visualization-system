@@ -25,7 +25,7 @@
             listed; the place's total counts every college.
           </div>
         </div>
-        <q-btn v-close-popup flat round dense icon="close" />
+        <q-btn v-close-popup flat round dense icon="close" aria-label="Close" />
       </q-card-section>
 
       <q-card-section class="row items-center q-gutter-sm q-pt-none">

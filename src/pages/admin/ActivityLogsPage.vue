@@ -267,7 +267,14 @@
             <div class="text-h6">{{ labelOf(selected.action) }}</div>
             <div class="text-grey-7">{{ selected.description }}</div>
           </div>
-          <q-btn flat round dense icon="close" v-close-popup />
+          <q-btn
+            flat
+            round
+            dense
+            icon="close"
+            aria-label="Close"
+            v-close-popup
+          />
         </q-card-section>
 
         <q-separator />
