@@ -24,9 +24,11 @@
           v-bind="menuProps"
           :model-value="modelValue.college"
           :options="collegeOptions"
+          :disable="collegeLocked"
+          :hint="collegeLocked ? 'Your college' : undefined"
           emit-value
           map-options
-          clearable
+          :clearable="!collegeLocked"
           dense
           outlined
           options-dense
@@ -213,7 +215,8 @@ import {
   STUDENT_STATUSES,
   TERMS,
   YEAR_LEVELS,
-  loadTerms
+  loadTerms,
+  scopedCollegeSlug
 } from '../../data/studentData'
 import {
   getRegions,
@@ -294,6 +297,9 @@ loadTerms()
 const termOptions = computed(() =>
   TERMS.map(term => ({ label: term.label, value: term.key }))
 )
+
+// Faculty only see their own college's students, so its filter is fixed
+const collegeLocked = computed(() => scopedCollegeSlug() !== null)
 
 const collegeOptions = colleges.map(college => ({
   label: `${college.label} — ${college.name}`,
