@@ -185,11 +185,25 @@
         <div class="col-12 col-md-5">
           <q-card class="dash-card">
             <q-inner-loading :showing="trendLoading" color="maroon" />
-            <div class="dash-card__header">
-              <div class="dash-card__title">Trend across terms</div>
-              <div class="dash-card__subtitle">
-                Same filters, last {{ trend.length }} terms
+            <div class="dash-card__header row items-start justify-between">
+              <div>
+                <div class="dash-card__title">Trend across terms</div>
+                <div class="dash-card__subtitle">
+                  Same filters, last {{ trend.length }} terms
+                </div>
               </div>
+              <q-select
+                :model-value="span"
+                :options="TERM_SPANS"
+                emit-value
+                map-options
+                dense
+                outlined
+                options-dense
+                label="Terms"
+                class="span-select"
+                @update:model-value="setSpan"
+              />
             </div>
 
             <div class="trend" role="img" :aria-label="trendAriaLabel">
@@ -304,6 +318,13 @@ import {
   searchRows,
   yearLevelLabel
 } from '../data/studentExport'
+import {
+  DEFAULT_TERM_SPAN,
+  TERM_SPANS,
+  lastTerms,
+  shortTermLabel,
+  spanFromQuery
+} from '../utils/termSpan'
 
 const route = useRoute()
 const router = useRouter()
@@ -326,8 +347,22 @@ const filters = computed(() => {
   return next
 })
 
+// The trend's span of terms is kept in the URL next to the filters
+const span = computed(() => spanFromQuery(route.query.span))
+
+const queryWithSpan = (filterQuery, value) =>
+  value === DEFAULT_TERM_SPAN
+    ? filterQuery
+    : { ...filterQuery, span: String(value) }
+
 function setFilters(next) {
-  router.replace({ query: filtersToQuery(next) })
+  router.replace({ query: queryWithSpan(filtersToQuery(next), span.value) })
+}
+
+function setSpan(value) {
+  router.replace({
+    query: queryWithSpan(filtersToQuery(filters.value), value)
+  })
 }
 
 // A Faculty user's own college is always set and can't be cleared, so it
@@ -356,6 +391,7 @@ const results = ref([])
 const termTotal = ref(0)
 // Everyone enrolled in the term, stopped students included
 const termTotalWithStopped = ref(0)
+const allTrend = ref([])
 const loading = ref(true)
 const trend = ref([])
 const trendLoading = ref(true)
@@ -393,12 +429,7 @@ watch(
 
       const counts = await countByTerm(current)
       if (queryId !== latestQuery) return
-      const max = Math.max(1, ...counts.map(point => point.count))
-      trend.value = counts.map(point => ({
-        ...point,
-        shortLabel: `${point.term === 1 ? '1st' : '2nd'} ${point.startYear}`,
-        heightPercent: (point.count / max) * 100
-      }))
+      allTrend.value = counts
     } catch (error) {
       if (queryId !== latestQuery) return
       console.error('Error loading student data:', error)
@@ -410,6 +441,21 @@ watch(
         trendLoading.value = false
       }
     }
+  },
+  { immediate: true }
+)
+
+// The trend's columns, within the chosen span
+watch(
+  [allTrend, span],
+  ([counts, value]) => {
+    const shown = lastTerms(counts, value)
+    const max = Math.max(1, ...shown.map(point => point.count))
+    trend.value = shown.map(point => ({
+      ...point,
+      shortLabel: shortTermLabel(point.key),
+      heightPercent: (point.count / max) * 100
+    }))
   },
   { immediate: true }
 )
@@ -829,6 +875,10 @@ function exportCsv() {
 
 .dimension-select {
   min-width: 190px;
+}
+
+.span-select {
+  min-width: 150px;
 }
 
 /* Breakdown bars */
