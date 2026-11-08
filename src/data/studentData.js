@@ -431,6 +431,13 @@ export const STUDENT_STATUSES = [
     value: 'graduated',
     label: 'Graduated',
     matches: student => student.endStatus === 'Graduated'
+  },
+  // Missing from the next semester (see stoppedStudentService.js). Left out
+  // of every other result; this is the only way to list them.
+  {
+    value: 'stopped',
+    label: 'Stopped',
+    matches: student => student.stopped === true
   }
 ]
 
@@ -479,8 +486,12 @@ export const matchesFilters = (student, filters) =>
   (!filters.division || student.divisionCode === filters.division) &&
   (!filters.city || student.cityCode === filters.city)
 
+// Stopped students only match the Stopped status filter
+const studentsFor = (termKey, filters) =>
+  getStudents(termKey, { includeStopped: filters.status === 'stopped' })
+
 export async function queryStudents(filters) {
-  const students = await getStudents(filters.term)
+  const students = await studentsFor(filters.term, filters)
   return students.filter(student => matchesFilters(student, filters))
 }
 
@@ -490,7 +501,7 @@ export async function countByTerm(filters) {
   await loadTerms()
   const counts = await Promise.all(
     TERMS.map(async term => {
-      const students = await getStudents(term.key)
+      const students = await studentsFor(term.key, filters)
       return students.filter(student => matchesFilters(student, filters)).length
     })
   )

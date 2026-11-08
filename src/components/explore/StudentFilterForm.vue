@@ -107,7 +107,7 @@
         <q-select
           v-bind="menuProps"
           :model-value="modelValue.status"
-          :options="STUDENT_STATUSES"
+          :options="statusOptions"
           emit-value
           map-options
           clearable
@@ -238,8 +238,16 @@ const props = defineProps({
   // can't filter by gender, year level, status, or age. So the Student
   // filters are hidden, and choosing a college clears the address and
   // vice versa.
-  summaryOnly: { type: Boolean, default: false }
+  summaryOnly: { type: Boolean, default: false },
+  // Stopped students are shown on Custom Search only (Reports hides them)
+  hideStopped: { type: Boolean, default: false }
 })
+
+const statusOptions = computed(() =>
+  props.hideStopped
+    ? STUDENT_STATUSES.filter(status => status.value !== 'stopped')
+    : STUDENT_STATUSES
+)
 const emit = defineEmits(['update:modelValue'])
 
 const NO_ACADEMIC = { college: null, department: null, program: null }

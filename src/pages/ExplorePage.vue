@@ -84,8 +84,12 @@
         <div class="col-12 col-sm-6 col-md-3">
           <q-card class="dash-card stat-tile">
             <span class="dash-card__eyebrow">Share of all students</span>
-            <div class="stat-tile__value">{{ percent(total, termTotal) }}</div>
-            <div class="stat-tile__sub">
+            <div class="stat-tile__value">{{ percent(total, shareBase) }}</div>
+            <div v-if="filters.status === 'stopped'" class="stat-tile__sub">
+              of {{ formatNumber(shareBase) }} enrolled this term, stopped ones
+              included
+            </div>
+            <div v-else class="stat-tile__sub">
               of {{ formatNumber(termTotal) }} enrolled this term
             </div>
           </q-card>
@@ -350,6 +354,8 @@ const termLabel = computed(
 // ---- Querying ----
 const results = ref([])
 const termTotal = ref(0)
+// Everyone enrolled in the term, stopped students included
+const termTotalWithStopped = ref(0)
 const loading = ref(true)
 const trend = ref([])
 const trendLoading = ref(true)
@@ -373,12 +379,15 @@ watch(
     try {
       const [matches, termStudents, place] = await Promise.all([
         queryStudents(current),
-        getStudents(current.term),
+        getStudents(current.term, { includeStopped: true }),
         resolvePlaceName(current)
       ])
       if (queryId !== latestQuery) return
       results.value = matches
-      termTotal.value = termStudents.length
+      termTotalWithStopped.value = termStudents.length
+      termTotal.value = termStudents.filter(
+        student => student.stopped !== true
+      ).length
       placeName.value = place
       loading.value = false
 
@@ -413,6 +422,13 @@ async function resolvePlaceName({ region, division, city }) {
 }
 
 const total = computed(() => results.value.length)
+// Stopped students aren't in the term's total, so their share is of
+// everyone enrolled that term
+const shareBase = computed(() =>
+  filters.value.status === 'stopped'
+    ? termTotalWithStopped.value
+    : termTotal.value
+)
 const maleCount = computed(
   () => results.value.filter(student => student.sex === 'Male').length
 )
@@ -437,12 +453,16 @@ const academicUnit = computed(() => {
 
 const description = computed(() => {
   const { sex, yearLevel, status, ageMin, ageMax } = filters.value
+  const after = {
+    graduated: 'who graduated at the end of the term',
+    stopped: 'who stopped after the term (missing from the next semester)'
+  }
   const parts = [
-    status && status !== 'graduated' ? status : null,
+    status && !after[status] ? status : null,
     sex?.toLowerCase(),
     yearLevel ? YEAR_LEVELS[yearLevel - 1].toLowerCase() : null,
     total.value === 1 ? 'student' : 'students',
-    status === 'graduated' ? 'who graduated at the end of the term' : null
+    after[status] ?? null
   ]
   if (ageMin != null && ageMax != null) {
     parts.push(
