@@ -18,13 +18,19 @@
 //         'bs-accountancy': { ...counts, grades } } } } }
 //   },
 //   places: { [PSGC code]: count }, // regions, provinces, cities
-//   barangays: { '<city or province code>|<barangay name>': count }
+//   barangays: { '<city or province code>|<barangay name>': count },
+//   stopped: { ...the same shape }  // see below
 // }
 // where counts = { total, male, female, byYear, byYearAge, standing }, and
 // byYearAge: { '1': [17–18, 19–20, 21–22, 23–24, 25+ counts], ... }.
 //
 // Summaries for the same term are added together with mergeSummaries(), so
 // a second upload to a term adds to its counts.
+//
+// Students who stopped after the term (missing from the next semester; see
+// services/stoppedStudentService.js) are left out of every count above and
+// counted in `stopped` instead, which has the same shape. So the dashboards'
+// totals never include them; only Custom Search shows them, when asked.
 
 // GPA and CGPA ranges, 0.25 wide from 1.00 to 3.00 (as on the GPA page);
 // the last range includes 3.00
@@ -185,6 +191,38 @@ export function negateSummary(summary) {
   }
   return summary
 }
+
+// Takes `remove` out of a summary and adds `add` to it. Each student is
+// counted in the main counts or, if `student.stopped`, in `stopped`, so the
+// same call handles an edit, a deletion, and a student starting or ending
+// a stop (removed with the old flag, added with the new one).
+export function adjustSummary(counts, { remove = [], add = [] }) {
+  const change = (base, students, sign) => {
+    if (!students.length) return base
+    const part = buildTermSummary(students)
+    return mergeSummaries(base, sign < 0 ? negateSummary(part) : part)
+  }
+  const { stopped = {}, ...active } = counts
+  const isStopped = student => student.stopped === true
+  const isActive = student => !isStopped(student)
+  const nextActive = change(
+    change(active, remove.filter(isActive), -1),
+    add.filter(isActive),
+    1
+  )
+  const nextStopped = change(
+    change(stopped, remove.filter(isStopped), -1),
+    add.filter(isStopped),
+    1
+  )
+  return Object.keys(nextStopped).length
+    ? { ...nextActive, stopped: nextStopped }
+    : nextActive
+}
+
+// Whether a summary counts any student, stopped ones included
+export const hasStudents = counts =>
+  (counts?.total ?? 0) + (counts?.stopped?.total ?? 0) > 0
 
 // Average of a grades entry ({ sum, count }); null when nobody has one
 export const averageOf = grade =>

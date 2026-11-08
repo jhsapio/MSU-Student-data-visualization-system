@@ -10,9 +10,7 @@
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from '../firebase/config.js'
 import {
-  buildTermSummary,
-  mergeSummaries,
-  negateSummary,
+  adjustSummary,
   readSummaryDoc,
   storedSummaryDoc
 } from '../utils/termSummary.js'
@@ -85,20 +83,12 @@ export async function readStudentAndStats(transaction, term, studentId) {
 }
 
 // Takes `remove` out of a term's summary and adds `add` to it. A term with
-// no summary has nothing to adjust.
-export function adjustTermStats(
-  transaction,
-  stats,
-  { remove = [], add = [] },
-  user
-) {
+// no summary has nothing to adjust. Stopped students are taken from and
+// added to the summary's separate `stopped` counts (see adjustSummary()).
+export function adjustTermStats(transaction, stats, changes, user) {
   if (!stats.exists()) return
   const data = stats.data()
-  let counts = readSummaryDoc(data)
-  if (remove.length) {
-    counts = mergeSummaries(counts, negateSummary(buildTermSummary(remove)))
-  }
-  if (add.length) counts = mergeSummaries(counts, buildTermSummary(add))
+  const counts = adjustSummary(readSummaryDoc(data), changes)
   transaction.set(
     stats.ref,
     storedSummaryDoc(counts, {
