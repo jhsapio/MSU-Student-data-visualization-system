@@ -32,6 +32,7 @@ import {
 import { getBarangays, getSearchIndex } from './psgc'
 import { getUploadedTerms } from '../services/studentStatsService.js'
 import { saveStudentEdits } from '../services/studentRecordService.js'
+import { updateStoppedAfterEdit } from '../services/stoppedStudentService.js'
 
 export const SEXES = ['Male', 'Female']
 export { YEAR_LEVELS }
@@ -353,7 +354,19 @@ export async function updateStudent(
     barangayCode,
     barangayName
   }
-  await saveStudentEdits({ docId: currentStudent.docId, edits, actor })
+  const saved = await saveStudentEdits({
+    docId: currentStudent.docId,
+    edits,
+    actor
+  })
+  // Year level, program, or status decide whether a missing student counts
+  // as stopped. A failure leaves the edit saved; Recount stopped students on
+  // the Upload page fixes it.
+  if (saved) {
+    await updateStoppedAfterEdit({ ...currentStudent, ...edits }).catch(error =>
+      console.warn('Could not update the stopped students:', error)
+    )
+  }
   // The lists read the saved record next time
   clearStudentCache()
   return edits
