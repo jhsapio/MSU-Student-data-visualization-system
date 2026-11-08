@@ -170,6 +170,15 @@ const routes = [
         }
       },
       {
+        path: 'admin/access-requests',
+        name: 'admin-access-requests',
+        component: () => import('../pages/admin/AccessRequestsPage.vue'),
+        meta: {
+          permission: 'approveStudentAccess',
+          backTo: { name: 'settings', query: { section: 'admin' } }
+        }
+      },
+      {
         path: 'admin/activity-logs',
         name: 'admin-activity-logs',
         component: () => import('../pages/admin/ActivityLogsPage.vue'),
