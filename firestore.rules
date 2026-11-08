@@ -214,6 +214,14 @@ service cloud.firestore {
         && request.resource.data.updatedByUid == request.auth.uid
         && request.resource.data.updatedAt == request.time;
 
+      // Marking a student stopped (missing from the next semester) or not,
+      // done after an upload, edit, or deletion together with the term's
+      // summary (see src/services/stoppedStudentService.js)
+      allow update: if hasRole(['admin', 'registrar'])
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['stopped'])
+        && request.resource.data.stopped is bool;
+
       // Only together with its archive copy, whose own rule checks that an
       // approved request covers this record
       allow delete: if isAdmin()
