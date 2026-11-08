@@ -26,6 +26,8 @@ rules_version = '2';
 //   Staff read it, and nobody changes or removes an entry.
 // - studentStats: one summary of counts per term, written on import, edit,
 //   and approved deletion, and read by every dashboard.
+// - studentAccessRequests: a Policy Maker asks to see the stopped students
+//   behind the Custom Search counts; an admin approves, rejects, or revokes.
 // - Everything else is denied until a feature adds its own rules.
 //
 // Which roles appear in each hasRole([...]) mirrors src/data/permissions.js.
@@ -192,11 +194,22 @@ service cloud.firestore {
     // Deleting goes through studentDeleteRequests: only an admin's approval
     // removes a record, and only while archiving it in deletedStudents (see
     // below).
+    // A Policy Maker whose request to see stopped students was approved
+    function hasStudentAccess() {
+      let access = /databases/$(database)/documents/studentAccessRequests/$(request.auth.uid);
+      return hasRole(['policy_maker'])
+        && exists(access)
+        && get(access).data.status == 'approved';
+    }
+
     match /students/{studentRecordId} {
+      // Policy Makers with approved access read stopped records only (their
+      // query must filter on stopped == true; see getStoppedStudents())
       allow read: if hasRole(['admin', 'registrar'])
         || (hasRole(['faculty'])
             && resource.data.collegeLabel
-               == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.college);
+               == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.college)
+        || (resource.data.stopped == true && hasStudentAccess());
 
       allow create: if isAdmin()
         && request.resource.data.studentId is string
@@ -291,6 +304,54 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // Requests by Policy Makers to see the stopped students (see
+    // src/services/studentAccessService.js), one per user, keyed by uid.
+    // Never deleted, so the history of who had access stays.
+    match /studentAccessRequests/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isOwner(uid)
+        && hasRole(['policy_maker'])
+        && request.resource.data.keys().hasOnly([
+             'uid', 'name', 'email', 'role', 'reason', 'status',
+             'requestedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'policy_maker'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 300
+        && request.resource.data.requestedAt == request.time;
+
+      // The owner asks again after a rejection or revocation; an admin
+      // approves or rejects a pending request, or revokes an approved one
+      allow update: if (
+        isOwner(uid)
+        && hasRole(['policy_maker'])
+        && resource.data.status in ['rejected', 'revoked']
+        && request.resource.data.status == 'pending'
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 300
+        && request.resource.data.requestedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'email', 'reason', 'status', 'requestedAt'])
+      ) || (
+        isAdmin()
+        && (
+          (resource.data.status == 'pending'
+            && request.resource.data.status in ['approved', 'rejected'])
+          || (resource.data.status == 'approved'
+            && request.resource.data.status == 'revoked')
+        )
+        && request.resource.data.reviewedByUid == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'reviewedByUid', 'reviewedByName',
+                       'reviewedAt'])
+      );
+
+      allow delete: if false;
+    }
+
     // Uploads by Registrar Staff, waiting for an admin (see
     // src/services/uploadRequestService.js). The records are checked in the
     // uploader's browser and shown to the admin before approval; approving
@@ -366,7 +427,9 @@ service cloud.firestore {
              'student.delete.request', 'student.delete.approve',
              'student.delete.reject',
              'upload.complete', 'upload.request', 'upload.approve',
-             'upload.reject', 'report.export'
+             'upload.reject', 'report.export',
+             'access.request', 'access.approve', 'access.reject',
+             'access.revoke'
            ]
         && request.resource.data.status in ['success', 'failed', 'partial'];
 

@@ -127,6 +127,26 @@ export const ACTIVITY_ACTIONS = {
     category: 'Data Upload',
     icon: 'cancel'
   },
+  'access.request': {
+    label: 'Student access requested',
+    category: 'User Management',
+    icon: 'key'
+  },
+  'access.approve': {
+    label: 'Student access approved',
+    category: 'User Management',
+    icon: 'check_circle'
+  },
+  'access.reject': {
+    label: 'Student access rejected',
+    category: 'User Management',
+    icon: 'cancel'
+  },
+  'access.revoke': {
+    label: 'Student access revoked',
+    category: 'User Management',
+    icon: 'key_off'
+  },
   'report.export': {
     label: 'Report exported',
     category: 'Reports',
