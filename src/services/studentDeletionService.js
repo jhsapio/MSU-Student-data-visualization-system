@@ -37,6 +37,7 @@ import { auth, db } from '../firebase/config.js'
 import { clearStudentCache } from '../data/studentData.js'
 import { logActivity } from './activityLogService.js'
 import { clearStatsCache } from './studentStatsService.js'
+import { updateStoppedAfterDeletion } from './stoppedStudentService.js'
 import {
   adjustTermStats,
   readStudentAndStats,
@@ -204,6 +205,14 @@ export async function requestStudentDeletion({
   return request.id
 }
 
+// The deleted student may now be missing from the term after their
+// previous-term record. A failure leaves the deletion done; Recount stopped
+// students on the Upload page fixes the count.
+const markPreviousTermStopped = (term, studentId) =>
+  updateStoppedAfterDeletion(term, studentId).catch(error =>
+    console.warn('Could not update the stopped students:', error)
+  )
+
 // Admin: delete immediately, without a request. If Registrar Staff had
 // already asked for this record, that request is approved instead.
 export async function deleteStudentRecord({
@@ -251,6 +260,7 @@ export async function deleteStudentRecord({
     }
   })
 
+  await markPreviousTermStopped(termKey, student.id)
   clearStudentCache()
   clearStatsCache()
 
@@ -302,6 +312,7 @@ export async function reviewDeletionRequest(request, decision, actor = null) {
   })
 
   if (approved) {
+    await markPreviousTermStopped(request.term, request.studentId)
     clearStudentCache()
     clearStatsCache()
   }
