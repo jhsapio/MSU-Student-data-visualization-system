@@ -257,12 +257,14 @@ function parseEnrollmentStatus(value) {
 }
 
 // What happened at the end of the term. LOA = off-sem (skips the next term
-// and comes back); Dropped = stopped
+// and comes back); Stopped (also read from "Dropped") = didn't continue.
+// Whether a student is counted as stopped comes from the next semester's
+// records, not this column (see stoppedStudentService.js).
 function parseEndStatus(value) {
   const text = normalizeValue(value).toLowerCase()
   if (!text) return null
   if (text.startsWith('complete')) return 'Completed'
-  if (text.startsWith('drop')) return 'Dropped'
+  if (text.startsWith('drop') || text.startsWith('stop')) return 'Stopped'
   if (text === 'loa' || text.startsWith('leave')) return 'LOA'
   if (text.startsWith('grad')) return 'Graduated'
   return null

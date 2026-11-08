@@ -9,7 +9,7 @@
 //   byAge:   { '19': { male, female }, ... },
 //   enrollmentStatus: { New, Continuing, ... },
 //   standing:  { Regular, Irregular },
-//   endStatus: { Completed, Dropped, LOA, Graduated },
+//   endStatus: { Completed, Stopped, LOA, Graduated },
 //   grades,                       // see emptyGrades()
 //   gradesByYear, gradesBySex, improved, // see emptyGradeDetail()
 //   colleges: {
