@@ -385,6 +385,43 @@
         </div>
       </q-card-section>
     </q-card>
+
+    <!-- Admins: check every term for stopped students from scratch -->
+    <q-card
+      v-if="!needsApproval"
+      class="shadow-1 report-card border-radius-12 q-mt-md"
+    >
+      <q-card-section>
+        <div class="section-title">
+          <q-icon name="person_off" class="text-maroon" size="22px" />
+          <span>Stopped students</span>
+        </div>
+        <div class="text-body2 text-grey-7">
+          A student enrolled in a term who is missing from the next semester's
+          records is counted as stopped, unless they graduated, are on LOA, or
+          finished the 2nd semester of their program's final year. Stopped
+          students are left out of the totals and shown only on Custom Search.
+          Each upload updates this on its own. Recount after terms uploaded
+          before this feature existed, or after an upload that was interrupted.
+          It reads every uploaded record once.
+        </div>
+        <q-btn
+          unelevated
+          no-caps
+          color="maroon"
+          icon="refresh"
+          label="Recount stopped students"
+          class="q-mt-md"
+          :loading="recounting"
+          @click="recountStopped"
+        >
+          <template #loading>
+            <q-spinner class="q-mr-sm" />
+            {{ recountProgress }}
+          </template>
+        </q-btn>
+      </q-card-section>
+    </q-card>
   </q-page>
 </template>
 
@@ -404,6 +441,8 @@ import {
   transformStudentRows,
   uploadStudentRecords
 } from '../services/studentImportService.js'
+import { recountStoppedStudents } from '../services/stoppedStudentService.js'
+import { clearStudentCache } from '../data/studentData.js'
 
 const $q = useQuasar()
 const authStore = useAuthStore()
@@ -411,6 +450,36 @@ const authStore = useAuthStore()
 // Users who can upload but not approve uploads (Registrar Staff) submit the
 // checked records for an admin's approval instead of importing them
 const needsApproval = computed(() => !authStore.can('approveUploads'))
+
+// ---- Recount stopped students (admins) ----
+const recounting = ref(false)
+const recountProgress = ref('')
+
+async function recountStopped() {
+  recounting.value = true
+  recountProgress.value = 'Checking terms…'
+  try {
+    const changed = await recountStoppedStudents((done, total) => {
+      recountProgress.value = `Checked ${done} of ${total} terms`
+    })
+    clearStudentCache()
+    $q.notify({
+      type: 'positive',
+      message: changed
+        ? `Updated ${changed} student record${changed === 1 ? '' : 's'}.`
+        : 'Every stopped student was already counted.'
+    })
+  } catch (error) {
+    console.error('Recounting stopped students failed:', error)
+    $q.notify({
+      type: 'negative',
+      message:
+        'Unable to finish the recount. Run it again; it continues where the records are.'
+    })
+  } finally {
+    recounting.value = false
+  }
+}
 
 const file = ref(null)
 const dragging = ref(false)
