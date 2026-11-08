@@ -92,6 +92,14 @@ const accessRows = [
     label: 'Approve record deletions',
     roles: PERMISSIONS.approveStudentDeletions
   },
+  {
+    label: 'Ask to see the students behind the Stopped counts',
+    roles: PERMISSIONS.requestStudentAccess
+  },
+  {
+    label: 'Approve access to stopped students',
+    roles: PERMISSIONS.approveStudentAccess
+  },
   { label: 'Manage user accounts', roles: PERMISSIONS.manageUsers },
   { label: 'Activity logs', roles: PERMISSIONS.viewActivityLogs }
 ]

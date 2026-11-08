@@ -1,8 +1,8 @@
 rules_version = '2';
 
 // Firestore security rules for the MSU Student Data Visualization System.
-// Deploy by pasting this file into Firebase Console → Firestore Database →
-// Rules → Publish (it isn't deployed from the repo).
+// Deploy with `firebase deploy --only firestore:rules`, or paste this file
+// into Firebase Console → Firestore Database → Rules → Publish.
 //
 // - users/{uid}: each user reads their own profile; admins manage everyone
 //   else, including other admins. Nobody, admins included, can change their
