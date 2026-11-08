@@ -194,22 +194,16 @@ service cloud.firestore {
     // Deleting goes through studentDeleteRequests: only an admin's approval
     // removes a record, and only while archiving it in deletedStudents (see
     // below).
-    // A Policy Maker whose request to see stopped students was approved
-    function hasStudentAccess() {
-      let access = /databases/$(database)/documents/studentAccessRequests/$(request.auth.uid);
-      return hasRole(['policy_maker'])
-        && exists(access)
-        && get(access).data.status == 'approved';
-    }
 
     match /students/{studentRecordId} {
-      // Policy Makers with approved access read stopped records only (their
-      // query must filter on stopped == true; see getStoppedStudents())
-      allow read: if hasRole(['admin', 'registrar'])
+      // Policy Makers read every record so Custom Search can chart them;
+      // the app never shows them the student table or the CSV export (see
+      // ExplorePage.vue). Seeing the stopped students listed still takes
+      // an admin's approval (StoppedAccessCard.vue on Reports).
+      allow read: if hasRole(['admin', 'registrar', 'policy_maker'])
         || (hasRole(['faculty'])
             && resource.data.collegeLabel
-               == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.college)
-        || (resource.data.stopped == true && hasStudentAccess());
+               == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.college);
 
       allow create: if isAdmin()
         && request.resource.data.studentId is string

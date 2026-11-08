@@ -60,8 +60,8 @@ const routes = [
         component: () => import('../pages/college/ProgramPage.vue')
       },
       {
-        // Every role: Policy Makers get the stopped-student counts (see
-        // ExplorePage.vue), the others the student records
+        // Every role: Policy Makers get counts from the term summaries
+        // only, the others the student records (see ExplorePage.vue)
         path: 'explore',
         name: 'explore',
         component: () => import('../pages/ExplorePage.vue')
