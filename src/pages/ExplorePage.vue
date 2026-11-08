@@ -7,231 +7,240 @@
 
     <div class="q-mb-md">
       <div class="text-h5 text-weight-bold">Custom Search</div>
-      <div class="text-subtitle2 text-grey-7">
+      <div v-if="canViewRecords" class="text-subtitle2 text-grey-7">
         Combine filters to find exactly the students you're looking for. Results
         update as you change them.
       </div>
+      <div v-else class="text-subtitle2 text-grey-7">
+        Students who stopped: enrolled in a term but missing from the next
+        semester's records. They aren't counted in the dashboards' totals.
+      </div>
     </div>
 
-    <!-- Filters -->
-    <q-card class="dash-card q-mb-md">
-      <div class="dash-card__header row items-center justify-between no-wrap">
-        <div class="dash-card__title">Filters</div>
-        <q-btn
-          flat
-          dense
-          no-caps
-          color="grey-8"
-          icon="restart_alt"
-          label="Clear filters"
-          :disable="!hasActiveFilters"
-          @click="clearFilters"
-        />
-      </div>
-      <StudentFilterForm
-        :model-value="filters"
-        @update:model-value="setFilters"
-      />
-    </q-card>
-
-    <!-- Answer -->
-    <q-card class="dash-card q-mb-md result-headline">
-      <q-inner-loading :showing="loading" color="maroon" />
-      <div class="result-headline__count">{{ formatNumber(total) }}</div>
-      <div class="result-headline__text">
-        <div class="result-headline__description">{{ description }}</div>
-        <div class="result-headline__term">{{ termLabel }}</div>
-      </div>
-    </q-card>
-
-    <q-banner v-if="loadError" rounded class="bg-red-1 text-red-9 q-mb-md">
-      <template #avatar>
-        <q-icon name="error_outline" />
-      </template>
-      Couldn't load student data. Check your connection and try again.
-    </q-banner>
-
-    <template v-else-if="!loading && total === 0">
-      <q-card class="dash-card text-center text-grey-7 q-pa-xl">
-        <q-icon name="search_off" size="40px" class="q-mb-sm" />
-        <div>No students match these filters. Try removing one.</div>
-      </q-card>
-    </template>
+    <!-- Policy Makers: the stopped-student counts from the term summaries -->
+    <StoppedStudentsPanel v-if="!canViewRecords" />
 
     <template v-else>
-      <!-- Stat tiles -->
-      <div class="row q-col-gutter-md">
-        <div class="col-12 col-sm-6 col-md-3">
-          <q-card class="dash-card stat-tile">
-            <span class="dash-card__eyebrow">Male</span>
-            <div class="stat-tile__value stat-tile__value--male">
-              {{ formatNumber(maleCount) }}
-            </div>
-            <div class="stat-tile__sub">{{ percent(maleCount, total) }}</div>
-          </q-card>
+      <!-- Filters -->
+      <q-card class="dash-card q-mb-md">
+        <div class="dash-card__header row items-center justify-between no-wrap">
+          <div class="dash-card__title">Filters</div>
+          <q-btn
+            flat
+            dense
+            no-caps
+            color="grey-8"
+            icon="restart_alt"
+            label="Clear filters"
+            :disable="!hasActiveFilters"
+            @click="clearFilters"
+          />
         </div>
-        <div class="col-12 col-sm-6 col-md-3">
-          <q-card class="dash-card stat-tile">
-            <span class="dash-card__eyebrow">Female</span>
-            <div class="stat-tile__value stat-tile__value--female">
-              {{ formatNumber(total - maleCount) }}
-            </div>
-            <div class="stat-tile__sub">
-              {{ percent(total - maleCount, total) }}
-            </div>
-          </q-card>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-          <q-card class="dash-card stat-tile">
-            <span class="dash-card__eyebrow">Share of all students</span>
-            <div class="stat-tile__value">{{ percent(total, shareBase) }}</div>
-            <div v-if="filters.status === 'stopped'" class="stat-tile__sub">
-              of {{ formatNumber(shareBase) }} enrolled this term, stopped ones
-              included
-            </div>
-            <div v-else class="stat-tile__sub">
-              of {{ formatNumber(termTotal) }} enrolled this term
-            </div>
-          </q-card>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-          <q-card class="dash-card stat-tile">
-            <span class="dash-card__eyebrow">Median age</span>
-            <div class="stat-tile__value">{{ medianAge ?? '—' }}</div>
-            <div class="stat-tile__sub">years old</div>
-          </q-card>
-        </div>
-      </div>
+        <StudentFilterForm
+          :model-value="filters"
+          @update:model-value="setFilters"
+        />
+      </q-card>
 
-      <!-- Charts -->
-      <div class="row q-col-gutter-md q-mt-xs">
-        <div class="col-12 col-md-7">
-          <q-card class="dash-card">
-            <div class="dash-card__header row items-start justify-between">
-              <div>
-                <div class="dash-card__title">
-                  Breakdown by {{ currentDimension.label.toLowerCase() }}
-                </div>
-                <div class="dash-card__subtitle">
-                  {{ breakdownSubtitle }}
-                </div>
+      <!-- Answer -->
+      <q-card class="dash-card q-mb-md result-headline">
+        <q-inner-loading :showing="loading" color="maroon" />
+        <div class="result-headline__count">{{ formatNumber(total) }}</div>
+        <div class="result-headline__text">
+          <div class="result-headline__description">{{ description }}</div>
+          <div class="result-headline__term">{{ termLabel }}</div>
+        </div>
+      </q-card>
+
+      <q-banner v-if="loadError" rounded class="bg-red-1 text-red-9 q-mb-md">
+        <template #avatar>
+          <q-icon name="error_outline" />
+        </template>
+        Couldn't load student data. Check your connection and try again.
+      </q-banner>
+
+      <template v-else-if="!loading && total === 0">
+        <q-card class="dash-card text-center text-grey-7 q-pa-xl">
+          <q-icon name="search_off" size="40px" class="q-mb-sm" />
+          <div>No students match these filters. Try removing one.</div>
+        </q-card>
+      </template>
+
+      <template v-else>
+        <!-- Stat tiles -->
+        <div class="row q-col-gutter-md">
+          <div class="col-12 col-sm-6 col-md-3">
+            <q-card class="dash-card stat-tile">
+              <span class="dash-card__eyebrow">Male</span>
+              <div class="stat-tile__value stat-tile__value--male">
+                {{ formatNumber(maleCount) }}
               </div>
-              <q-select
-                v-model="chosenDimension"
-                :options="DIMENSIONS"
-                option-value="key"
-                option-label="label"
-                emit-value
-                map-options
-                dense
-                outlined
-                options-dense
-                label="Break down by"
-                class="dimension-select"
-              />
-            </div>
+              <div class="stat-tile__sub">{{ percent(maleCount, total) }}</div>
+            </q-card>
+          </div>
+          <div class="col-12 col-sm-6 col-md-3">
+            <q-card class="dash-card stat-tile">
+              <span class="dash-card__eyebrow">Female</span>
+              <div class="stat-tile__value stat-tile__value--female">
+                {{ formatNumber(total - maleCount) }}
+              </div>
+              <div class="stat-tile__sub">
+                {{ percent(total - maleCount, total) }}
+              </div>
+            </q-card>
+          </div>
+          <div class="col-12 col-sm-6 col-md-3">
+            <q-card class="dash-card stat-tile">
+              <span class="dash-card__eyebrow">Share of all students</span>
+              <div class="stat-tile__value">{{
+                percent(total, shareBase)
+              }}</div>
+              <div v-if="filters.status === 'stopped'" class="stat-tile__sub">
+                of {{ formatNumber(shareBase) }} enrolled this term, stopped
+                ones included
+              </div>
+              <div v-else class="stat-tile__sub">
+                of {{ formatNumber(termTotal) }} enrolled this term
+              </div>
+            </q-card>
+          </div>
+          <div class="col-12 col-sm-6 col-md-3">
+            <q-card class="dash-card stat-tile">
+              <span class="dash-card__eyebrow">Median age</span>
+              <div class="stat-tile__value">{{ medianAge ?? '—' }}</div>
+              <div class="stat-tile__sub">years old</div>
+            </q-card>
+          </div>
+        </div>
 
-            <div class="breakdown">
-              <div
-                v-for="bar in breakdown.bars"
-                :key="bar.label"
-                class="breakdown__row"
-              >
-                <span class="breakdown__label" :title="bar.label">
-                  {{ bar.label }}
-                </span>
-                <div class="breakdown__track">
-                  <div
-                    class="breakdown__fill"
-                    :style="{ width: bar.widthPercent + '%' }"
-                  >
-                    <div
-                      class="breakdown__seg swatch--male"
-                      :style="{ width: bar.malePercent + '%' }"
-                    ></div>
-                    <div class="breakdown__seg swatch--female"></div>
+        <!-- Charts -->
+        <div class="row q-col-gutter-md q-mt-xs">
+          <div class="col-12 col-md-7">
+            <q-card class="dash-card">
+              <div class="dash-card__header row items-start justify-between">
+                <div>
+                  <div class="dash-card__title">
+                    Breakdown by {{ currentDimension.label.toLowerCase() }}
+                  </div>
+                  <div class="dash-card__subtitle">
+                    {{ breakdownSubtitle }}
                   </div>
                 </div>
-                <span class="breakdown__value">
-                  {{ formatNumber(bar.count) }}
+                <q-select
+                  v-model="chosenDimension"
+                  :options="DIMENSIONS"
+                  option-value="key"
+                  option-label="label"
+                  emit-value
+                  map-options
+                  dense
+                  outlined
+                  options-dense
+                  label="Break down by"
+                  class="dimension-select"
+                />
+              </div>
+
+              <div class="breakdown">
+                <div
+                  v-for="bar in breakdown.bars"
+                  :key="bar.label"
+                  class="breakdown__row"
+                >
+                  <span class="breakdown__label" :title="bar.label">
+                    {{ bar.label }}
+                  </span>
+                  <div class="breakdown__track">
+                    <div
+                      class="breakdown__fill"
+                      :style="{ width: bar.widthPercent + '%' }"
+                    >
+                      <div
+                        class="breakdown__seg swatch--male"
+                        :style="{ width: bar.malePercent + '%' }"
+                      ></div>
+                      <div class="breakdown__seg swatch--female"></div>
+                    </div>
+                  </div>
+                  <span class="breakdown__value">
+                    {{ formatNumber(bar.count) }}
+                  </span>
+                  <q-tooltip>
+                    <div class="text-weight-bold">{{ bar.label }}</div>
+                    {{ formatNumber(bar.count) }} students ·
+                    {{ percent(bar.count, total) }}<br />
+                    Male {{ formatNumber(bar.male) }} · Female
+                    {{ formatNumber(bar.count - bar.male) }}
+                  </q-tooltip>
+                </div>
+                <div v-if="breakdown.hidden" class="breakdown__more">
+                  + {{ breakdown.hidden }} more with
+                  {{ formatNumber(breakdown.hiddenCount) }} students
+                </div>
+              </div>
+
+              <div class="dash-card__footer legend">
+                <span class="legend__item">
+                  <span class="swatch swatch--male"></span>
+                  Male
                 </span>
-                <q-tooltip>
-                  <div class="text-weight-bold">{{ bar.label }}</div>
-                  {{ formatNumber(bar.count) }} students ·
-                  {{ percent(bar.count, total) }}<br />
-                  Male {{ formatNumber(bar.male) }} · Female
-                  {{ formatNumber(bar.count - bar.male) }}
-                </q-tooltip>
+                <span class="legend__item">
+                  <span class="swatch swatch--female"></span>
+                  Female
+                </span>
               </div>
-              <div v-if="breakdown.hidden" class="breakdown__more">
-                + {{ breakdown.hidden }} more with
-                {{ formatNumber(breakdown.hiddenCount) }} students
+            </q-card>
+          </div>
+
+          <div class="col-12 col-md-5">
+            <q-card class="dash-card">
+              <q-inner-loading :showing="trendLoading" color="maroon" />
+              <div class="dash-card__header row items-start justify-between">
+                <div>
+                  <div class="dash-card__title">Trend across terms</div>
+                  <div class="dash-card__subtitle">
+                    Same filters, last {{ trend.length }} terms
+                  </div>
+                </div>
+                <q-select
+                  :model-value="span"
+                  :options="TERM_SPANS"
+                  emit-value
+                  map-options
+                  dense
+                  outlined
+                  options-dense
+                  label="Terms"
+                  class="span-select"
+                  @update:model-value="setSpan"
+                />
               </div>
-            </div>
 
-            <div class="dash-card__footer legend">
-              <span class="legend__item">
-                <span class="swatch swatch--male"></span>
-                Male
-              </span>
-              <span class="legend__item">
-                <span class="swatch swatch--female"></span>
-                Female
-              </span>
-            </div>
-          </q-card>
-        </div>
-
-        <div class="col-12 col-md-5">
-          <q-card class="dash-card">
-            <q-inner-loading :showing="trendLoading" color="maroon" />
-            <div class="dash-card__header row items-start justify-between">
-              <div>
-                <div class="dash-card__title">Trend across terms</div>
-                <div class="dash-card__subtitle">
-                  Same filters, last {{ trend.length }} terms
+              <div class="trend" role="img" :aria-label="trendAriaLabel">
+                <div
+                  v-for="point in trend"
+                  :key="point.key"
+                  class="trend__col"
+                  :class="{ 'trend__col--current': point.key === filters.term }"
+                >
+                  <span class="trend__value">{{
+                    formatNumber(point.count)
+                  }}</span>
+                  <div class="trend__track">
+                    <div
+                      class="trend__bar"
+                      :style="{ height: point.heightPercent + '%' }"
+                    ></div>
+                  </div>
+                  <span class="trend__label">{{ point.shortLabel }}</span>
                 </div>
               </div>
-              <q-select
-                :model-value="span"
-                :options="TERM_SPANS"
-                emit-value
-                map-options
-                dense
-                outlined
-                options-dense
-                label="Terms"
-                class="span-select"
-                @update:model-value="setSpan"
-              />
-            </div>
-
-            <div class="trend" role="img" :aria-label="trendAriaLabel">
-              <div
-                v-for="point in trend"
-                :key="point.key"
-                class="trend__col"
-                :class="{ 'trend__col--current': point.key === filters.term }"
-              >
-                <span class="trend__value">{{
-                  formatNumber(point.count)
-                }}</span>
-                <div class="trend__track">
-                  <div
-                    class="trend__bar"
-                    :style="{ height: point.heightPercent + '%' }"
-                  ></div>
-                </div>
-                <span class="trend__label">{{ point.shortLabel }}</span>
-              </div>
-            </div>
-          </q-card>
+            </q-card>
+          </div>
         </div>
-      </div>
 
-      <!-- Student list -->
-      <q-card class="dash-card q-mt-md">
-        <template v-if="canViewRecords">
+        <!-- Student list -->
+        <q-card class="dash-card q-mt-md">
           <div class="dash-card__header row items-center justify-between">
             <div>
               <div class="dash-card__title">Students</div>
@@ -275,16 +284,8 @@
             dense
             class="students-table"
           />
-        </template>
-
-        <div v-else class="text-center text-grey-7 q-pa-lg">
-          <q-icon name="lock" size="28px" class="q-mb-sm" />
-          <div>
-            Individual student records aren't available for your role. The
-            counts and charts above are.
-          </div>
-        </div>
-      </q-card>
+        </q-card>
+      </template>
     </template>
   </q-page>
 </template>
@@ -293,6 +294,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
+import StoppedStudentsPanel from '../components/explore/StoppedStudentsPanel.vue'
 import { useAuthStore } from '../stores/authStore'
 import {
   colleges,
@@ -333,6 +335,11 @@ const authStore = useAuthStore()
 const formatNumber = n => n.toLocaleString('en-US')
 const percent = (part, whole) =>
   whole ? `${((part / whole) * 100).toFixed(1)}%` : '0%'
+
+// Names and IDs are personal data. Policy Makers see the stopped-student
+// counts instead (StoppedStudentsPanel), and individual stopped students
+// only once an admin approves their request.
+const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
 
 // ---- Filters (kept in the URL) ----
 // Kept as the same object while its values stay the same, so the query
@@ -406,7 +413,7 @@ watch(
   filters,
   async current => {
     // The query changes to the next page's while navigating away
-    if (route.name !== 'explore') return
+    if (route.name !== 'explore' || !canViewRecords.value) return
     const queryId = ++latestQuery
     loading.value = true
     trendLoading.value = true
@@ -630,9 +637,6 @@ const trendAriaLabel = computed(() =>
 )
 
 // ---- Student table ----
-// Names and IDs are personal data; policy makers only see aggregates
-const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
-
 const tableSearch = ref('')
 
 // The term is null before any upload

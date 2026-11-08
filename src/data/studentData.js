@@ -190,6 +190,23 @@ export async function getStudents(
   )
 }
 
+// Policy Makers whose request to see stopped students was approved: only
+// the term's stopped records, which is all firestore.rules lets them read
+// (so the query must filter on it). Not cached: access can be revoked.
+export async function getStoppedStudents(termKey) {
+  const snapshot = await getDocs(
+    query(
+      collection(db, STUDENTS),
+      where('term', '==', termKey),
+      where('stopped', '==', true)
+    )
+  )
+  return snapshot.docs.map(record => {
+    const data = record.data()
+    return { ...data, id: data.studentId ?? record.id, docId: record.id }
+  })
+}
+
 // Validates a Records edit and saves it for every user. `actor` ({ name,
 // role }) is who the activity log names.
 export async function updateStudent(

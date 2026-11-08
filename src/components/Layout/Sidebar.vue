@@ -132,13 +132,8 @@ const navItems = computed(() => {
         { to: '/address', icon: 'location_on', label: 'Home Address' },
         { to: '/age-distribution', icon: 'cake', label: 'Age' },
         { to: '/gpa', icon: 'grading', label: 'Grades' },
-        // Lists individual students, which Policy Makers can't see
-        {
-          to: '/explore',
-          icon: 'manage_search',
-          label: 'Custom Search',
-          permission: 'viewStudentRecords'
-        }
+        // Policy Makers see the stopped-student counts there
+        { to: '/explore', icon: 'manage_search', label: 'Custom Search' }
       ]
     },
     { to: '/reports', icon: 'description', label: 'Reports' },

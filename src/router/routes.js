@@ -60,10 +60,11 @@ const routes = [
         component: () => import('../pages/college/ProgramPage.vue')
       },
       {
+        // Every role: Policy Makers get the stopped-student counts (see
+        // ExplorePage.vue), the others the student records
         path: 'explore',
         name: 'explore',
-        component: () => import('../pages/ExplorePage.vue'),
-        meta: { permission: 'viewStudentRecords' }
+        component: () => import('../pages/ExplorePage.vue')
       },
       {
         path: 'age-distribution',
