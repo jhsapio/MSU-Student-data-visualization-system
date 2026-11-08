@@ -29,6 +29,9 @@
       </q-card-section>
     </q-card>
 
+    <!-- Policy Makers: the stopped count, and access to those students -->
+    <StoppedAccessCard v-if="summaryOnly" :filters="filters" />
+
     <!-- 2. REPORT CONTENTS -->
     <q-card class="shadow-1 report-card border-radius-12 q-mb-md no-print">
       <q-card-section>
@@ -261,6 +264,7 @@ import { Chart } from 'chart.js'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import ActiveFilterChips from '../components/explore/ActiveFilterChips.vue'
 import ReportSection from '../components/reports/ReportSection.vue'
+import StoppedAccessCard from '../components/reports/StoppedAccessCard.vue'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from '../stores/authStore'
 import { downloadReportExcel } from '../data/reportExcel'
@@ -518,8 +522,11 @@ function buildSections(snapshot, wanted, source) {
     sections.push({
       key: 'status',
       title: 'Enrollment Status (Retention)',
-      pending:
-        'Will show enrolled, continuing, shiftee, transferee, and LOA students once student records include an enrollment status. Stopped students are on Custom Search.'
+      pending: `Will show enrolled, continuing, shiftee, transferee, and LOA students once student records include an enrollment status. ${
+        summaryOnly.value
+          ? 'Stopped students are counted below the report filters.'
+          : 'Stopped students are on Custom Search (Status: Stopped).'
+      }`
     })
   }
   if (has('graduates')) {

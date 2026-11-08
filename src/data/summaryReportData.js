@@ -252,6 +252,19 @@ export async function loadSummaryReport(filters) {
   }
 }
 
+// How many students matching the filters stopped after the term (the
+// summary's separate `stopped` part, never in its totals)
+export async function summaryStoppedCount(filters) {
+  const summary = filters.term
+    ? await getTermSummary(filters.term)
+    : await getLatestTermSummary()
+  const stopped = summary?.stopped
+  if (!stopped) return 0
+  return usesAddress(filters)
+    ? (stopped.places?.[placeCode(filters)] ?? 0)
+    : (academicNode(stopped, filters).total ?? 0)
+}
+
 // Students matching the filters in each uploaded term, oldest first:
 // [{ key, label, count }] (the same shape as studentData.countByTerm())
 export async function summaryCountByTerm(filters) {
