@@ -88,8 +88,9 @@
       </q-card-section>
     </q-card>
 
-    <!-- 3. REPORT -->
+    <!-- 3. REPORT (hidden until Generate Report is clicked) -->
     <q-card
+      v-if="report || generating"
       ref="previewCard"
       class="shadow-1 report-card border-radius-12 report-preview-card"
       :class="{ 'report-preview-card--new': highlight }"
@@ -702,7 +703,6 @@ onMounted(() => {
   document.body.classList.add('reports-print-mode')
   window.addEventListener('beforeprint', resizeCharts)
   window.addEventListener('afterprint', resizeCharts)
-  generate()
 })
 onUnmounted(() => {
   clearTimeout(highlightTimer)
