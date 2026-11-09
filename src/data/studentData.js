@@ -260,19 +260,15 @@ export async function updateStudent(
     )
   }
   const birthdate = optionalBirthdate(updates.birthdate)
-  const curriculumYear = optionalText(updates.curriculumYear, 'Curriculum year')
   const enrollmentStatus = optionalText(
     updates.enrollmentStatus,
     'Enrollment status'
   )
-  const semesterStatus = optionalText(
-    updates.semesterStatus,
-    'Status at end of semester'
-  )
-  const honors = optionalText(updates.honors, 'Honors')
-  const load = optionalUnits(updates.load, 'Load')
-  const required = optionalUnits(updates.required, 'Required units')
-  const earned = optionalUnits(updates.earned, 'Earned units')
+  // Blank is saved as null, like an upload without the column
+  const endStatus = updates.endStatus || null
+  if (endStatus && !END_STATUSES.includes(endStatus)) {
+    throw new Error('Choose a valid status at end of semester.')
+  }
 
   const college = getCollegeBySlug(updates.collegeSlug)
   const department = getDepartmentBySlug(college, updates.departmentSlug)
@@ -329,15 +325,10 @@ export async function updateStudent(
     birthdate,
     age: updates.age,
     yearLevel: updates.yearLevel,
-    curriculumYear,
     enrollmentStatus,
-    load,
-    required,
-    earned,
     gpa: roundGpa(updates.gpa),
     cgpa: roundGpa(updates.cgpa),
-    semesterStatus,
-    honors,
+    endStatus,
     collegeSlug: getCollegeSlug(college),
     collegeLabel: college.label,
     collegeName: college.name,
@@ -387,15 +378,6 @@ function optionalText(value, label) {
   return text
 }
 
-// Optional unit counts (load, required, earned): blank is saved as null
-function optionalUnits(value, label) {
-  if (value == null || value === '') return null
-  if (!Number.isInteger(value) || value < 0 || value > 300) {
-    throw new Error(`${label} must be a whole number from 0 to 300.`)
-  }
-  return value
-}
-
 // Optional YYYY-MM-DD birthdate, not in the future: blank is saved as ''
 function optionalBirthdate(value) {
   if (value == null || value === '') return ''
@@ -415,6 +397,15 @@ function optionalBirthdate(value) {
 // ---- Filtering ----
 // The status value of off sem students (stored as `stopped: true`)
 export const OFF_SEM_STATUS = 'stopped'
+
+// The values of `endStatus` (Status at End of Semester), as the upload saves
+// them (a file's "Dropped" becomes Stopped). The dashboards count them.
+export const END_STATUSES = ['Completed', 'Graduated', 'LOA', 'Stopped']
+
+// `endStatus`, or the older free-text `semesterStatus` that Records edits
+// used to save
+export const endStatusOf = student =>
+  student.endStatus || student.semesterStatus || null
 
 // Student statuses from the dashboard's Student Status card, matched the
 // same way its counts are (see src/utils/termSummary.js). Graduated means

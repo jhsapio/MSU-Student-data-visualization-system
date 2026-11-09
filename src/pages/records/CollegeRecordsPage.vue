@@ -328,13 +328,6 @@
                 label="Program"
                 :rules="[value => !!value || 'Choose a program']"
               />
-              <q-input
-                v-model="editForm.curriculumYear"
-                outlined
-                dense
-                label="Curriculum Year"
-                maxlength="80"
-              />
               <q-select
                 v-model="editForm.yearLevel"
                 :options="yearLevelOptions"
@@ -373,36 +366,6 @@
                 hint="Set by the Term filter"
               />
               <q-input
-                v-model.number="editForm.load"
-                type="number"
-                outlined
-                dense
-                label="Load"
-                min="0"
-                max="300"
-                :rules="[unitsRule]"
-              />
-              <q-input
-                v-model.number="editForm.required"
-                type="number"
-                outlined
-                dense
-                label="Required"
-                min="0"
-                max="300"
-                :rules="[unitsRule]"
-              />
-              <q-input
-                v-model.number="editForm.earned"
-                type="number"
-                outlined
-                dense
-                label="Earned"
-                min="0"
-                max="300"
-                :rules="[unitsRule]"
-              />
-              <q-input
                 v-model.number="editForm.gpa"
                 type="number"
                 outlined
@@ -424,19 +387,13 @@
                 step="0.01"
                 :rules="[gpaRule]"
               />
-              <q-input
-                v-model="editForm.semesterStatus"
+              <q-select
+                v-model="editForm.endStatus"
+                :options="END_STATUSES"
                 outlined
                 dense
+                clearable
                 label="Status at End of Semester"
-                maxlength="80"
-              />
-              <q-input
-                v-model="editForm.honors"
-                outlined
-                dense
-                label="Honors"
-                maxlength="80"
               />
 
               <div class="edit-fields__heading">Home address</div>
@@ -536,12 +493,14 @@ import { getBarangays, getSearchIndex } from '../../data/psgc'
 import {
   CURRENT_TERM,
   AGE_LIMITS,
+  END_STATUSES,
   SEXES,
   TERMS,
   YEAR_LEVELS,
   createFilters,
   loadTerms,
   queryStudents,
+  endStatusOf,
   updateStudent
 } from '../../data/studentData'
 import {
@@ -595,15 +554,10 @@ const editForm = ref({
   birthdate: '',
   age: null,
   yearLevel: null,
-  curriculumYear: '',
   enrollmentStatus: '',
-  load: null,
-  required: null,
-  earned: null,
   gpa: null,
   cgpa: null,
-  semesterStatus: '',
-  honors: '',
+  endStatus: null,
   collegeSlug: '',
   departmentSlug: '',
   programSlug: '',
@@ -614,12 +568,6 @@ const editForm = ref({
   barangayName: ''
 })
 const today = new Date().toISOString().slice(0, 10)
-// Load/Required/Earned are optional; v-model.number leaves '' when cleared
-const unitsRule = value =>
-  value === '' ||
-  value == null ||
-  (Number.isInteger(value) && value >= 0 && value <= 300) ||
-  'Enter a whole number from 0 to 300'
 const gpaRule = value =>
   (Number.isFinite(value) && value >= 1 && value <= 3) ||
   'Must be between 1.00 and 3.00'
@@ -921,14 +869,6 @@ const allColumns = [
     sortable: true
   },
   {
-    name: 'curriculumYear',
-    label: 'Curriculum Year',
-    field: 'curriculumYear',
-    format: val => val || '—',
-    align: 'left',
-    sortable: false
-  },
-  {
     name: 'yearLevel',
     label: 'Year Level',
     field: 'yearLevel',
@@ -959,30 +899,6 @@ const allColumns = [
     sortable: true
   },
   {
-    name: 'load',
-    label: 'Load',
-    field: 'load',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
-    name: 'required',
-    label: 'Required',
-    field: 'required',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
-    name: 'earned',
-    label: 'Earned',
-    field: 'earned',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
     name: 'gpa',
     label: 'GPA',
     field: 'gpa',
@@ -999,17 +915,9 @@ const allColumns = [
     sortable: true
   },
   {
-    name: 'semesterStatus',
+    name: 'endStatus',
     label: 'Status at End of Semester',
-    field: 'semesterStatus',
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'honors',
-    label: 'Honors',
-    field: 'honors',
+    field: endStatusOf,
     format: val => val || '—',
     align: 'left',
     sortable: true
@@ -1083,15 +991,13 @@ async function loadStudentForEdit(student) {
     birthdate: student.birthdate ?? '',
     age: student.age,
     yearLevel: student.yearLevel,
-    curriculumYear: student.curriculumYear ?? '',
     enrollmentStatus: student.enrollmentStatus ?? '',
-    load: student.load ?? null,
-    required: student.required ?? null,
-    earned: student.earned ?? null,
     gpa: student.gpa ?? null,
     cgpa: student.cgpa ?? null,
-    semesterStatus: student.semesterStatus ?? '',
-    honors: student.honors ?? '',
+    // An old free-text status that isn't one of the choices starts blank
+    endStatus: END_STATUSES.includes(endStatusOf(student))
+      ? endStatusOf(student)
+      : null,
     collegeSlug: student.collegeSlug,
     departmentSlug: student.departmentSlug,
     programSlug: student.programSlug,

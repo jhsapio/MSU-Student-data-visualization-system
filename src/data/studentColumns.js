@@ -2,6 +2,7 @@
 // page. `getTerm` returns the filtered term, shown for records that don't
 // carry their own school year or semester.
 import { yearLevelLabel } from './studentExport'
+import { endStatusOf } from './studentData'
 
 // The term is null before any upload
 function schoolYearFromKey(termKey) {
@@ -62,14 +63,6 @@ export const studentColumns = getTerm => [
     sortable: true
   },
   {
-    name: 'curriculumYear',
-    label: 'Curriculum Year',
-    field: 'curriculumYear',
-    format: val => val || '—',
-    align: 'left',
-    sortable: false
-  },
-  {
     name: 'yearLevel',
     label: 'Year Level',
     field: 'yearLevel',
@@ -100,30 +93,6 @@ export const studentColumns = getTerm => [
     sortable: true
   },
   {
-    name: 'load',
-    label: 'Load',
-    field: 'load',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
-    name: 'required',
-    label: 'Required',
-    field: 'required',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
-    name: 'earned',
-    label: 'Earned',
-    field: 'earned',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
     name: 'gpa',
     label: 'GPA',
     field: 'gpa',
@@ -140,17 +109,9 @@ export const studentColumns = getTerm => [
     sortable: true
   },
   {
-    name: 'semesterStatus',
+    name: 'endStatus',
     label: 'Status at End of Semester',
-    field: 'semesterStatus',
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'honors',
-    label: 'Honors',
-    field: 'honors',
+    field: endStatusOf,
     format: val => val || '—',
     align: 'left',
     sortable: true

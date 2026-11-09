@@ -178,9 +178,8 @@ service cloud.firestore {
     // the term and student number).
     function editableStudentFields() {
       return ['firstName', 'lastName', 'name', 'sex', 'birthdate', 'age',
-              'yearLevel', 'curriculumYear', 'enrollmentStatus', 'load',
-              'required', 'earned', 'gpa', 'cgpa', 'semesterStatus',
-              'honors', 'collegeSlug', 'collegeLabel', 'collegeName',
+              'yearLevel', 'enrollmentStatus', 'gpa', 'cgpa', 'endStatus',
+              'collegeSlug', 'collegeLabel', 'collegeName',
               'departmentSlug', 'departmentLabel', 'programSlug',
               'programLabel', 'regionCode', 'regionName', 'divisionCode',
               'divisionName', 'cityCode', 'cityName', 'barangayCode',

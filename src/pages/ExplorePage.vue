@@ -197,7 +197,7 @@ import {
   getStudents,
   offSemQuery,
   queryStudents,
-  scopedCollegeSlug,
+  hasChosenFilters,
   TERMS,
   YEAR_LEVELS
 } from '../data/studentData'
@@ -254,16 +254,7 @@ function setSpan(value) {
   })
 }
 
-// A Faculty user's own college is always set and can't be cleared, so it
-// doesn't count as a filter they chose
-const hasActiveFilters = computed(() =>
-  Object.entries(filters.value).some(
-    ([key, value]) =>
-      key !== 'term' &&
-      value != null &&
-      !(key === 'college' && value === scopedCollegeSlug())
-  )
-)
+const hasActiveFilters = computed(() => hasChosenFilters(filters.value))
 
 function clearFilters() {
   setFilters(createFilters({ term: filters.value.term }))
