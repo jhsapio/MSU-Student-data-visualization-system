@@ -66,21 +66,23 @@
 
 <script setup>
 import { useAuthStore } from '../../stores/authStore.js'
-import { PERMISSIONS, ROLES, ROLE_VALUES } from '../../data/permissions.js'
+import { PERMISSIONS, ROLES } from '../../data/permissions.js'
 
 const authStore = useAuthStore()
 
 const roles = ROLES
-const allRoles = ROLE_VALUES
-
 const accessRows = [
-  { label: 'Dashboards, charts, and reports (totals)', roles: allRoles },
+  {
+    label: 'Dashboards, charts, and reports (totals)',
+    roles: PERMISSIONS.viewDashboards
+  },
   {
     label: 'Individual student records (Faculty: own college only)',
     roles: PERMISSIONS.viewStudentRecords
   },
   {
-    label: 'Upload student data (Registrar Staff: with admin approval)',
+    label:
+      'Upload student data (Registrar Staff: with admin approval; ICTC: final once locked in)',
     roles: PERMISSIONS.uploadData
   },
   { label: 'Approve uploads', roles: PERMISSIONS.approveUploads },

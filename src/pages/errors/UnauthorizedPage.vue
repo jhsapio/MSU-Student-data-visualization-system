@@ -12,16 +12,17 @@
       unelevated
       no-caps
       color="maroon"
-      icon="dashboard"
-      :label="authStore.isAuthenticated ? 'Back to Dashboard' : 'Go to Login'"
+      :icon="authStore.isAuthenticated ? 'home' : 'login'"
+      :label="authStore.isAuthenticated ? 'Back to Home' : 'Go to Login'"
       class="q-mt-lg"
-      :to="authStore.isAuthenticated ? '/dashboard' : '/login'"
+      :to="authStore.isAuthenticated ? homePath(authStore.role) : '/login'"
     />
   </q-page>
 </template>
 
 <script setup>
 import { useAuthStore } from '../../stores/authStore.js'
+import { homePath } from '../../data/permissions.js'
 
 const authStore = useAuthStore()
 </script>

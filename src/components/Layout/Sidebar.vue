@@ -127,6 +127,7 @@ const navItems = computed(() => {
       to: '/dashboard',
       icon: 'dashboard',
       label: 'Dashboard',
+      permission: 'viewDashboards',
       children: [
         { to: '/college-dashboard', icon: 'school', label: 'Colleges' },
         { to: '/address', icon: 'location_on', label: 'Home Address' },
@@ -136,7 +137,12 @@ const navItems = computed(() => {
         { to: '/explore', icon: 'manage_search', label: 'Custom Search' }
       ]
     },
-    { to: '/reports', icon: 'description', label: 'Reports' },
+    {
+      to: '/reports',
+      icon: 'description',
+      label: 'Reports',
+      permission: 'viewDashboards'
+    },
     {
       to: '/upload',
       icon: 'upload_file',
@@ -147,7 +153,7 @@ const navItems = computed(() => {
       to: '/records',
       icon: 'groups',
       label: 'Records',
-      permission: 'manageStudentRecords'
+      permission: 'viewRecordsPage'
     },
     { to: '/settings', icon: 'settings', label: 'Settings' }
   ]

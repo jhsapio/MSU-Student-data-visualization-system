@@ -1,7 +1,12 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md">
     <q-breadcrumbs class="q-mb-md text-grey-7">
-      <q-breadcrumbs-el label="Dashboard" icon="dashboard" to="/dashboard" />
+      <q-breadcrumbs-el
+        v-if="authStore.can('viewDashboards')"
+        label="Dashboard"
+        icon="dashboard"
+        to="/dashboard"
+      />
       <q-breadcrumbs-el label="Records" to="/records" />
       <q-breadcrumbs-el :label="college?.label ?? 'Not found'" />
     </q-breadcrumbs>
@@ -43,7 +48,7 @@
       </div>
 
       <q-banner
-        v-if="!canDeleteDirectly"
+        v-if="canEdit && !canDeleteDirectly"
         dense
         rounded
         class="approval-banner q-mb-md"
@@ -556,8 +561,10 @@ const $q = useQuasar()
 const authStore = useAuthStore()
 
 const college = computed(() => getCollegeBySlug(route.params.college))
-// Users who approve deletions (admins) delete right away; everyone else on
-// this page (Registrar Staff) sends a request for approval
+// Users who may only view the records (ICTC) get no edit or delete buttons
+const canEdit = computed(() => authStore.can('manageStudentRecords'))
+// Users who approve deletions (admins) delete right away; everyone else who
+// edits here (Registrar Staff) sends a request for approval
 const canDeleteDirectly = computed(() =>
   authStore.can('approveStudentDeletions')
 )
@@ -835,8 +842,11 @@ watch(
             sex: sex.value
           })
         ),
-        // A missing rule/offline device shouldn't hide the records themselves
-        getPendingDeletionKeys(term.value).catch(() => new Set())
+        // A missing rule/offline device shouldn't hide the records themselves.
+        // View-only users can't read deletion requests and don't need them.
+        canEdit.value
+          ? getPendingDeletionKeys(term.value).catch(() => new Set())
+          : new Set()
       ])
       if (id !== requestId) return
       rows.value = students
@@ -864,7 +874,7 @@ function semesterLabelFromKey(termKey) {
   return Number(termKey.split('-')[1]) === 1 ? '1st Semester' : '2nd Semester'
 }
 
-const columns = [
+const allColumns = [
   {
     name: 'name',
     label: 'Student Name',
@@ -1044,6 +1054,12 @@ const columns = [
     headerClasses: 'actions-cell'
   }
 ]
+// No actions column for view-only users
+const columns = computed(() =>
+  canEdit.value
+    ? allColumns
+    : allColumns.filter(column => column.name !== 'actions')
+)
 
 const formatNumber = n => n.toLocaleString()
 

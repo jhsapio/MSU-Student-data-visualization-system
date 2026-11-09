@@ -11,7 +11,7 @@
       />
 
       <q-btn
-        v-if="route.name !== 'dashboard'"
+        v-if="!onHomePage"
         flat
         dense
         round
@@ -89,11 +89,15 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { logoutUser } from '../../services/authService'
 import { initialsOf } from '../../utils/initials.js'
-import { roleLabel } from '../../data/permissions.js'
+import { homePath, roleLabel } from '../../data/permissions.js'
 
 const authStore = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+
+// No back button on the page the user lands on (the dashboard, or Upload
+// Data for ICTC)
+const onHomePage = computed(() => route.path === homePath(authStore.role))
 
 // Vue Router records the previous in-app path in history.state.back.
 // It's null when the page was opened directly (typed URL, refresh, new tab),
@@ -103,7 +107,7 @@ function goBack() {
   if (router.options.history.state.back) {
     router.back()
   } else {
-    router.push(route.meta.backTo || { name: 'dashboard' })
+    router.push(route.meta.backTo || homePath(authStore.role))
   }
 }
 
