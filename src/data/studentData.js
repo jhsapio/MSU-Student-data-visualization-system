@@ -260,7 +260,6 @@ export async function updateStudent(
     )
   }
   const birthdate = optionalBirthdate(updates.birthdate)
-  const curriculumYear = optionalText(updates.curriculumYear, 'Curriculum year')
   const enrollmentStatus = optionalText(
     updates.enrollmentStatus,
     'Enrollment status'
@@ -269,10 +268,6 @@ export async function updateStudent(
     updates.semesterStatus,
     'Status at end of semester'
   )
-  const honors = optionalText(updates.honors, 'Honors')
-  const load = optionalUnits(updates.load, 'Load')
-  const required = optionalUnits(updates.required, 'Required units')
-  const earned = optionalUnits(updates.earned, 'Earned units')
 
   const college = getCollegeBySlug(updates.collegeSlug)
   const department = getDepartmentBySlug(college, updates.departmentSlug)
@@ -329,15 +324,10 @@ export async function updateStudent(
     birthdate,
     age: updates.age,
     yearLevel: updates.yearLevel,
-    curriculumYear,
     enrollmentStatus,
-    load,
-    required,
-    earned,
     gpa: roundGpa(updates.gpa),
     cgpa: roundGpa(updates.cgpa),
     semesterStatus,
-    honors,
     collegeSlug: getCollegeSlug(college),
     collegeLabel: college.label,
     collegeName: college.name,
@@ -385,15 +375,6 @@ function optionalText(value, label) {
   const text = value.trim()
   if (text.length > 80) throw new Error(`${label} is too long.`)
   return text
-}
-
-// Optional unit counts (load, required, earned): blank is saved as null
-function optionalUnits(value, label) {
-  if (value == null || value === '') return null
-  if (!Number.isInteger(value) || value < 0 || value > 300) {
-    throw new Error(`${label} must be a whole number from 0 to 300.`)
-  }
-  return value
 }
 
 // Optional YYYY-MM-DD birthdate, not in the future: blank is saved as ''
