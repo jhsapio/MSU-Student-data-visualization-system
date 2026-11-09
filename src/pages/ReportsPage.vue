@@ -7,7 +7,7 @@
     </div>
     <div class="text-subtitle1 text-grey-7 q-mb-lg no-print">
       Choose the students and what to include, then generate a report you can
-      print or save.
+      download as Excel or PDF.
     </div>
 
     <!-- 1. REPORT FILTERS -->
@@ -107,18 +107,19 @@
               color="maroon"
               icon="table_view"
               label="Download Excel"
-              :disable="!report || stale"
-              :loading="downloading"
-              @click="downloadExcel"
+              :disable="!report || stale || !!downloading"
+              :loading="downloading === 'xlsx'"
+              @click="downloadReport('xlsx')"
             />
             <q-btn
               outline
               no-caps
               color="maroon"
-              icon="print"
-              label="Print"
-              :disable="!report"
-              @click="printReport"
+              icon="picture_as_pdf"
+              label="Save as PDF"
+              :disable="!report || stale || !!downloading"
+              :loading="downloading === 'pdf'"
+              @click="downloadReport('pdf')"
             />
           </div>
         </div>
@@ -144,8 +145,8 @@
           <div class="text-caption q-mt-sm">Generating report...</div>
         </div>
 
-        <!-- The document itself (also what gets printed) -->
-        <div v-else-if="report" class="report-document">
+        <!-- The document itself (also what gets printed or saved as PDF) -->
+        <div v-else-if="report" ref="reportDocument" class="report-document">
           <div class="doc-header">
             <img src="/icons/capstone-logo.png" alt="" class="doc-logo" />
             <div>
@@ -264,6 +265,7 @@ import ReportSection from '../components/reports/ReportSection.vue'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from '../stores/authStore'
 import { downloadReportExcel } from '../data/reportExcel'
+import { downloadReportPdf } from '../data/reportPdf'
 import { GPA_FIELDS, getGpaDistribution } from '../data/gpaData'
 import { logActivity } from '../services/activityLogService.js'
 import {
@@ -709,26 +711,49 @@ onUnmounted(() => {
   window.removeEventListener('afterprint', resizeCharts)
 })
 
-function printReport() {
-  window.print()
+// ---- Excel / PDF download ----
+const reportDocument = ref(null)
+// The format being downloaded right now ('xlsx' or 'pdf'), for the spinners
+const downloading = ref('')
+
+// The PDF reuses the charts already drawn on the page, one per section (null
+// for a section without one); ReportSection renders them in the same order
+function chartImages() {
+  const sections = reportDocument.value.querySelectorAll('.report-section')
+  return report.value.sections.map((_, index) => {
+    const canvas = sections[index]?.querySelector('canvas')
+    return canvas
+      ? {
+          dataUrl: canvas.toDataURL('image/png'),
+          width: canvas.width,
+          height: canvas.height
+        }
+      : null
+  })
 }
 
-// ---- Excel download ----
-const downloading = ref(false)
-
-async function downloadExcel() {
-  downloading.value = true
+async function downloadReport(format) {
+  downloading.value = format
   const snapshot = report.value
-  const fileName = `Student-Population-Report-${snapshot.termLabel.replace(/[^A-Za-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.xlsx`
+  const formatName = format === 'pdf' ? 'PDF' : 'Excel'
+  const fileName = `Student-Population-Report-${snapshot.termLabel.replace(/[^A-Za-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.${format}`
   const targetLabel = `Student Population Report — ${snapshot.termLabel}`
 
   try {
-    await downloadReportExcel(snapshot, fileName)
+    if (format === 'pdf') {
+      const logo = reportDocument.value.querySelector('.doc-logo')
+      await downloadReportPdf(snapshot, fileName, {
+        charts: chartImages(),
+        logo: logo?.complete && logo.naturalWidth ? logo : null
+      })
+    } else {
+      await downloadReportExcel(snapshot, fileName)
+    }
 
     await logActivity({
       action: 'report.export',
       status: 'success',
-      description: `Downloaded the student population report (Excel) for ${snapshot.termLabel}`,
+      description: `Downloaded the student population report (${formatName}) for ${snapshot.termLabel}`,
       targetType: 'report',
       targetId: 'student-population',
       targetLabel,
@@ -737,26 +762,26 @@ async function downloadExcel() {
       details: {
         reportName: 'Student Population Report',
         fileName,
-        format: 'xlsx',
+        format,
         term: snapshot.termLabel,
         totalStudents: snapshot.total,
         filters: snapshot.filterItems
       }
     })
   } catch (error) {
-    console.error('Excel download failed:', error)
+    console.error(`${formatName} download failed:`, error)
 
     await logActivity({
       action: 'report.export',
       status: 'failed',
-      description: `Failed to download the student population report (Excel) for ${snapshot.termLabel}`,
+      description: `Failed to download the student population report (${formatName}) for ${snapshot.termLabel}`,
       targetType: 'report',
       targetId: 'student-population',
       targetLabel,
       details: {
         reportName: 'Student Population Report',
         fileName,
-        format: 'xlsx',
+        format,
         term: snapshot.termLabel,
         filters: snapshot.filterItems,
         error: error.message || 'Unknown error'
@@ -765,10 +790,10 @@ async function downloadExcel() {
 
     $q.notify({
       type: 'negative',
-      message: "Couldn't create the Excel file. Please try again."
+      message: `Couldn't create the ${formatName} file. Please try again.`
     })
   } finally {
-    downloading.value = false
+    downloading.value = ''
   }
 }
 </script>
