@@ -27,7 +27,7 @@ rules_version = '2';
 // - studentStats: one summary of counts per term, written on import, edit,
 //   and approved deletion, and read by every dashboard.
 // - studentAccessRequests: a Policy Maker asks to see the stopped students
-//   behind the Custom Search counts; an admin approves, rejects, or revokes.
+//   on the Off Sem Students page; an admin approves, rejects, or revokes.
 // - Everything else is denied until a feature adds its own rules.
 //
 // Which roles appear in each hasRole([...]) mirrors src/data/permissions.js.
@@ -199,7 +199,7 @@ service cloud.firestore {
       // Policy Makers read every record so Custom Search can chart them;
       // the app never shows them the student table or the CSV export (see
       // ExplorePage.vue). Seeing the stopped students listed still takes
-      // an admin's approval (StoppedAccessCard.vue on Reports).
+      // an admin's approval (OffSemAccessCard.vue on the Off Sem page).
       allow read: if hasRole(['admin', 'registrar', 'policy_maker'])
         || (hasRole(['faculty'])
             && resource.data.collegeLabel

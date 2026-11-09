@@ -1,6 +1,7 @@
-// Policy Makers see only counts. On Custom Search they can ask to see the
-// individual students behind the Stopped counts; an admin approves,
-// rejects, or later revokes the request on the Access Requests page.
+// Policy Makers see only counts. On the Off Sem Students page they can ask
+// to see the individual students behind the Off Sem counts; an admin
+// approves, rejects, or later revokes the request on the Access Requests
+// page.
 //
 // One document per user, studentAccessRequests/{uid}:
 // { uid, name, email, role, reason, status, requestedAt,
@@ -8,8 +9,9 @@
 // status: 'pending' → 'approved' | 'rejected'; 'approved' → 'revoked'. A
 // rejected or revoked user can ask again (back to 'pending').
 //
-// firestore.rules lets a Policy Maker read a `students` record only when it
-// is stopped and their request is approved.
+// An app-level gate: firestore.rules already lets Policy Makers read every
+// `students` record (Custom Search charts them), so OffSemAccessCard.vue
+// shows the list only once the request is approved.
 import {
   collection,
   doc,

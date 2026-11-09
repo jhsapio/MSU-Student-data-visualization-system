@@ -62,7 +62,8 @@ const topics = [
     steps: [
       "A student enrolled in a term who is missing from the next semester's records is counted as off sem, unless they graduated, are on LOA, or finished the 2nd semester of their program's final year (4th year, or 5th year where the records have 5th-year students).",
       'Off sem students are left out of every total on the dashboards, reports, and lists.',
-      'To see them, open Custom Search and choose Status: Off Sem. Policy Makers see the counts per term there, and can ask an admin for access to the students themselves.'
+      'To see them, open Custom Search and choose Status: Off Sem. It opens the Off Sem Students page for that term, keeping your other filters.',
+      'Policy Makers see the counts and charts there, and can ask an admin for access to the students themselves.'
     ]
   },
   {

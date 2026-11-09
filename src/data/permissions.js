@@ -3,7 +3,7 @@
 // - Registrar Staff upload and manage student data, but don't manage users
 // - Faculty and Policy Makers view dashboards and reports
 // - Policy Makers see totals only, not individual student records, except
-//   the stopped students on Custom Search once an admin approves a request
+//   the off sem students on the Off Sem Students page once an admin approves a request
 // Use authStore.can('<permission>') in pages, the sidebar, and the router.
 //
 // firestore.rules enforces the same matrix on the server (rules can't import
@@ -44,8 +44,8 @@ export const PERMISSIONS = {
   manageUsers: ['admin'],
   // Admin Panel: activity logs
   viewActivityLogs: ['admin'],
-  // Ask an admin to see the individual students behind the Stopped counts
-  // on Custom Search (the only records a Policy Maker can be given)
+  // Ask an admin to see the individual students behind the Off Sem counts
+  // on the Off Sem Students page (the only records a Policy Maker can be given)
   requestStudentAccess: ['policy_maker'],
   // Admin Panel: approve, reject, or revoke those requests
   approveStudentAccess: ['admin']

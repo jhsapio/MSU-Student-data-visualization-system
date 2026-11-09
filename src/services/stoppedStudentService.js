@@ -13,7 +13,7 @@
 // A stopped record keeps `stopped: true`, and its term's summary counts it
 // in `stopped` instead of the totals (see adjustSummary() in
 // src/utils/termSummary.js), so every dashboard and list leaves it out and
-// only Custom Search shows it when asked.
+// only the Off Sem Students page shows it.
 //
 // The marks follow the records as they change, reading only what changed:
 // - an upload marks the previous term's students who aren't in it (the
