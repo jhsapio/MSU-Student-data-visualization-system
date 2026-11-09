@@ -477,6 +477,18 @@ function withScope(filters) {
   return { ...filters, college, department: null, program: null }
 }
 
+// Whether the user picked any filter, for enabling "Clear filters". The term
+// (always set), the keys in `ignore`, and a Faculty user's own college
+// (pinned, can't be cleared) don't count.
+export const hasChosenFilters = (filters, ignore = []) =>
+  Object.entries(filters).some(
+    ([key, value]) =>
+      key !== 'term' &&
+      !ignore.includes(key) &&
+      value != null &&
+      !(key === 'college' && value === scopedCollegeSlug())
+  )
+
 export const matchesFilters = (student, filters) =>
   (!filters.college || student.collegeSlug === filters.college) &&
   (!filters.department || student.departmentSlug === filters.department) &&
