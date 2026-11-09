@@ -7,8 +7,8 @@
       <q-icon name="person_off" class="text-maroon" size="22px" />
       <span class="text-subtitle1 text-weight-bold">
         {{ stoppedCount == null ? '—' : formatNumber(stoppedCount) }}
-        {{ stoppedCount === 1 ? 'student' : 'students' }} stopped after this
-        term
+        {{ stoppedCount === 1 ? 'student' : 'students' }} went off sem after
+        this term
       </span>
       <span class="text-caption text-grey-6">
         Missing from the next semester's records; not in the report's totals
@@ -19,7 +19,7 @@
       <div class="row items-center justify-between q-mb-sm">
         <div class="row items-center q-gutter-x-sm">
           <q-icon name="person_off" class="text-maroon" size="22px" />
-          <span class="text-subtitle1 text-weight-bold">Stopped Students</span>
+          <span class="text-subtitle1 text-weight-bold">Off Sem Students</span>
           <span class="text-caption text-grey-6">
             {{ formatNumber(students.length) }} records · access approved by an
             admin
@@ -54,7 +54,7 @@
         :rows-per-page-options="[15, 30, 50, 100]"
         flat
         dense
-        no-data-label="No stopped students match these filters."
+        no-data-label="No off sem students match these filters."
       />
     </q-card-section>
 
@@ -147,9 +147,9 @@ async function loadAccess() {
 
 function askForAccess() {
   $q.dialog({
-    title: 'Request access to stopped students',
+    title: 'Request access to off sem students',
     message:
-      'An admin will review your request. Once approved, you can see the names, ID numbers, and details of the stopped students in your reports.',
+      'An admin will review your request. Once approved, you can see the names, ID numbers, and details of the off sem students in your reports.',
     prompt: {
       model: '',
       type: 'textarea',

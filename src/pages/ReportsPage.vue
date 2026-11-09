@@ -524,8 +524,8 @@ function buildSections(snapshot, wanted, source) {
       title: 'Enrollment Status (Retention)',
       pending: `Will show enrolled, continuing, shiftee, transferee, and LOA students once student records include an enrollment status. ${
         summaryOnly.value
-          ? 'Stopped students are counted below the report filters.'
-          : 'Stopped students are on Custom Search (Status: Stopped).'
+          ? 'Off sem students are counted below the report filters.'
+          : 'Off sem students are on Custom Search (Status: Off Sem).'
       }`
     })
   }

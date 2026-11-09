@@ -394,12 +394,12 @@
       <q-card-section>
         <div class="section-title">
           <q-icon name="person_off" class="text-maroon" size="22px" />
-          <span>Stopped students</span>
+          <span>Off sem students</span>
         </div>
         <div class="text-body2 text-grey-7">
           A student enrolled in a term who is missing from the next semester's
-          records is counted as stopped, unless they graduated, are on LOA, or
-          finished the 2nd semester of their program's final year. Stopped
+          records is counted as off sem, unless they graduated, are on LOA, or
+          finished the 2nd semester of their program's final year. Off sem
           students are left out of the totals and shown only on Custom Search.
           Each upload updates this on its own. Recount after terms uploaded
           before this feature existed, or after an upload that was interrupted.
@@ -410,7 +410,7 @@
           no-caps
           color="maroon"
           icon="refresh"
-          label="Recount stopped students"
+          label="Recount off sem students"
           class="q-mt-md"
           :loading="recounting"
           @click="recountStopped"
@@ -467,7 +467,7 @@ async function recountStopped() {
       type: 'positive',
       message: changed
         ? `Updated ${changed} student record${changed === 1 ? '' : 's'}.`
-        : 'Every stopped student was already counted.'
+        : 'Every off sem student was already counted.'
     })
   } catch (error) {
     console.error('Recounting stopped students failed:', error)

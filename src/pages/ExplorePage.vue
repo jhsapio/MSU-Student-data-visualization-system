@@ -86,7 +86,7 @@
             <span class="dash-card__eyebrow">Share of all students</span>
             <div class="stat-tile__value">{{ percent(total, shareBase) }}</div>
             <div v-if="filters.status === 'stopped'" class="stat-tile__sub">
-              of {{ formatNumber(shareBase) }} enrolled this term, stopped ones
+              of {{ formatNumber(shareBase) }} enrolled this term, off sem ones
               included
             </div>
             <div v-else class="stat-tile__sub">
@@ -501,7 +501,7 @@ const description = computed(() => {
   const { sex, yearLevel, status, ageMin, ageMax } = filters.value
   const after = {
     graduated: 'who graduated at the end of the term',
-    stopped: 'who stopped after the term (missing from the next semester)'
+    stopped: 'who went off sem after the term (missing from the next semester)'
   }
   const parts = [
     status && !after[status] ? status : null,

@@ -58,11 +58,11 @@ const topics = [
   },
   {
     icon: 'person_off',
-    question: 'What are stopped students?',
+    question: 'What are off sem students?',
     steps: [
-      "A student enrolled in a term who is missing from the next semester's records is counted as stopped, unless they graduated, are on LOA, or finished the 2nd semester of their program's final year (4th year, or 5th year where the records have 5th-year students).",
-      'Stopped students are left out of every total on the dashboards, reports, and lists.',
-      'To see them, open Custom Search and choose Status: Stopped. Policy Makers see the counts per term there, and can ask an admin for access to the students themselves.'
+      "A student enrolled in a term who is missing from the next semester's records is counted as off sem, unless they graduated, are on LOA, or finished the 2nd semester of their program's final year (4th year, or 5th year where the records have 5th-year students).",
+      'Off sem students are left out of every total on the dashboards, reports, and lists.',
+      'To see them, open Custom Search and choose Status: Off Sem. Policy Makers see the counts per term there, and can ask an admin for access to the students themselves.'
     ]
   },
   {

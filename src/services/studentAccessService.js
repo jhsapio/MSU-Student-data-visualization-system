@@ -98,7 +98,7 @@ export async function requestStudentAccess({ reason = '', actor }) {
 
   await logActivity({
     action: 'access.request',
-    description: 'Asked to see the stopped students',
+    description: 'Asked to see the off sem students',
     targetType: 'student access',
     targetId: user.uid,
     targetLabel: fields.name,
@@ -145,7 +145,7 @@ export async function reviewAccessRequest(request, decision, actor = null) {
 
   await logActivity({
     action: review.action,
-    description: `${review.verb} ${request.name}'s access to the stopped students`,
+    description: `${review.verb} ${request.name}'s access to the off sem students`,
     targetType: 'student access',
     targetId: request.uid,
     targetLabel: request.name,

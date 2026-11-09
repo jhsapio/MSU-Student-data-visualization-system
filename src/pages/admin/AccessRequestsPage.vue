@@ -4,7 +4,7 @@
       <div>
         <div class="text-h4 text-weight-bold">Access Requests</div>
         <div class="text-grey-7">
-          Policy Makers see only the number of stopped students on Custom
+          Policy Makers see only the number of off sem students on Custom
           Search. Approve a request to let them see who those students are, and
           revoke it when they no longer need it.
         </div>
@@ -209,7 +209,7 @@ const DIALOGS = {
   approved: {
     title: 'Approve access?',
     message: name =>
-      `${name} will see the names, ID numbers, and details of stopped students on Custom Search until you revoke it.`,
+      `${name} will see the names, ID numbers, and details of off sem students on Custom Search until you revoke it.`,
     label: 'Approve',
     color: 'positive',
     done: 'Access approved.'

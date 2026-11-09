@@ -453,7 +453,7 @@ export const STUDENT_STATUSES = [
   // of every other result; this is the only way to list them.
   {
     value: 'stopped',
-    label: 'Stopped',
+    label: 'Off Sem',
     matches: student => student.stopped === true
   }
 ]

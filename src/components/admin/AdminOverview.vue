@@ -108,7 +108,7 @@ const allCards = computed(() => [
   {
     label: 'Access Requests',
     count: accessCount.value,
-    caption: 'Policy Makers asking to see stopped students.',
+    caption: 'Policy Makers asking to see off sem students.',
     action: 'Review access',
     icon: 'key',
     iconClass: 'icon--access',

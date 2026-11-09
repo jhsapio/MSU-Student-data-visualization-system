@@ -93,11 +93,11 @@ const accessRows = [
     roles: PERMISSIONS.approveStudentDeletions
   },
   {
-    label: 'Ask to see the students behind the Stopped counts',
+    label: 'Ask to see the students behind the Off Sem counts',
     roles: PERMISSIONS.requestStudentAccess
   },
   {
-    label: 'Approve access to stopped students',
+    label: 'Approve access to off sem students',
     roles: PERMISSIONS.approveStudentAccess
   },
   { label: 'Manage user accounts', roles: PERMISSIONS.manageUsers },
