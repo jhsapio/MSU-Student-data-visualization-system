@@ -264,10 +264,11 @@ export async function updateStudent(
     updates.enrollmentStatus,
     'Enrollment status'
   )
-  const semesterStatus = optionalText(
-    updates.semesterStatus,
-    'Status at end of semester'
-  )
+  // Blank is saved as null, like an upload without the column
+  const endStatus = updates.endStatus || null
+  if (endStatus && !END_STATUSES.includes(endStatus)) {
+    throw new Error('Choose a valid status at end of semester.')
+  }
 
   const college = getCollegeBySlug(updates.collegeSlug)
   const department = getDepartmentBySlug(college, updates.departmentSlug)
@@ -327,7 +328,7 @@ export async function updateStudent(
     enrollmentStatus,
     gpa: roundGpa(updates.gpa),
     cgpa: roundGpa(updates.cgpa),
-    semesterStatus,
+    endStatus,
     collegeSlug: getCollegeSlug(college),
     collegeLabel: college.label,
     collegeName: college.name,
@@ -396,6 +397,15 @@ function optionalBirthdate(value) {
 // ---- Filtering ----
 // The status value of off sem students (stored as `stopped: true`)
 export const OFF_SEM_STATUS = 'stopped'
+
+// The values of `endStatus` (Status at End of Semester), as the upload saves
+// them (a file's "Dropped" becomes Stopped). The dashboards count them.
+export const END_STATUSES = ['Completed', 'Graduated', 'LOA', 'Stopped']
+
+// `endStatus`, or the older free-text `semesterStatus` that Records edits
+// used to save
+export const endStatusOf = student =>
+  student.endStatus || student.semesterStatus || null
 
 // Student statuses from the dashboard's Student Status card, matched the
 // same way its counts are (see src/utils/termSummary.js). Graduated means

@@ -36,7 +36,7 @@ const EDIT_FIELD_LABELS = {
   enrollmentStatus: 'Enrollment status',
   gpa: 'GPA',
   cgpa: 'CGPA',
-  semesterStatus: 'Status at end of semester',
+  endStatus: 'Status at end of semester',
   collegeLabel: 'College',
   departmentLabel: 'Department',
   programLabel: 'Program',
