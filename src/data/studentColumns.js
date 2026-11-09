@@ -62,14 +62,6 @@ export const studentColumns = getTerm => [
     sortable: true
   },
   {
-    name: 'curriculumYear',
-    label: 'Curriculum Year',
-    field: 'curriculumYear',
-    format: val => val || '—',
-    align: 'left',
-    sortable: false
-  },
-  {
     name: 'yearLevel',
     label: 'Year Level',
     field: 'yearLevel',
@@ -100,30 +92,6 @@ export const studentColumns = getTerm => [
     sortable: true
   },
   {
-    name: 'load',
-    label: 'Load',
-    field: 'load',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
-    name: 'required',
-    label: 'Required',
-    field: 'required',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
-    name: 'earned',
-    label: 'Earned',
-    field: 'earned',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
     name: 'gpa',
     label: 'GPA',
     field: 'gpa',
@@ -143,14 +111,6 @@ export const studentColumns = getTerm => [
     name: 'semesterStatus',
     label: 'Status at End of Semester',
     field: 'semesterStatus',
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'honors',
-    label: 'Honors',
-    field: 'honors',
     format: val => val || '—',
     align: 'left',
     sortable: true
