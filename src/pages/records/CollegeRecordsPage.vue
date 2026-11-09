@@ -387,12 +387,13 @@
                 step="0.01"
                 :rules="[gpaRule]"
               />
-              <q-input
-                v-model="editForm.semesterStatus"
+              <q-select
+                v-model="editForm.endStatus"
+                :options="END_STATUSES"
                 outlined
                 dense
+                clearable
                 label="Status at End of Semester"
-                maxlength="80"
               />
 
               <div class="edit-fields__heading">Home address</div>
@@ -492,12 +493,14 @@ import { getBarangays, getSearchIndex } from '../../data/psgc'
 import {
   CURRENT_TERM,
   AGE_LIMITS,
+  END_STATUSES,
   SEXES,
   TERMS,
   YEAR_LEVELS,
   createFilters,
   loadTerms,
   queryStudents,
+  endStatusOf,
   updateStudent
 } from '../../data/studentData'
 import {
@@ -554,7 +557,7 @@ const editForm = ref({
   enrollmentStatus: '',
   gpa: null,
   cgpa: null,
-  semesterStatus: '',
+  endStatus: null,
   collegeSlug: '',
   departmentSlug: '',
   programSlug: '',
@@ -912,9 +915,9 @@ const allColumns = [
     sortable: true
   },
   {
-    name: 'semesterStatus',
+    name: 'endStatus',
     label: 'Status at End of Semester',
-    field: 'semesterStatus',
+    field: endStatusOf,
     format: val => val || '—',
     align: 'left',
     sortable: true
@@ -991,7 +994,10 @@ async function loadStudentForEdit(student) {
     enrollmentStatus: student.enrollmentStatus ?? '',
     gpa: student.gpa ?? null,
     cgpa: student.cgpa ?? null,
-    semesterStatus: student.semesterStatus ?? '',
+    // An old free-text status that isn't one of the choices starts blank
+    endStatus: END_STATUSES.includes(endStatusOf(student))
+      ? endStatusOf(student)
+      : null,
     collegeSlug: student.collegeSlug,
     departmentSlug: student.departmentSlug,
     programSlug: student.programSlug,
