@@ -64,7 +64,24 @@ const routes = [
         // only, the others the student records (see ExplorePage.vue)
         path: 'explore',
         name: 'explore',
-        component: () => import('../pages/ExplorePage.vue')
+        component: () => import('../pages/ExplorePage.vue'),
+        // Status: Off Sem has its own page; links with it go there
+        beforeEnter: to => {
+          if (to.query.status !== 'stopped') return true
+          const query = { ...to.query }
+          delete query.status
+          return { name: 'off-sem', query }
+        }
+      },
+      {
+        // Off sem students (missing from the next semester). Not in the
+        // sidebar: Custom Search opens it when Status: Off Sem is chosen.
+        // Every role; Policy Makers see the list only once an admin
+        // approves their request (see OffSemPage.vue).
+        path: 'off-sem',
+        name: 'off-sem',
+        component: () => import('../pages/OffSemPage.vue'),
+        meta: { backTo: { name: 'explore' } }
       },
       {
         path: 'age-distribution',

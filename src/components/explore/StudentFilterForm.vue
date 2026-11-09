@@ -239,7 +239,8 @@ const props = defineProps({
   // filters are hidden, and choosing a college clears the address and
   // vice versa.
   summaryOnly: { type: Boolean, default: false },
-  // Stopped students are shown on Custom Search only (Reports hides them)
+  // Off sem students have their own page, opened from Custom Search
+  // (Reports hides the status)
   hideStopped: { type: Boolean, default: false }
 })
 

@@ -1,29 +1,15 @@
 <template>
-  <q-card class="shadow-1 report-card border-radius-12 q-mb-md no-print">
+  <q-card class="dash-card">
     <q-inner-loading :showing="accessLoading" color="maroon" />
 
-    <!-- The count, from the term summary -->
-    <q-card-section class="row items-center q-gutter-x-sm q-pb-none">
-      <q-icon name="person_off" class="text-maroon" size="22px" />
-      <span class="text-subtitle1 text-weight-bold">
-        {{ stoppedCount == null ? '—' : formatNumber(stoppedCount) }}
-        {{ stoppedCount === 1 ? 'student' : 'students' }} went off sem after
-        this term
-      </span>
-      <span class="text-caption text-grey-6">
-        Missing from the next semester's records; not in the report's totals
-      </span>
-    </q-card-section>
-
-    <q-card-section v-if="access?.status === 'approved'">
-      <div class="row items-center justify-between q-mb-sm">
-        <div class="row items-center q-gutter-x-sm">
-          <q-icon name="person_off" class="text-maroon" size="22px" />
-          <span class="text-subtitle1 text-weight-bold">Off Sem Students</span>
-          <span class="text-caption text-grey-6">
-            {{ formatNumber(students.length) }} records · access approved by an
-            admin
-          </span>
+    <template v-if="access?.status === 'approved'">
+      <div class="dash-card__header row items-center justify-between">
+        <div>
+          <div class="dash-card__title">Off Sem Students</div>
+          <div class="dash-card__subtitle">
+            {{ formatNumber(students.length) }} matching records · access
+            approved by an admin
+          </div>
         </div>
         <q-input
           v-model="tableSearch"
@@ -38,16 +24,10 @@
           </template>
         </q-input>
       </div>
-      <q-banner v-if="studentsError" rounded class="bg-red-1 text-red-9">
-        Couldn't load the students. Your access may have been revoked; refresh
-        the page.
-      </q-banner>
       <q-table
-        v-else
         :rows="students"
         :columns="columns"
         row-key="docId"
-        :loading="studentsLoading"
         :filter="tableSearch"
         :filter-method="searchRows"
         :pagination="{ rowsPerPage: 15 }"
@@ -56,9 +36,9 @@
         dense
         no-data-label="No off sem students match these filters."
       />
-    </q-card-section>
+    </template>
 
-    <q-card-section v-else class="access-prompt">
+    <div v-else class="access-prompt">
       <q-icon name="lock" size="28px" class="q-mb-sm text-grey-7" />
       <div class="text-grey-8">{{ accessMessage }}</div>
       <q-btn
@@ -81,30 +61,28 @@
       >
         Waiting for an admin
       </q-chip>
-    </q-card-section>
+    </div>
   </q-card>
 </template>
 
 <script setup>
-// Policy Makers see stopped students as counts only. This card, under the
-// report filters on Reports, shows how many matching students stopped (from
-// the term summary), lets them ask an admin to see the students themselves,
-// and lists them once the request is approved (see studentAccessService.js).
-import { computed, onMounted, ref, watch } from 'vue'
+// Policy Makers see off sem students as counts and charts only. On the Off
+// Sem Students page this card takes the place of the student table: it
+// lets them ask an admin to see the students themselves, and lists them
+// once the request is approved (see studentAccessService.js).
+import { computed, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from '../../stores/authStore'
-import { getStoppedStudents, matchesFilters } from '../../data/studentData'
 import { searchRows, yearLevelLabel } from '../../data/studentExport'
-import { summaryStoppedCount } from '../../data/summaryReportData'
 import {
   REASON_MAX_LENGTH,
   getMyAccessRequest,
   requestStudentAccess
 } from '../../services/studentAccessService'
 
-// The report's filters (see createFilters() in src/data/studentData.js)
-const props = defineProps({
-  filters: { type: Object, required: true }
+defineProps({
+  // The page's off sem students, already filtered
+  students: { type: Array, required: true }
 })
 
 const $q = useQuasar()
@@ -115,6 +93,8 @@ const formatNumber = n => n.toLocaleString('en-US')
 const access = ref(null)
 const accessLoading = ref(true)
 const requesting = ref(false)
+const tableSearch = ref('')
+
 const canRequest = computed(
   () =>
     authStore.can('requestStudentAccess') &&
@@ -130,7 +110,7 @@ const accessMessage = computed(() => {
     case 'revoked':
       return 'Your access to the students behind these counts was revoked.'
     default:
-      return 'This report shows counts only. To see who these students are, ask an admin for access.'
+      return 'This page shows counts only. To see who these students are, ask an admin for access.'
   }
 })
 
@@ -149,7 +129,7 @@ function askForAccess() {
   $q.dialog({
     title: 'Request access to off sem students',
     message:
-      'An admin will review your request. Once approved, you can see the names, ID numbers, and details of the off sem students in your reports.',
+      'An admin will review your request. Once approved, you can see the names, ID numbers, and details of the off sem students on this page.',
     prompt: {
       model: '',
       type: 'textarea',
@@ -181,56 +161,6 @@ function askForAccess() {
 }
 
 onMounted(loadAccess)
-
-// How many stopped, for the report's filters
-const stoppedCount = ref(null)
-let latestCount = 0
-watch(
-  () => props.filters,
-  async filters => {
-    const countId = ++latestCount
-    try {
-      const count = await summaryStoppedCount(filters)
-      if (countId === latestCount) stoppedCount.value = count
-    } catch (error) {
-      console.warn('Could not count the stopped students:', error)
-      if (countId === latestCount) stoppedCount.value = null
-    }
-  },
-  { immediate: true }
-)
-
-// The report term's stopped students that match its filters
-const students = ref([])
-const studentsLoading = ref(false)
-const studentsError = ref(false)
-const tableSearch = ref('')
-let latestLoad = 0
-
-watch(
-  [() => access.value?.status, () => props.filters],
-  async ([status, filters]) => {
-    if (status !== 'approved' || !filters.term) return
-    const loadId = ++latestLoad
-    studentsLoading.value = true
-    studentsError.value = false
-    try {
-      const stopped = await getStoppedStudents(filters.term)
-      if (loadId !== latestLoad) return
-      students.value = stopped.filter(student =>
-        matchesFilters(student, filters)
-      )
-    } catch (error) {
-      if (loadId !== latestLoad) return
-      console.error('Error loading stopped students:', error)
-      studentsError.value = true
-      students.value = []
-    } finally {
-      if (loadId === latestLoad) studentsLoading.value = false
-    }
-  },
-  { immediate: true }
-)
 
 const columns = [
   {
@@ -284,10 +214,6 @@ const columns = [
 </script>
 
 <style scoped>
-.border-radius-12 {
-  border-radius: 12px;
-}
-
 .access-prompt {
   display: flex;
   flex-direction: column;

@@ -190,23 +190,6 @@ export async function getStudents(
   )
 }
 
-// Policy Makers whose request to see stopped students was approved: only
-// the term's stopped records, which is all firestore.rules lets them read
-// (so the query must filter on it). Not cached: access can be revoked.
-export async function getStoppedStudents(termKey) {
-  const snapshot = await getDocs(
-    query(
-      collection(db, STUDENTS),
-      where('term', '==', termKey),
-      where('stopped', '==', true)
-    )
-  )
-  return snapshot.docs.map(record => {
-    const data = record.data()
-    return { ...data, id: data.studentId ?? record.id, docId: record.id }
-  })
-}
-
 // Validates a Records edit and saves it for every user. `actor` ({ name,
 // role }) is who the activity log names.
 export async function updateStudent(
@@ -430,6 +413,9 @@ function optionalBirthdate(value) {
 }
 
 // ---- Filtering ----
+// The status value of off sem students (stored as `stopped: true`)
+export const OFF_SEM_STATUS = 'stopped'
+
 // Student statuses from the dashboard's Student Status card, matched the
 // same way its counts are (see src/utils/termSummary.js). Graduated means
 // graduated at the end of the filtered term.
@@ -449,10 +435,11 @@ export const STUDENT_STATUSES = [
     label: 'Graduated',
     matches: student => student.endStatus === 'Graduated'
   },
-  // Missing from the next semester (see stoppedStudentService.js). Left out
-  // of every other result; this is the only way to list them.
+  // Off sem: missing from the next semester (see stoppedStudentService.js).
+  // Left out of every other result; choosing it on Custom Search opens the
+  // Off Sem Students page, the only place that lists them.
   {
-    value: 'stopped',
+    value: OFF_SEM_STATUS,
     label: 'Off Sem',
     matches: student => student.stopped === true
   }
@@ -503,9 +490,9 @@ export const matchesFilters = (student, filters) =>
   (!filters.division || student.divisionCode === filters.division) &&
   (!filters.city || student.cityCode === filters.city)
 
-// Stopped students only match the Stopped status filter
+// Off sem students only match the Off Sem status filter
 const studentsFor = (termKey, filters) =>
-  getStudents(termKey, { includeStopped: filters.status === 'stopped' })
+  getStudents(termKey, { includeStopped: filters.status === OFF_SEM_STATUS })
 
 export async function queryStudents(filters) {
   const students = await studentsFor(filters.term, filters)
@@ -562,3 +549,8 @@ export function filtersToQuery(filters) {
   }
   return query
 }
+
+// The Off Sem Students page's URL query: the filters without the status,
+// which is always Off Sem there
+export const offSemQuery = filters =>
+  filtersToQuery({ ...filters, status: null })
