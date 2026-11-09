@@ -229,7 +229,7 @@ import {
   getStudents,
   offSemQuery,
   queryStudents,
-  scopedCollegeSlug,
+  hasChosenFilters,
   TERMS,
   YEAR_LEVELS
 } from '../data/studentData'
@@ -288,16 +288,9 @@ const customSearchLink = computed(() => ({
   query: queryWithSpan(offSemQuery(filters.value), span.value)
 }))
 
-// The term, the status, and a Faculty user's own college aren't filters
-// they chose
+// The status is always Off Sem on this page, so it isn't a filter they chose
 const hasActiveFilters = computed(() =>
-  Object.entries(filters.value).some(
-    ([key, value]) =>
-      key !== 'term' &&
-      key !== 'status' &&
-      value != null &&
-      !(key === 'college' && value === scopedCollegeSlug())
-  )
+  hasChosenFilters(filters.value, ['status'])
 )
 
 function clearFilters() {
