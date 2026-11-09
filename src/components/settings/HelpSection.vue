@@ -84,7 +84,7 @@ const topics = [
     steps: [
       'Open Reports from the sidebar.',
       'Choose the students, then check the parts to include under "Include in Report".',
-      'Click "Generate Report", then "Download Excel" or "Print" (choose "Save as PDF" in the print dialog for a PDF).'
+      'Click "Generate Report", then "Download Excel" or "Save as PDF".'
     ]
   },
   {
