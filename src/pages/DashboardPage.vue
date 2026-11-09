@@ -573,22 +573,27 @@
 
     <!-- Custom search -->
     <q-card id="card-custom-search" class="dash-card q-mt-md">
-      <div class="dash-card__header">
-        <div class="dash-card__title">Custom Search</div>
-        <div class="dash-card__subtitle">
-          Combine filters, then see the matching students' charts, trend and
-          list
+      <div class="dash-card__header row items-center justify-between no-wrap">
+        <div>
+          <div class="dash-card__title">Custom Search</div>
+          <div class="dash-card__subtitle">
+            Combine filters, then see the matching students' charts, trend and
+            list
+          </div>
         </div>
-      </div>
-      <StudentFilterForm v-model="searchFilters" />
-      <div class="row justify-end q-gutter-sm q-mt-md">
         <q-btn
           flat
+          dense
           no-caps
           color="grey-8"
-          label="Reset"
-          @click="searchFilters = createFilters()"
+          icon="restart_alt"
+          label="Clear filters"
+          :disable="!hasChosenFilters(searchFilters)"
+          @click="searchFilters = createFilters({ term: searchFilters.term })"
         />
+      </div>
+      <StudentFilterForm v-model="searchFilters" />
+      <div class="row justify-end q-mt-md">
         <q-btn
           unelevated
           no-caps
@@ -627,7 +632,11 @@ import {
 import AgeHistogram from '../components/charts/AgeHistogram.vue'
 import DashboardSearch from '../components/DashboardSearch.vue'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
-import { createFilters, filtersToQuery } from '../data/studentData'
+import {
+  createFilters,
+  filtersToQuery,
+  hasChosenFilters
+} from '../data/studentData'
 import { highlightCard } from '../utils/highlightCard'
 import { getRegions as getRegionList } from '../data/psgc'
 import {
