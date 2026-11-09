@@ -20,7 +20,11 @@
             >Which students to include</span
           >
         </div>
-        <StudentFilterForm v-model="filters" :summary-only="summaryOnly" />
+        <StudentFilterForm
+          v-model="filters"
+          :summary-only="summaryOnly"
+          hide-stopped
+        />
         <ActiveFilterChips v-model="filters" class="q-mt-md" />
       </q-card-section>
     </q-card>
@@ -515,7 +519,7 @@ function buildSections(snapshot, wanted, source) {
       key: 'status',
       title: 'Enrollment Status (Retention)',
       pending:
-        'Will show enrolled, continuing, shiftee, transferee, LOA, and dropped students once student records include an enrollment status.'
+        'Will show enrolled, continuing, shiftee, transferee, and LOA students once student records include an enrollment status. Off sem students have their own page: choose Status: Off Sem on Custom Search.'
     })
   }
   if (has('graduates')) {

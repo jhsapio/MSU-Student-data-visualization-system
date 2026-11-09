@@ -32,6 +32,7 @@ import {
 import { getBarangays, getSearchIndex } from './psgc'
 import { getUploadedTerms } from '../services/studentStatsService.js'
 import { saveStudentEdits } from '../services/studentRecordService.js'
+import { updateStoppedAfterEdit } from '../services/stoppedStudentService.js'
 
 export const SEXES = ['Male', 'Female']
 export { YEAR_LEVELS }
@@ -170,7 +171,12 @@ const studentRecordKey = (termKey, studentId) =>
 // All active students enrolled in a term. Generated records are cached.
 // Records whose deletion an admin approved are no longer in `students`; the
 // browser-local list below only keeps deletions made before that workflow.
-export async function getStudents(termKey = null) {
+// Students who stopped after the term (see stoppedStudentService.js) are
+// left out, as they are from the term's summary, unless `includeStopped`.
+export async function getStudents(
+  termKey = null,
+  { includeStopped = false } = {}
+) {
   if (!termKey) {
     await loadTerms()
     termKey = CURRENT_TERM
@@ -178,7 +184,9 @@ export async function getStudents(termKey = null) {
   const students = await getTermStudents(termKey)
   const deletedStudents = readDeletedStudents()
   return students.filter(
-    student => !deletedStudents.has(studentRecordKey(termKey, student.id))
+    student =>
+      (includeStopped || student.stopped !== true) &&
+      !deletedStudents.has(studentRecordKey(termKey, student.id))
   )
 }
 
@@ -201,7 +209,7 @@ export async function updateStudent(
     throw new Error('Student changes are invalid.')
   }
 
-  const students = await getStudents(termKey)
+  const students = await getStudents(termKey, { includeStopped: true })
   const currentStudent = students.find(student => student.id === studentId)
   if (!currentStudent) {
     throw new Error('The student record was not found.')
@@ -346,7 +354,19 @@ export async function updateStudent(
     barangayCode,
     barangayName
   }
-  await saveStudentEdits({ docId: currentStudent.docId, edits, actor })
+  const saved = await saveStudentEdits({
+    docId: currentStudent.docId,
+    edits,
+    actor
+  })
+  // Year level, program, or status decide whether a missing student counts
+  // as stopped. A failure leaves the edit saved; Recount stopped students on
+  // the Upload page fixes it.
+  if (saved) {
+    await updateStoppedAfterEdit({ ...currentStudent, ...edits }).catch(error =>
+      console.warn('Could not update the stopped students:', error)
+    )
+  }
   // The lists read the saved record next time
   clearStudentCache()
   return edits
@@ -393,6 +413,9 @@ function optionalBirthdate(value) {
 }
 
 // ---- Filtering ----
+// The status value of off sem students (stored as `stopped: true`)
+export const OFF_SEM_STATUS = 'stopped'
+
 // Student statuses from the dashboard's Student Status card, matched the
 // same way its counts are (see src/utils/termSummary.js). Graduated means
 // graduated at the end of the filtered term.
@@ -411,6 +434,14 @@ export const STUDENT_STATUSES = [
     value: 'graduated',
     label: 'Graduated',
     matches: student => student.endStatus === 'Graduated'
+  },
+  // Off sem: missing from the next semester (see stoppedStudentService.js).
+  // Left out of every other result; choosing it on Custom Search opens the
+  // Off Sem Students page, the only place that lists them.
+  {
+    value: OFF_SEM_STATUS,
+    label: 'Off Sem',
+    matches: student => student.stopped === true
   }
 ]
 
@@ -459,8 +490,12 @@ export const matchesFilters = (student, filters) =>
   (!filters.division || student.divisionCode === filters.division) &&
   (!filters.city || student.cityCode === filters.city)
 
+// Off sem students only match the Off Sem status filter
+const studentsFor = (termKey, filters) =>
+  getStudents(termKey, { includeStopped: filters.status === OFF_SEM_STATUS })
+
 export async function queryStudents(filters) {
-  const students = await getStudents(filters.term)
+  const students = await studentsFor(filters.term, filters)
   return students.filter(student => matchesFilters(student, filters))
 }
 
@@ -470,7 +505,7 @@ export async function countByTerm(filters) {
   await loadTerms()
   const counts = await Promise.all(
     TERMS.map(async term => {
-      const students = await getStudents(term.key)
+      const students = await studentsFor(term.key, filters)
       return students.filter(student => matchesFilters(student, filters)).length
     })
   )
@@ -514,3 +549,8 @@ export function filtersToQuery(filters) {
   }
   return query
 }
+
+// The Off Sem Students page's URL query: the filters without the status,
+// which is always Off Sem there
+export const offSemQuery = filters =>
+  filtersToQuery({ ...filters, status: null })

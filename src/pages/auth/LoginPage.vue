@@ -168,6 +168,7 @@ async function handleLogin() {
   needsVerification.value = false
   const result = await loginUser(email.value, password.value)
   if (result.success) {
+    // The guard sends roles without a dashboard (ICTC) to their own page
     router.push('/dashboard')
   } else {
     errorMessage.value = result.message

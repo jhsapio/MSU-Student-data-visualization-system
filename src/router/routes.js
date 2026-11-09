@@ -29,7 +29,8 @@ const routes = [
   {
     // Every page below needs a signed-in user: a child's to.meta includes
     // this requiresAuth. Pages limited to some roles add meta.permission
-    // (see data/permissions.js).
+    // (see data/permissions.js). The chart and report pages need
+    // viewDashboards, which ICTC lack (they land on Upload Data instead).
     path: '/',
     component: () => import('../layouts/MainLayout.vue'),
     meta: { requiresAuth: true },
@@ -37,43 +38,69 @@ const routes = [
       {
         path: 'dashboard',
         name: 'dashboard',
-        component: () => import('../pages/DashboardPage.vue')
+        component: () => import('../pages/DashboardPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'college-dashboard',
         name: 'college-dashboard',
-        component: () => import('../pages/CollegeDashboardPage.vue')
+        component: () => import('../pages/CollegeDashboardPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'college-dashboard/:college',
         name: 'college-departments',
-        component: () => import('../pages/college/DepartmentsPage.vue')
+        component: () => import('../pages/college/DepartmentsPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'college-dashboard/:college/:department',
         name: 'college-department',
-        component: () => import('../pages/college/DepartmentPage.vue')
+        component: () => import('../pages/college/DepartmentPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'college-dashboard/:college/:department/:program',
         name: 'college-program',
-        component: () => import('../pages/college/ProgramPage.vue')
+        component: () => import('../pages/college/ProgramPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
+        // Every role but ICTC: Policy Makers get counts from the term
+        // summaries only, the others the student records (see ExplorePage.vue)
         path: 'explore',
         name: 'explore',
         component: () => import('../pages/ExplorePage.vue'),
-        meta: { permission: 'viewStudentRecords' }
+        meta: { permission: 'viewDashboards' },
+        // Status: Off Sem has its own page; links with it go there
+        beforeEnter: to => {
+          if (to.query.status !== 'stopped') return true
+          const query = { ...to.query }
+          delete query.status
+          return { name: 'off-sem', query }
+        }
+      },
+      {
+        // Off sem students (missing from the next semester). Not in the
+        // sidebar: Custom Search opens it when Status: Off Sem is chosen.
+        // Every role but ICTC; Policy Makers see the list only once an admin
+        // approves their request (see OffSemPage.vue).
+        path: 'off-sem',
+        name: 'off-sem',
+        component: () => import('../pages/OffSemPage.vue'),
+        meta: { permission: 'viewDashboards', backTo: { name: 'explore' } }
       },
       {
         path: 'age-distribution',
         name: 'age-distribution',
-        component: () => import('../pages/AgeDistributionPage.vue')
+        component: () => import('../pages/AgeDistributionPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'gpa',
         name: 'gpa',
-        component: () => import('../pages/GpaPage.vue')
+        component: () => import('../pages/GpaPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       // Old bookmarks of the removed Grades by Subject page
       { path: 'grade-distribution', redirect: { name: 'gpa' } },
@@ -87,38 +114,43 @@ const routes = [
         path: 'records',
         name: 'records',
         component: () => import('../pages/RecordsPage.vue'),
-        meta: { permission: 'manageStudentRecords' }
+        meta: { permission: 'viewRecordsPage' }
       },
       {
         path: 'records/:college',
         name: 'college-records',
         component: () => import('../pages/records/CollegeRecordsPage.vue'),
-        meta: { permission: 'manageStudentRecords' }
+        meta: { permission: 'viewRecordsPage' }
       },
       {
         path: 'reports',
         name: 'reports',
-        component: () => import('../pages/ReportsPage.vue')
+        component: () => import('../pages/ReportsPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'address',
         name: 'address',
-        component: () => import('../pages/AddressPage.vue')
+        component: () => import('../pages/AddressPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'address/:region',
         name: 'address-provinces',
-        component: () => import('../pages/address/ProvincesPage.vue')
+        component: () => import('../pages/address/ProvincesPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'address/:region/:division',
         name: 'address-division',
-        component: () => import('../pages/address/CitiesPage.vue')
+        component: () => import('../pages/address/CitiesPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'address/:region/:division/:city',
         name: 'address-barangays',
-        component: () => import('../pages/address/BarangaysPage.vue')
+        component: () => import('../pages/address/BarangaysPage.vue'),
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'settings',
@@ -166,6 +198,15 @@ const routes = [
         component: () => import('../pages/admin/DeleteRequestsPage.vue'),
         meta: {
           permission: 'approveStudentDeletions',
+          backTo: { name: 'settings', query: { section: 'admin' } }
+        }
+      },
+      {
+        path: 'admin/access-requests',
+        name: 'admin-access-requests',
+        component: () => import('../pages/admin/AccessRequestsPage.vue'),
+        meta: {
+          permission: 'approveStudentAccess',
           backTo: { name: 'settings', query: { section: 'admin' } }
         }
       },

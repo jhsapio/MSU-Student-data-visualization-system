@@ -102,112 +102,16 @@
       <!-- Charts -->
       <div class="row q-col-gutter-md q-mt-xs">
         <div class="col-12 col-md-7">
-          <q-card class="dash-card">
-            <div class="dash-card__header row items-start justify-between">
-              <div>
-                <div class="dash-card__title">
-                  Breakdown by {{ currentDimension.label.toLowerCase() }}
-                </div>
-                <div class="dash-card__subtitle">
-                  {{ breakdownSubtitle }}
-                </div>
-              </div>
-              <q-select
-                v-model="chosenDimension"
-                :options="DIMENSIONS"
-                option-value="key"
-                option-label="label"
-                emit-value
-                map-options
-                dense
-                outlined
-                options-dense
-                label="Break down by"
-                class="dimension-select"
-              />
-            </div>
-
-            <div class="breakdown">
-              <div
-                v-for="bar in breakdown.bars"
-                :key="bar.label"
-                class="breakdown__row"
-              >
-                <span class="breakdown__label" :title="bar.label">
-                  {{ bar.label }}
-                </span>
-                <div class="breakdown__track">
-                  <div
-                    class="breakdown__fill"
-                    :style="{ width: bar.widthPercent + '%' }"
-                  >
-                    <div
-                      class="breakdown__seg swatch--male"
-                      :style="{ width: bar.malePercent + '%' }"
-                    ></div>
-                    <div class="breakdown__seg swatch--female"></div>
-                  </div>
-                </div>
-                <span class="breakdown__value">
-                  {{ formatNumber(bar.count) }}
-                </span>
-                <q-tooltip>
-                  <div class="text-weight-bold">{{ bar.label }}</div>
-                  {{ formatNumber(bar.count) }} students ·
-                  {{ percent(bar.count, total) }}<br />
-                  Male {{ formatNumber(bar.male) }} · Female
-                  {{ formatNumber(bar.count - bar.male) }}
-                </q-tooltip>
-              </div>
-              <div v-if="breakdown.hidden" class="breakdown__more">
-                + {{ breakdown.hidden }} more with
-                {{ formatNumber(breakdown.hiddenCount) }} students
-              </div>
-            </div>
-
-            <div class="dash-card__footer legend">
-              <span class="legend__item">
-                <span class="swatch swatch--male"></span>
-                Male
-              </span>
-              <span class="legend__item">
-                <span class="swatch swatch--female"></span>
-                Female
-              </span>
-            </div>
-          </q-card>
+          <BreakdownCard :students="results" :filters="filters" />
         </div>
-
         <div class="col-12 col-md-5">
-          <q-card class="dash-card">
-            <q-inner-loading :showing="trendLoading" color="maroon" />
-            <div class="dash-card__header">
-              <div class="dash-card__title">Trend across terms</div>
-              <div class="dash-card__subtitle">
-                Same filters, last {{ trend.length }} terms
-              </div>
-            </div>
-
-            <div class="trend" role="img" :aria-label="trendAriaLabel">
-              <div
-                v-for="point in trend"
-                :key="point.key"
-                class="trend__col"
-                :class="{ 'trend__col--current': point.key === filters.term }"
-              >
-                <span class="trend__value">{{
-                  formatNumber(point.count)
-                }}</span>
-                <div class="trend__track">
-                  <div
-                    class="trend__bar"
-                    :style="{ height: point.heightPercent + '%' }"
-                  ></div>
-                </div>
-                <span class="trend__label">{{ point.shortLabel }}</span>
-              </div>
-            </div>
-          </q-card>
+          <TermTrendCard
+            :counts="allTrend"
+            :loading="trendLoading"
+            :current-term="filters.term"
+            :span="span"
+            @update:span="setSpan"
+          />
         </div>
       </div>
 
@@ -275,6 +179,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
+import BreakdownCard from '../components/explore/BreakdownCard.vue'
+import TermTrendCard from '../components/explore/TermTrendCard.vue'
 import { useAuthStore } from '../stores/authStore'
 import {
   colleges,
@@ -283,23 +189,22 @@ import {
   getProgramSlug
 } from '../data/collegeData'
 import {
+  OFF_SEM_STATUS,
   countByTerm,
   createFilters,
   filtersFromQuery,
   filtersToQuery,
   getStudents,
+  offSemQuery,
   queryStudents,
   scopedCollegeSlug,
   TERMS,
   YEAR_LEVELS
 } from '../data/studentData'
 import { getSearchIndex } from '../data/psgc'
-import {
-  exportStudentsCsv,
-  homeLabel,
-  searchRows,
-  yearLevelLabel
-} from '../data/studentExport'
+import { studentColumns } from '../data/studentColumns'
+import { exportStudentsCsv, searchRows } from '../data/studentExport'
+import { DEFAULT_TERM_SPAN, spanFromQuery } from '../utils/termSpan'
 
 const route = useRoute()
 const router = useRouter()
@@ -322,8 +227,31 @@ const filters = computed(() => {
   return next
 })
 
+// The trend's span of terms is kept in the URL next to the filters
+const span = computed(() => spanFromQuery(route.query.span))
+
+const queryWithSpan = (filterQuery, value) =>
+  value === DEFAULT_TERM_SPAN
+    ? filterQuery
+    : { ...filterQuery, span: String(value) }
+
+// Status: Off Sem opens the Off Sem Students page with the same filters
+// (a link with it in the URL is redirected in router/routes.js)
 function setFilters(next) {
-  router.replace({ query: filtersToQuery(next) })
+  if (next.status === OFF_SEM_STATUS) {
+    router.push({
+      name: 'off-sem',
+      query: queryWithSpan(offSemQuery(next), span.value)
+    })
+    return
+  }
+  router.replace({ query: queryWithSpan(filtersToQuery(next), span.value) })
+}
+
+function setSpan(value) {
+  router.replace({
+    query: queryWithSpan(filtersToQuery(filters.value), value)
+  })
 }
 
 // A Faculty user's own college is always set and can't be cleared, so it
@@ -350,8 +278,8 @@ const termLabel = computed(
 // ---- Querying ----
 const results = ref([])
 const termTotal = ref(0)
+const allTrend = ref([])
 const loading = ref(true)
-const trend = ref([])
 const trendLoading = ref(true)
 const placeName = ref(null)
 
@@ -384,12 +312,7 @@ watch(
 
       const counts = await countByTerm(current)
       if (queryId !== latestQuery) return
-      const max = Math.max(1, ...counts.map(point => point.count))
-      trend.value = counts.map(point => ({
-        ...point,
-        shortLabel: `${point.term === 1 ? '1st' : '2nd'} ${point.startYear}`,
-        heightPercent: (point.count / max) * 100
-      }))
+      allTrend.value = counts
     } catch (error) {
       if (queryId !== latestQuery) return
       console.error('Error loading student data:', error)
@@ -437,12 +360,13 @@ const academicUnit = computed(() => {
 
 const description = computed(() => {
   const { sex, yearLevel, status, ageMin, ageMax } = filters.value
+  const graduated = status === 'graduated'
   const parts = [
-    status && status !== 'graduated' ? status : null,
+    status && !graduated ? status : null,
     sex?.toLowerCase(),
     yearLevel ? YEAR_LEVELS[yearLevel - 1].toLowerCase() : null,
     total.value === 1 ? 'student' : 'students',
-    status === 'graduated' ? 'who graduated at the end of the term' : null
+    graduated ? 'who graduated at the end of the term' : null
   ]
   if (ageMin != null && ageMax != null) {
     parts.push(
@@ -457,303 +381,13 @@ const description = computed(() => {
   return parts.filter(Boolean).join(' ')
 })
 
-// ---- Breakdown chart ----
-// `ordered` dimensions keep their natural order; the rest sort by count
-const DIMENSIONS = [
-  {
-    key: 'college',
-    label: 'College',
-    value: student => student.collegeLabel
-  },
-  {
-    key: 'department',
-    label: 'Department',
-    value: student => student.departmentLabel
-  },
-  {
-    key: 'program',
-    label: 'Program',
-    value: student => `${student.programLabel} · ${student.departmentLabel}`
-  },
-  {
-    key: 'yearLevel',
-    label: 'Year level',
-    value: yearLevelLabel,
-    order: student => student.yearLevel
-  },
-  {
-    key: 'age',
-    label: 'Age',
-    value: student => (student.age >= 30 ? '30+' : String(student.age)),
-    order: student => student.age
-  },
-  { key: 'sex', label: 'Sex', value: student => student.sex },
-  { key: 'region', label: 'Region', value: student => student.regionName },
-  {
-    key: 'division',
-    label: 'Province / city',
-    value: student => student.divisionName
-  },
-  { key: 'city', label: 'City / municipality', value: homeLabel }
-]
-const MAX_BARS = 12
-
-// Until the user picks one, break down by the level below the most
-// specific academic filter
-const chosenDimension = ref(null)
-const defaultDimension = computed(() => {
-  const { college, department, program } = filters.value
-  if (program) return 'yearLevel'
-  if (department) return 'program'
-  if (college) return 'department'
-  return 'college'
-})
-const currentDimension = computed(() =>
-  DIMENSIONS.find(
-    d => d.key === (chosenDimension.value ?? defaultDimension.value)
-  )
-)
-
-const breakdown = computed(() => {
-  const dimension = currentDimension.value
-  const groups = new Map()
-  for (const student of results.value) {
-    const label = dimension.value(student)
-    const group = groups.get(label) ?? {
-      label,
-      count: 0,
-      male: 0,
-      order: dimension.order?.(student) ?? 0
-    }
-    group.count++
-    if (student.sex === 'Male') group.male++
-    groups.set(label, group)
-  }
-
-  const sorted = [...groups.values()].sort((a, b) =>
-    dimension.order ? a.order - b.order : b.count - a.count
-  )
-  const shown = sorted.slice(0, MAX_BARS)
-  const hidden = sorted.slice(MAX_BARS)
-  const max = Math.max(1, ...shown.map(group => group.count))
-
-  return {
-    bars: shown.map(group => ({
-      ...group,
-      widthPercent: (group.count / max) * 100,
-      malePercent: (group.male / group.count) * 100
-    })),
-    hidden: hidden.length,
-    hiddenCount: hidden.reduce((sum, group) => sum + group.count, 0)
-  }
-})
-
-const breakdownSubtitle = computed(() => {
-  const { bars, hidden } = breakdown.value
-  const count = bars.length + hidden
-  const noun = count === 1 ? 'group' : 'groups'
-  return hidden
-    ? `Top ${bars.length} of ${count} ${noun}`
-    : `${count} ${noun}, split by sex`
-})
-
-const trendAriaLabel = computed(() =>
-  trend.value
-    .map(point => `${point.label}: ${formatNumber(point.count)}`)
-    .join(', ')
-)
-
 // ---- Student table ----
 // Names and IDs are personal data; policy makers only see aggregates
 const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
 
 const tableSearch = ref('')
 
-// The term is null before any upload
-function schoolYearFromKey(termKey) {
-  if (!termKey) return '—'
-  const startYear = Number(termKey.split('-')[0])
-  return `${startYear}–${startYear + 1}`
-}
-
-function semesterLabelFromKey(termKey) {
-  if (!termKey) return '—'
-  return Number(termKey.split('-')[1]) === 1 ? '1st Semester' : '2nd Semester'
-}
-
-const columns = [
-  {
-    name: 'name',
-    label: 'Student Name',
-    field: 'name',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'studentId',
-    label: 'ID Number',
-    field: 'studentId',
-    align: 'left',
-    sortable: true
-  },
-  { name: 'sex', label: 'Sex', field: 'sex', align: 'left', sortable: true },
-  {
-    name: 'birthdate',
-    label: 'Birthdate',
-    field: 'birthdate',
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  },
-  { name: 'age', label: 'Age', field: 'age', align: 'right', sortable: true },
-  {
-    name: 'college',
-    label: 'College',
-    field: 'collegeLabel',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'department',
-    label: 'Department',
-    field: 'departmentLabel',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'program',
-    label: 'Program',
-    field: 'programLabel',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'curriculumYear',
-    label: 'Curriculum Year',
-    field: 'curriculumYear',
-    format: val => val || '—',
-    align: 'left',
-    sortable: false
-  },
-  {
-    name: 'yearLevel',
-    label: 'Year Level',
-    field: 'yearLevel',
-    format: (_, row) => yearLevelLabel(row),
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'schoolYear',
-    label: 'School Year',
-    field: row => row.schoolYear || schoolYearFromKey(filters.value.term),
-    align: 'left',
-    sortable: false
-  },
-  {
-    name: 'semester',
-    label: 'Semester',
-    field: row => row.semester || semesterLabelFromKey(filters.value.term),
-    align: 'left',
-    sortable: false
-  },
-  {
-    name: 'enrollmentStatus',
-    label: 'Enrollment Status',
-    field: 'enrollmentStatus',
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'load',
-    label: 'Load',
-    field: 'load',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
-    name: 'required',
-    label: 'Required',
-    field: 'required',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
-    name: 'earned',
-    label: 'Earned',
-    field: 'earned',
-    format: val => val ?? '—',
-    align: 'right',
-    sortable: false
-  },
-  {
-    name: 'gpa',
-    label: 'GPA',
-    field: 'gpa',
-    format: val => (val != null ? val.toFixed(2) : '—'),
-    align: 'right',
-    sortable: true
-  },
-  {
-    name: 'cgpa',
-    label: 'CGPA',
-    field: 'cgpa',
-    format: val => (val != null ? val.toFixed(2) : '—'),
-    align: 'right',
-    sortable: true
-  },
-  {
-    name: 'semesterStatus',
-    label: 'Status at End of Semester',
-    field: 'semesterStatus',
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'honors',
-    label: 'Honors',
-    field: 'honors',
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'barangay',
-    label: 'Barangay',
-    field: 'barangayName',
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'city',
-    label: 'City / Municipality',
-    field: row => row.cityName || row.divisionName,
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'province',
-    label: 'Province',
-    field: 'divisionName',
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  },
-  {
-    name: 'region',
-    label: 'Region',
-    field: 'regionName',
-    format: val => val || '—',
-    align: 'left',
-    sortable: true
-  }
-]
+const columns = studentColumns(() => filters.value.term)
 
 function exportCsv() {
   exportStudentsCsv(results.value, `students-${filters.value.term}.csv`)
@@ -807,146 +441,6 @@ function exportCsv() {
   color: var(--text-muted);
 }
 
-.dimension-select {
-  min-width: 190px;
-}
-
-/* Breakdown bars */
-.swatch {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-}
-
-.swatch--male {
-  background: var(--color-male);
-}
-
-.swatch--female {
-  background: var(--color-female);
-}
-
-.breakdown {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.breakdown__row {
-  display: grid;
-  grid-template-columns: minmax(90px, 220px) 1fr 56px;
-  align-items: center;
-  gap: 10px;
-}
-
-.breakdown__label {
-  overflow: hidden;
-  font-size: 0.85rem;
-  color: var(--text-body);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.breakdown__track {
-  height: 14px;
-  border-radius: 4px;
-  background: var(--track-bg);
-  overflow: hidden;
-}
-
-.breakdown__fill {
-  display: flex;
-  height: 100%;
-}
-
-.breakdown__seg {
-  height: 100%;
-}
-
-.breakdown__seg.swatch--female {
-  flex: 1;
-}
-
-.breakdown__value {
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-align: right;
-  color: var(--text-strong);
-  font-variant-numeric: tabular-nums;
-}
-
-.breakdown__more {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.legend {
-  display: flex;
-  gap: 16px;
-}
-
-.legend__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* Trend columns */
-.trend {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  height: 240px;
-}
-
-.trend__col {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.trend__track {
-  display: flex;
-  flex: 1;
-  align-items: flex-end;
-  width: 100%;
-  max-width: 44px;
-}
-
-.trend__bar {
-  width: 100%;
-  min-height: 2px;
-  border-radius: 4px 4px 0 0;
-  background: #d9b3b3;
-}
-
-.trend__col--current .trend__bar {
-  background: var(--msu-maroon);
-}
-
-.trend__value {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-strong);
-  font-variant-numeric: tabular-nums;
-}
-
-.trend__label {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.trend__col--current .trend__label {
-  font-weight: 600;
-  color: var(--text-strong);
-}
-
-/* Table */
 .table-search {
   min-width: 220px;
 }
@@ -961,10 +455,6 @@ function exportCsv() {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
-  }
-
-  .breakdown__row {
-    grid-template-columns: 100px 1fr 48px;
   }
 
   .table-search {

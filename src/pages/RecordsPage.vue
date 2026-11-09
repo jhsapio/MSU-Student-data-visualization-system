@@ -1,7 +1,12 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md">
     <q-breadcrumbs class="q-mb-md text-grey-7">
-      <q-breadcrumbs-el label="Dashboard" icon="dashboard" to="/dashboard" />
+      <q-breadcrumbs-el
+        v-if="authStore.can('viewDashboards')"
+        label="Dashboard"
+        icon="dashboard"
+        to="/dashboard"
+      />
       <q-breadcrumbs-el label="Records" />
     </q-breadcrumbs>
 
@@ -101,8 +106,10 @@ import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
 import { colleges, getCollegeSlug } from '../data/collegeData'
 import { getLatestTermSummary } from '../services/studentStatsService'
+import { useAuthStore } from '../stores/authStore.js'
 
 const router = useRouter()
+const authStore = useAuthStore()
 const $q = useQuasar()
 
 const search = ref('')

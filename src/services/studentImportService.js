@@ -19,6 +19,10 @@ import {
 import { clearStatsCache } from './studentStatsService.js'
 import { studentDocumentId } from './studentRecordService.js'
 import { DELETED_STUDENTS } from './studentDeletionService.js'
+import {
+  termsWithoutStudents,
+  updateStoppedAfterUpload
+} from './stoppedStudentService.js'
 import { clearStudentCache } from '../data/studentData.js'
 import {
   colleges,
@@ -253,12 +257,14 @@ function parseEnrollmentStatus(value) {
 }
 
 // What happened at the end of the term. LOA = off-sem (skips the next term
-// and comes back); Dropped = stopped
+// and comes back); Stopped (also read from "Dropped") = didn't continue.
+// Whether a student is counted as stopped comes from the next semester's
+// records, not this column (see stoppedStudentService.js).
 function parseEndStatus(value) {
   const text = normalizeValue(value).toLowerCase()
   if (!text) return null
   if (text.startsWith('complete')) return 'Completed'
-  if (text.startsWith('drop')) return 'Dropped'
+  if (text.startsWith('drop') || text.startsWith('stop')) return 'Stopped'
   if (text === 'loa' || text.startsWith('leave')) return 'LOA'
   if (text.startsWith('grad')) return 'Graduated'
   return null
@@ -846,6 +852,11 @@ export async function uploadStudentRecords(records, onProgress = () => {}) {
   if (!user)
     throw new Error('You need to sign in before importing student data.')
 
+  // Which terms get their first records here (see updateStoppedAfterUpload)
+  const emptyBefore = await termsWithoutStudents([
+    ...new Set(records.map(record => record.term))
+  ])
+
   let uploaded = 0
   try {
     for (let i = 0; i < records.length; i += BATCH_SIZE) {
@@ -859,8 +870,16 @@ export async function uploadStudentRecords(records, onProgress = () => {}) {
     error.uploadedCount = uploaded
     throw error
   } finally {
-    // The dashboards and student lists read what this just changed
     if (uploaded) {
+      // Students missing from the next semester, or back in it. A failure
+      // here leaves the records saved; Recount stopped students fixes it.
+      await updateStoppedAfterUpload(
+        records.slice(0, uploaded),
+        emptyBefore
+      ).catch(error =>
+        console.warn('Could not update the stopped students:', error)
+      )
+      // The dashboards and student lists read what this just changed
       clearStatsCache()
       clearStudentCache()
     }

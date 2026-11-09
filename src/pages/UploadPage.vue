@@ -12,7 +12,33 @@
       <template v-if="needsApproval">
         Your upload is saved once an admin approves it.
       </template>
+      <template v-else-if="draftMode">
+        Your upload is kept as a draft only you can see. Replace or delete it
+        until it's right, then lock it in to import it for good.
+      </template>
     </div>
+
+    <q-banner
+      v-if="replacingDraft"
+      rounded
+      class="bg-orange-1 text-orange-10 q-mb-md"
+    >
+      <template #avatar
+        ><q-icon name="find_replace" color="orange-8"
+      /></template>
+      Choose the corrected file below. It replaces the draft
+      <strong>{{ replacingDraft.fileName }}</strong> once you save it.
+      <template #action>
+        <q-btn
+          flat
+          no-caps
+          color="orange-10"
+          label="Cancel"
+          :disable="uploading"
+          @click="cancelReplace"
+        />
+      </template>
+    </q-banner>
 
     <q-card class="shadow-1 report-card border-radius-12 q-mb-md">
       <q-card-section>
@@ -86,7 +112,9 @@
                 result.records.length
                   ? needsApproval
                     ? 'Ready to submit'
-                    : 'Ready to import'
+                    : draftMode
+                      ? 'Ready to save as draft'
+                      : 'Ready to import'
                   : 'Nothing to import'
               "
             />
@@ -172,7 +200,9 @@
               <span>{{
                 needsApproval
                   ? 'Sending records for approval...'
-                  : 'Saving student records...'
+                  : draftMode
+                    ? 'Saving the draft...'
+                    : 'Saving student records...'
               }}</span>
               <span
                 >{{ formatNumber(uploadedCount) }} /
@@ -215,7 +245,12 @@
             <template #avatar
               ><q-icon name="check_circle" color="green-8"
             /></template>
-            <template v-if="needsApproval">
+            <template v-if="draftMode">
+              Saved {{ formatNumber(uploadedCount) }} student
+              {{ uploadedCount === 1 ? 'record' : 'records' }} as a draft. Check
+              it under "Your uploads" and lock it in when it's right.
+            </template>
+            <template v-else-if="needsApproval">
               Sent {{ formatNumber(uploadedCount) }} student
               {{ uploadedCount === 1 ? 'record' : 'records' }} for approval.
               They appear in the system once an admin approves the upload.
@@ -304,11 +339,21 @@
               unelevated
               no-caps
               color="maroon"
-              :icon="needsApproval ? 'send' : 'cloud_upload'"
+              :icon="
+                needsApproval
+                  ? 'send'
+                  : draftMode
+                    ? 'edit_document'
+                    : 'cloud_upload'
+              "
               :label="
                 needsApproval
                   ? `Submit ${formatNumber(result.records.length)} records for approval`
-                  : `Import ${formatNumber(result.records.length)} records`
+                  : draftMode
+                    ? replacingDraft
+                      ? `Replace draft with ${formatNumber(result.records.length)} records`
+                      : `Save ${formatNumber(result.records.length)} records as draft`
+                    : `Import ${formatNumber(result.records.length)} records`
               "
               :loading="uploading"
               :disable="!result.records.length || uploaded || uploading"
@@ -316,6 +361,116 @@
             />
           </div>
         </template>
+      </q-card-section>
+    </q-card>
+
+    <!-- ICTC: their drafts (only they see them) and locked-in uploads -->
+    <q-card
+      v-if="draftMode"
+      class="shadow-1 report-card border-radius-12 q-mb-md"
+    >
+      <q-card-section>
+        <div class="row items-center justify-between q-mb-sm">
+          <div class="section-title">
+            <q-icon name="history" class="text-maroon" size="22px" />
+            <span>Your uploads</span>
+          </div>
+          <q-btn
+            flat
+            dense
+            no-caps
+            color="maroon"
+            icon="refresh"
+            label="Refresh"
+            :loading="loadingDrafts"
+            @click="loadMyDrafts"
+          />
+        </div>
+        <div class="text-caption text-grey-7 q-mb-sm">
+          Drafts are visible only to you and aren't in the student records yet.
+          Locking one in imports it; it can't be changed afterwards.
+        </div>
+        <q-table
+          flat
+          bordered
+          dense
+          :rows="myDrafts"
+          :columns="draftColumns"
+          row-key="id"
+          :loading="loadingDrafts"
+          :pagination="{ rowsPerPage: 5 }"
+          no-data-label="You haven't saved an upload yet."
+          class="custom-table"
+        >
+          <template #body-cell-status="scope">
+            <q-td :props="scope">
+              <q-badge
+                :color="draftStatusColor(scope.value)"
+                :label="DRAFT_STATUS_LABELS[scope.value] || scope.value"
+              />
+              <div v-if="scope.row.lockedAt" class="text-caption text-grey-7">
+                {{ formatDate(scope.row.lockedAt) }}
+              </div>
+            </q-td>
+          </template>
+          <template #body-cell-actions="scope">
+            <q-td :props="scope" class="draft-actions">
+              <template v-if="lockingDraftId === scope.row.id">
+                <q-spinner color="maroon" size="18px" class="q-mr-sm" />
+                <span class="text-caption">{{ lockProgress }}</span>
+              </template>
+              <template v-else-if="scope.row.status === 'draft'">
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  color="grey-8"
+                  icon="find_replace"
+                  label="Replace file"
+                  :disable="!!lockingDraftId || uploading"
+                  @click="startReplace(scope.row)"
+                />
+                <q-btn
+                  flat
+                  dense
+                  no-caps
+                  color="negative"
+                  icon="delete"
+                  label="Delete"
+                  :loading="busyDraftId === scope.row.id"
+                  :disable="!!lockingDraftId || uploading"
+                  @click="confirmDeleteDraft(scope.row)"
+                />
+                <q-btn
+                  unelevated
+                  dense
+                  no-caps
+                  color="maroon"
+                  icon="lock"
+                  label="Lock in"
+                  class="q-px-sm"
+                  :disable="!!lockingDraftId || uploading"
+                  @click="confirmLockIn(scope.row)"
+                />
+              </template>
+              <q-btn
+                v-else-if="scope.row.status === 'locking'"
+                unelevated
+                dense
+                no-caps
+                color="orange-9"
+                icon="lock"
+                label="Finish lock-in"
+                class="q-px-sm"
+                :disable="!!lockingDraftId || uploading"
+                @click="confirmLockIn(scope.row)"
+              />
+              <q-icon v-else name="lock" color="grey-6" size="18px">
+                <q-tooltip>Final: view the records on Records</q-tooltip>
+              </q-icon>
+            </q-td>
+          </template>
+        </q-table>
       </q-card-section>
     </q-card>
 
@@ -385,6 +540,43 @@
         </div>
       </q-card-section>
     </q-card>
+
+    <!-- Admins: check every term for stopped students from scratch -->
+    <q-card
+      v-if="canRecount"
+      class="shadow-1 report-card border-radius-12 q-mt-md"
+    >
+      <q-card-section>
+        <div class="section-title">
+          <q-icon name="person_off" class="text-maroon" size="22px" />
+          <span>Off sem students</span>
+        </div>
+        <div class="text-body2 text-grey-7">
+          A student enrolled in a term who is missing from the next semester's
+          records is counted as off sem, unless they graduated, are on LOA, or
+          finished the 2nd semester of their program's final year. Off sem
+          students are left out of the totals and shown only on their own page
+          (Custom Search, Status: Off Sem). Each upload updates this on its own.
+          Recount after terms uploaded before this feature existed, or after an
+          upload that was interrupted. It reads every uploaded record once.
+        </div>
+        <q-btn
+          unelevated
+          no-caps
+          color="maroon"
+          icon="refresh"
+          label="Recount off sem students"
+          class="q-mt-md"
+          :loading="recounting"
+          @click="recountStopped"
+        >
+          <template #loading>
+            <q-spinner class="q-mr-sm" />
+            {{ recountProgress }}
+          </template>
+        </q-btn>
+      </q-card-section>
+    </q-card>
   </q-page>
 </template>
 
@@ -404,13 +596,62 @@ import {
   transformStudentRows,
   uploadStudentRecords
 } from '../services/studentImportService.js'
+import {
+  DRAFT_STATUS_LABELS,
+  deleteUploadDraft,
+  listMyUploadDrafts,
+  lockInUploadDraft,
+  replaceUploadDraft,
+  saveUploadDraft
+} from '../services/uploadDraftService.js'
+import { recountStoppedStudents } from '../services/stoppedStudentService.js'
+import { clearStudentCache } from '../data/studentData.js'
 
 const $q = useQuasar()
 const authStore = useAuthStore()
 
-// Users who can upload but not approve uploads (Registrar Staff) submit the
-// checked records for an admin's approval instead of importing them
-const needsApproval = computed(() => !authStore.can('approveUploads'))
+// Three ways an upload is saved (see data/permissions.js): admins import it
+// directly; ICTC keep it as their own draft until they lock it in; the rest
+// (Registrar Staff) submit it for an admin's approval
+const draftMode = computed(() => authStore.can('lockInUploads'))
+const needsApproval = computed(
+  () => !authStore.can('approveUploads') && !draftMode.value
+)
+const canRecount = computed(() => authStore.can('approveUploads'))
+const actor = () => ({
+  name: authStore.user?.displayName,
+  role: authStore.role
+})
+
+// ---- Recount stopped students (admins) ----
+const recounting = ref(false)
+const recountProgress = ref('')
+
+async function recountStopped() {
+  recounting.value = true
+  recountProgress.value = 'Checking terms…'
+  try {
+    const changed = await recountStoppedStudents((done, total) => {
+      recountProgress.value = `Checked ${done} of ${total} terms`
+    })
+    clearStudentCache()
+    $q.notify({
+      type: 'positive',
+      message: changed
+        ? `Updated ${changed} student record${changed === 1 ? '' : 's'}.`
+        : 'Every off sem student was already counted.'
+    })
+  } catch (error) {
+    console.error('Recounting stopped students failed:', error)
+    $q.notify({
+      type: 'negative',
+      message:
+        'Unable to finish the recount. Run it again; it continues where the records are.'
+    })
+  } finally {
+    recounting.value = false
+  }
+}
 
 const file = ref(null)
 const dragging = ref(false)
@@ -507,6 +748,7 @@ async function retryUpload() {
 
 async function startUpload() {
   if (!result.value?.records.length) return
+  if (draftMode.value) return saveDraft()
   if (needsApproval.value) return submitForApproval()
   uploading.value = true
   uploadError.value = ''
@@ -582,7 +824,7 @@ async function submitForApproval() {
     await submitUploadRequest({
       result: result.value,
       fileName: file.value?.name || '',
-      actor: { name: authStore.user?.displayName, role: authStore.role },
+      actor: actor(),
       onProgress: count => {
         uploadedCount.value = count
       }
@@ -610,6 +852,186 @@ async function submitForApproval() {
     uploading.value = false
   }
 }
+
+// ---- Drafts (ICTC) ----
+const myDrafts = ref([])
+const loadingDrafts = ref(false)
+// The draft whose file is being replaced, if any
+const replacingDraft = ref(null)
+// The draft being locked in, and how far along it is
+const lockingDraftId = ref(null)
+const lockProgress = ref('')
+const busyDraftId = ref(null)
+
+async function loadMyDrafts() {
+  if (!draftMode.value) return
+  loadingDrafts.value = true
+  try {
+    myDrafts.value = await listMyUploadDrafts()
+  } catch (error) {
+    console.warn('Could not load your uploads:', error)
+  } finally {
+    loadingDrafts.value = false
+  }
+}
+
+// Saves the checked records as a new draft, or in place of the draft being
+// replaced (the service logs it)
+async function saveDraft() {
+  uploading.value = true
+  uploadError.value = ''
+  uploadedCount.value = 0
+  const replacing = replacingDraft.value
+  try {
+    const options = {
+      result: result.value,
+      fileName: file.value?.name || '',
+      actor: actor(),
+      onProgress: count => {
+        uploadedCount.value = count
+      }
+    }
+    if (replacing) {
+      await replaceUploadDraft({ ...options, draft: replacing })
+    } else {
+      await saveUploadDraft(options)
+    }
+    uploadedCount.value = result.value.records.length
+    uploaded.value = true
+    replacingDraft.value = null
+    $q.notify({
+      message: replacing ? 'Draft replaced' : 'Upload saved as a draft',
+      color: 'positive',
+      icon: 'edit_document'
+    })
+  } catch (error) {
+    // A failed save leaves the previous draft (if any) as it was
+    uploadedCount.value = 0
+    uploadError.value = error.message || 'The draft could not be saved.'
+    $q.notify({
+      message: uploadError.value,
+      color: 'negative',
+      icon: 'error',
+      timeout: 7000
+    })
+  } finally {
+    uploading.value = false
+    loadMyDrafts()
+  }
+}
+
+// "Replace file": the next file chosen above replaces this draft
+function startReplace(draft) {
+  reset()
+  replacingDraft.value = draft
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function cancelReplace() {
+  reset()
+  replacingDraft.value = null
+}
+
+function confirmDeleteDraft(draft) {
+  $q.dialog({
+    title: 'Delete draft upload?',
+    message: `${draft.fileName} (${formatNumber(draft.recordCount)} records) will be discarded. Nothing from it was saved to the student records.`,
+    cancel: { flat: true, noCaps: true, label: 'Cancel', color: 'grey-8' },
+    ok: { unelevated: true, noCaps: true, label: 'Delete', color: 'negative' },
+    persistent: true
+  }).onOk(async () => {
+    busyDraftId.value = draft.id
+    try {
+      await deleteUploadDraft(draft, actor())
+      if (replacingDraft.value?.id === draft.id) cancelReplace()
+      $q.notify({ type: 'positive', message: 'Draft deleted.' })
+    } catch (error) {
+      $q.notify({
+        type: 'negative',
+        message: error.message || 'The draft could not be deleted.'
+      })
+    } finally {
+      busyDraftId.value = null
+      loadMyDrafts()
+    }
+  })
+}
+
+function confirmLockIn(draft) {
+  const again = draft.status === 'locking'
+  $q.dialog({
+    title: again ? 'Finish locking in?' : 'Lock in this upload?',
+    message: again
+      ? `The earlier lock-in of ${draft.fileName} stopped part-way. The remaining records will be imported; records already saved are skipped.`
+      : `${formatNumber(draft.recordCount)} records from ${draft.fileName} will be imported into the student records. This is final: you can't replace or delete this upload afterwards.`,
+    cancel: { flat: true, noCaps: true, label: 'Cancel', color: 'grey-8' },
+    ok: { unelevated: true, noCaps: true, label: 'Lock in', color: 'maroon' },
+    persistent: true
+  }).onOk(() => lockIn(draft))
+}
+
+async function lockIn(draft) {
+  lockingDraftId.value = draft.id
+  lockProgress.value = 'Starting...'
+  try {
+    const { imported, skipped } = await lockInUploadDraft(
+      draft,
+      actor(),
+      (saved, total) => {
+        lockProgress.value = `${formatNumber(saved)} / ${formatNumber(total)}`
+      }
+    )
+    if (replacingDraft.value?.id === draft.id) cancelReplace()
+    $q.notify({
+      type: 'positive',
+      message: skipped
+        ? `Locked in ${formatNumber(imported)} records. ${formatNumber(skipped)} already stored were skipped.`
+        : `Locked in ${formatNumber(imported)} records.`
+    })
+  } catch (error) {
+    console.error('Locking in the upload failed:', error)
+    $q.notify({
+      type: 'negative',
+      message: `${error.message || 'The upload could not be locked in.'} Click "Finish lock-in" to try again.`,
+      timeout: 8000
+    })
+  } finally {
+    lockingDraftId.value = null
+    lockProgress.value = ''
+    loadMyDrafts()
+  }
+}
+
+const draftColumns = [
+  {
+    name: 'requestedAt',
+    label: 'Saved',
+    field: 'requestedAt',
+    format: value => formatDate(value),
+    align: 'left'
+  },
+  { name: 'fileName', label: 'File', field: 'fileName', align: 'left' },
+  {
+    name: 'terms',
+    label: 'Term',
+    field: row => row.termLabels.join(', '),
+    align: 'left'
+  },
+  {
+    name: 'records',
+    label: 'Records',
+    field: row =>
+      row.status === 'locked' ? row.importedCount : row.recordCount,
+    format: value => formatNumber(value),
+    align: 'right'
+  },
+  { name: 'status', label: 'Status', field: 'status', align: 'left' },
+  { name: 'actions', label: '', field: 'id', align: 'right' }
+]
+
+const draftStatusColor = status =>
+  ({ draft: 'blue-grey-7', locking: 'orange-8', locked: 'positive' })[status] ||
+  'grey-7'
 
 // ---- Your uploads (Registrar Staff) ----
 const myRequests = ref([])
@@ -663,7 +1085,10 @@ async function loadMyRequests() {
   }
 }
 
-onMounted(loadMyRequests)
+onMounted(() => {
+  loadMyRequests()
+  loadMyDrafts()
+})
 
 function reset() {
   file.value = null
@@ -755,6 +1180,10 @@ function reset() {
 .custom-table {
   border-radius: 8px;
   overflow: hidden;
+}
+
+.draft-actions {
+  white-space: nowrap;
 }
 
 @media (max-width: 760px) {

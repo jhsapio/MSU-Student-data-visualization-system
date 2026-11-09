@@ -7,6 +7,7 @@ import {
 import { signOut } from 'firebase/auth'
 import { auth } from '../firebase/config.js'
 import { useAuthStore } from '../stores/authStore.js'
+import { homePath } from '../data/permissions.js'
 import routes from './routes'
 
 export default route(function () {
@@ -38,8 +39,11 @@ export default route(function () {
       return next('/login')
     }
 
-    // Pages limited to some roles (see data/permissions.js)
+    // Pages limited to some roles (see data/permissions.js). The dashboard
+    // is the default page ('/', after login, the back button), so a role
+    // without it (ICTC) is sent to its own first page instead.
     if (to.meta.permission && !authStore.can(to.meta.permission)) {
+      if (to.name === 'dashboard') return next(homePath(authStore.role))
       return next('/unauthorized')
     }
 
@@ -51,7 +55,7 @@ export default route(function () {
       authStore.isAuthenticated &&
       to.query.emailChanged !== '1'
     ) {
-      return next('/dashboard')
+      return next(homePath(authStore.role))
     }
 
     next()

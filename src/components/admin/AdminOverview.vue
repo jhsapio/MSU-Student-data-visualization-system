@@ -47,6 +47,7 @@ import { listPendingRequests } from '../../services/userService.js'
 import { countActivityLogs } from '../../services/activityLogService.js'
 import { listDeletionRequests } from '../../services/studentDeletionService.js'
 import { listUploadRequests } from '../../services/uploadRequestService.js'
+import { listAccessRequests } from '../../services/studentAccessService.js'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -56,6 +57,7 @@ const pendingCount = ref(0)
 const logsCount = ref(0)
 const deletionCount = ref(0)
 const uploadCount = ref(0)
+const accessCount = ref(0)
 
 // Each card is shown only to roles that can open its page
 const cards = computed(() =>
@@ -104,6 +106,16 @@ const allCards = computed(() => [
     permission: 'approveStudentDeletions'
   },
   {
+    label: 'Access Requests',
+    count: accessCount.value,
+    caption: 'Policy Makers asking to see off sem students.',
+    action: 'Review access',
+    icon: 'key',
+    iconClass: 'icon--access',
+    route: 'admin-access-requests',
+    permission: 'approveStudentAccess'
+  },
+  {
     label: 'Activity Logs',
     count: logsCount.value,
     caption: 'Recent system activity and user actions.',
@@ -122,6 +134,7 @@ async function loadCounts() {
       pendingRequests,
       deletionRequests,
       uploadRequests,
+      accessRequests,
       logCount
     ] = await Promise.all([
       getDocs(collection(db, 'users')),
@@ -129,6 +142,7 @@ async function loadCounts() {
       // Counts must still load if these rules aren't published yet
       listDeletionRequests({ status: 'pending' }).catch(() => []),
       listUploadRequests().catch(() => []),
+      listAccessRequests().catch(() => []),
       countActivityLogs()
     ])
     // Pending and rejected requests aren't users yet
@@ -139,6 +153,9 @@ async function loadCounts() {
     pendingCount.value = pendingRequests.length
     deletionCount.value = deletionRequests.length
     uploadCount.value = uploadRequests.filter(
+      request => request.status === 'pending'
+    ).length
+    accessCount.value = accessRequests.filter(
       request => request.status === 'pending'
     ).length
     logsCount.value = logCount
@@ -193,6 +210,11 @@ onMounted(loadCounts)
 .icon--uploads {
   background: #e8f0fe;
   color: #1a56db;
+}
+
+.icon--access {
+  background: #fdf6e3;
+  color: #8a6d00;
 }
 
 .icon--deletes {

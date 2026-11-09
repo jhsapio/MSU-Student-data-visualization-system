@@ -127,21 +127,22 @@ const navItems = computed(() => {
       to: '/dashboard',
       icon: 'dashboard',
       label: 'Dashboard',
+      permission: 'viewDashboards',
       children: [
         { to: '/college-dashboard', icon: 'school', label: 'Colleges' },
         { to: '/address', icon: 'location_on', label: 'Home Address' },
         { to: '/age-distribution', icon: 'cake', label: 'Age' },
         { to: '/gpa', icon: 'grading', label: 'Grades' },
-        // Lists individual students, which Policy Makers can't see
-        {
-          to: '/explore',
-          icon: 'manage_search',
-          label: 'Custom Search',
-          permission: 'viewStudentRecords'
-        }
+        // Policy Makers see counts only there, no individual students
+        { to: '/explore', icon: 'manage_search', label: 'Custom Search' }
       ]
     },
-    { to: '/reports', icon: 'description', label: 'Reports' },
+    {
+      to: '/reports',
+      icon: 'description',
+      label: 'Reports',
+      permission: 'viewDashboards'
+    },
     {
       to: '/upload',
       icon: 'upload_file',
@@ -152,7 +153,7 @@ const navItems = computed(() => {
       to: '/records',
       icon: 'groups',
       label: 'Records',
-      permission: 'manageStudentRecords'
+      permission: 'viewRecordsPage'
     },
     { to: '/settings', icon: 'settings', label: 'Settings' }
   ]
