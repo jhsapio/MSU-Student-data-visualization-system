@@ -2,6 +2,7 @@
 // page. `getTerm` returns the filtered term, shown for records that don't
 // carry their own school year or semester.
 import { yearLevelLabel } from './studentExport'
+import { endStatusOf } from './studentData'
 
 // The term is null before any upload
 function schoolYearFromKey(termKey) {
@@ -108,9 +109,9 @@ export const studentColumns = getTerm => [
     sortable: true
   },
   {
-    name: 'semesterStatus',
+    name: 'endStatus',
     label: 'Status at End of Semester',
-    field: 'semesterStatus',
+    field: endStatusOf,
     format: val => val || '—',
     align: 'left',
     sortable: true
