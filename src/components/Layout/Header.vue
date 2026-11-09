@@ -26,6 +26,8 @@
 
       <q-space />
 
+      <RequestNotifications />
+
       <q-btn flat no-caps dense class="profile-btn">
         <q-avatar size="34px" class="user-initials">
           <img v-if="avatarUrl" :src="avatarUrl" :alt="userName" />
@@ -89,6 +91,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/authStore'
 import { logoutUser } from '../../services/authService'
 import { initialsOf } from '../../utils/initials.js'
+import RequestNotifications from './RequestNotifications.vue'
 import { homePath, roleLabel } from '../../data/permissions.js'
 
 const authStore = useAuthStore()
