@@ -127,6 +127,26 @@ export const ACTIVITY_ACTIONS = {
     category: 'Data Upload',
     icon: 'cancel'
   },
+  'upload.draft': {
+    label: 'Upload saved as draft',
+    category: 'Data Upload',
+    icon: 'edit_document'
+  },
+  'upload.replace': {
+    label: 'Draft upload replaced',
+    category: 'Data Upload',
+    icon: 'find_replace'
+  },
+  'upload.discard': {
+    label: 'Draft upload deleted',
+    category: 'Data Upload',
+    icon: 'delete'
+  },
+  'upload.lock': {
+    label: 'Upload locked in',
+    category: 'Data Upload',
+    icon: 'lock'
+  },
   'access.request': {
     label: 'Student access requested',
     category: 'User Management',

@@ -50,6 +50,7 @@ const topics = [
   {
     icon: 'manage_search',
     question: 'How do I filter students?',
+    permission: 'viewDashboards',
     steps: [
       'Open Custom Search from the sidebar.',
       'Pick a term, then narrow by college, program, sex, year level, age, or address.',
@@ -59,6 +60,7 @@ const topics = [
   {
     icon: 'person_off',
     question: 'What are off sem students?',
+    permission: 'viewDashboards',
     steps: [
       "A student enrolled in a term who is missing from the next semester's records is counted as off sem, unless they graduated, are on LOA, or finished the 2nd semester of their program's final year (4th year, or 5th year where the records have 5th-year students).",
       'Off sem students are left out of every total on the dashboards, reports, and lists.',
@@ -69,7 +71,7 @@ const topics = [
   {
     icon: 'download',
     question: 'How do I export search results?',
-    permission: 'viewStudentRecords',
+    permission: 'viewDashboards',
     steps: [
       'Filter the students on Custom Search.',
       'Click "Export CSV" above the student table to download the matching records.'
@@ -78,6 +80,7 @@ const topics = [
   {
     icon: 'description',
     question: 'How do I make a report?',
+    permission: 'viewDashboards',
     steps: [
       'Open Reports from the sidebar.',
       'Choose the students, then check the parts to include under "Include in Report".',
@@ -92,7 +95,18 @@ const topics = [
       'Open Upload Data from the sidebar.',
       'Drag in a .csv, .xlsx, or .xls file (up to 20 MB), or click "Choose a file".',
       'Review the summary: invalid rows, duplicates, and records already stored are skipped.',
-      'Admins click "Import" to save the new records. Registrar Staff click "Submit for approval"; the records are saved once an admin approves the upload, and the page lists your uploads and their status.'
+      'Admins click "Import" to save the new records. Registrar Staff click "Submit for approval"; the records are saved once an admin approves the upload, and the page lists your uploads and their status.',
+      'ICTC click "Save as draft". Only you see a draft: use "Replace file" to swap in a corrected file, or "Delete" to discard it. Click "Lock in" when it is right; the records are then imported for good and can no longer be changed.'
+    ]
+  },
+  {
+    icon: 'groups',
+    question: 'How do I view student records?',
+    permission: 'viewRecordsPage',
+    steps: [
+      'Open Records from the sidebar and pick a college.',
+      'Choose the term and narrow by department, program, year level, or sex under "Filter".',
+      'Search by name or ID, or click "Export CSV" to download the list.'
     ]
   },
   {

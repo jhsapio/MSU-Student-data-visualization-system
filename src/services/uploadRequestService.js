@@ -19,15 +19,11 @@
 //   reviewedByUid, reviewedByName, reviewedAt,
 //   importedCount, skippedCount           // set on approval
 // }
-// Records: uploadRequests/{id}/chunks/{0000, 0001, ...}
-// { requestedByUid, index, records }, `records` being JSON text of up to
-// RECORDS_PER_CHUNK records as excludeExistingStudents() returns them. They
-// are stored as text so Firestore doesn't index every field of every
-// record, and are removed once the request is reviewed.
+// Records: uploadRequests/{id}/chunks (see uploadChunks.js), removed once
+// the request is reviewed.
 
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -43,12 +39,14 @@ import {
   excludeExistingStudents,
   uploadStudentRecords
 } from './studentImportService.js'
+import {
+  readChunks,
+  removeChunks,
+  uploadSummaryFields,
+  writeChunks
+} from './uploadChunks.js'
 
 const REQUESTS = 'uploadRequests'
-const CHUNKS = 'chunks'
-// About 250 KB of JSON per chunk, well under Firestore's 1 MB per document
-const RECORDS_PER_CHUNK = 200
-const ISSUE_PREVIEW_LIMIT = 100
 
 export const UPLOAD_STATUS_LABELS = {
   pending: 'Pending',
@@ -64,8 +62,6 @@ function currentUser() {
 
 const actorName = (actor, user) =>
   actor?.name || user.displayName || user.email || 'Unknown user'
-
-const chunkId = index => String(index).padStart(4, '0')
 
 function toRequest(snapshot) {
   const data = snapshot.data()
@@ -102,39 +98,16 @@ export async function submitUploadRequest({
   if (!records.length) throw new Error('There are no records to submit.')
 
   const requestRef = doc(collection(db, REQUESTS))
-  const chunkCount = Math.ceil(records.length / RECORDS_PER_CHUNK)
-  for (let index = 0; index < chunkCount; index++) {
-    const chunk = records.slice(
-      index * RECORDS_PER_CHUNK,
-      (index + 1) * RECORDS_PER_CHUNK
-    )
-    await setDoc(doc(requestRef, CHUNKS, chunkId(index)), {
-      requestedByUid: user.uid,
-      index,
-      records: JSON.stringify(chunk)
-    })
-    onProgress(Math.min((index + 1) * RECORDS_PER_CHUNK, records.length))
-  }
-
-  const terms = [...new Set(records.map(record => record.term))]
-  const termLabels = terms.map(
-    term => records.find(record => record.term === term).data.termLabel || term
+  const chunkCount = await writeChunks(
+    requestRef,
+    records,
+    user.uid,
+    onProgress
   )
+  const summary = uploadSummaryFields(result, fileName)
   await setDoc(requestRef, {
-    fileName: fileName || '',
-    terms,
-    termLabels,
-    recordCount: records.length,
+    ...summary,
     chunkCount,
-    sourceRows: result.sourceRows ?? 0,
-    duplicates: result.duplicates ?? 0,
-    errors: result.errors ?? 0,
-    warnings: result.warnings ?? 0,
-    corrections: result.corrections ?? {},
-    issueCount: result.issues?.length ?? 0,
-    issuesPreview: JSON.stringify(
-      (result.issues ?? []).slice(0, ISSUE_PREVIEW_LIMIT)
-    ),
     status: 'pending',
     requestedByUid: user.uid,
     requestedByName: actorName(actor, user),
@@ -154,7 +127,7 @@ export async function submitUploadRequest({
       duplicates: result.duplicates,
       errors: result.errors,
       warnings: result.warnings,
-      terms: termLabels
+      terms: summary.termLabels
     },
     actor
   })
@@ -179,20 +152,8 @@ export async function listUploadRequests({ mine = false } = {}) {
 }
 
 // Admin: the records waiting in a request, in upload order
-export async function loadRequestRecords(request) {
-  const snapshot = await getDocs(collection(db, REQUESTS, request.id, CHUNKS))
-  const chunks = snapshot.docs
-    .map(chunk => chunk.data())
-    .sort((a, b) => a.index - b.index)
-  if (chunks.length !== request.chunkCount) {
-    throw new Error('This upload is incomplete. Ask for it to be re-uploaded.')
-  }
-  return chunks.flatMap(chunk => JSON.parse(chunk.records))
-}
-
-async function removeChunks(requestId) {
-  const snapshot = await getDocs(collection(db, REQUESTS, requestId, CHUNKS))
-  await Promise.all(snapshot.docs.map(chunk => deleteDoc(chunk.ref)))
+export function loadRequestRecords(request) {
+  return readChunks(doc(db, REQUESTS, request.id), request.chunkCount)
 }
 
 async function assertPending(requestRef) {
@@ -242,7 +203,7 @@ export async function approveUploadRequest(
     importedCount: imported,
     skippedCount: fresh.existingDuplicates
   })
-  await removeChunks(request.id).catch(error =>
+  await removeChunks(requestRef).catch(error =>
     console.warn('Could not remove the approved upload copy:', error)
   )
 
@@ -275,7 +236,7 @@ export async function rejectUploadRequest(request, actor = null) {
     reviewedByName: actorName(actor, user),
     reviewedAt: serverTimestamp()
   })
-  await removeChunks(request.id).catch(error =>
+  await removeChunks(requestRef).catch(error =>
     console.warn('Could not remove the rejected upload copy:', error)
   )
 
