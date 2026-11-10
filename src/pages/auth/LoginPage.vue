@@ -226,12 +226,11 @@ onMounted(async () => {
 
 .login-panel {
   width: 100%;
-  max-width: 500px;
+  max-width: 400px;
 }
 
 .login-card {
   width: 100%;
-  max-width: 500px;
   height: 500px;
   border-radius: 18px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
@@ -249,11 +248,5 @@ onMounted(async () => {
   border-radius: 10px;
   background: #fdf3f3;
   color: #7a1f1f;
-}
-
-@media (max-width: 900px) {
-  .login-panel {
-    max-width: 420px;
-  }
 }
 </style>
