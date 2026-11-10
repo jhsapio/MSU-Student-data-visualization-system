@@ -1,6 +1,6 @@
 <template>
   <q-page class="login-page">
-    <div class="login-layout row items-center justify-between no-wrap">
+    <div class="login-layout">
       <div class="login-panel column">
         <q-card class="login-card q-pa-lg">
           <q-card-section class="text-center">
@@ -202,7 +202,7 @@ onMounted(async () => {
   min-height: 100vh;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
 
   background-image: url('/images/loginBg.jpg');
   background-size: 100% 100%;
@@ -217,11 +217,11 @@ onMounted(async () => {
   width: 100%;
   min-height: 100vh;
 
-  padding: 0 8%;
+  padding: 32px;
 
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
 }
 
 .login-panel {
@@ -252,23 +252,8 @@ onMounted(async () => {
 }
 
 @media (max-width: 900px) {
-  .login-layout {
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    gap: 20px;
-    padding: 32px;
-  }
-
   .login-panel {
-    width: 100%;
     max-width: 420px;
-    padding: 0;
-  }
-
-  .login-card {
-    margin-top: 0; /* Removes q-mt-xl effect if needed */
   }
 }
 </style>
