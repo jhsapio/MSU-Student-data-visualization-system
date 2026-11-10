@@ -1,20 +1,6 @@
 <template>
   <q-page class="login-page">
-    <div class="overlay"></div>
-
-    <div class="login-layout row items-center justify-between no-wrap">
-      <div class="login-copy">
-        <div class="text-h2 text-weight-bold text-white">
-          <div class="text">Welcome to </div>
-          <div>MSU SDVS</div>
-        </div>
-
-        <div class="text-subtitle1 text-white q-mt-md" style="line-height: 1.7">
-          Access student analytics, reports, and dashboard insights in one
-          secure portal.
-        </div>
-      </div>
-
+    <div class="login-layout">
       <div class="login-panel column">
         <q-card class="login-card q-pa-lg">
           <q-card-section class="text-center">
@@ -216,17 +202,12 @@ onMounted(async () => {
   min-height: 100vh;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
 
-  background-image: url('/images/loginbackground.png');
-  background-size: cover;
+  background-image: url('/images/loginBg.jpg');
+  background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-}
-.overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
 }
 
 .login-layout {
@@ -236,32 +217,20 @@ onMounted(async () => {
   width: 100%;
   min-height: 100vh;
 
-  padding: 0 8%;
+  padding: 32px;
 
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
 }
 
 .login-panel {
   width: 100%;
-  max-width: 500px;
-}
-
-.login-copy {
-  flex: 1;
-  max-width: 560px;
-
-  color: white;
-
-  padding-right: 80px;
-  margin-left: 40px;
+  max-width: 400px;
 }
 
 .login-card {
   width: 100%;
-  max-width: 500px;
-  height: 500px;
   border-radius: 18px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
 }
@@ -278,54 +247,5 @@ onMounted(async () => {
   border-radius: 10px;
   background: #fdf3f3;
   color: #7a1f1f;
-}
-
-@media (max-width: 900px) {
-  .login-layout {
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    gap: 20px;
-    padding: 32px;
-  }
-
-  .login-copy {
-    flex: none;
-    width: 100%;
-    max-width: 500px;
-    padding-right: 0;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-left: 0px;
-  }
-
-  .login-copy .text-h2 {
-    font-size: 2.3rem;
-    line-height: 1.2;
-  }
-
-  .login-copy .text-h2 .text {
-    font-size: 1rem;
-    margin-bottom: 4px;
-  }
-
-  .login-copy .text-subtitle1 {
-    max-width: 380px;
-    margin-top: 12px;
-    line-height: 1.6;
-  }
-
-  .login-panel {
-    width: 100%;
-    max-width: 420px;
-    padding: 0;
-  }
-
-  .login-card {
-    margin-top: 0; /* Removes q-mt-xl effect if needed */
-  }
 }
 </style>
