@@ -82,7 +82,6 @@ async function handleReset() {
 
 <template>
   <q-page class="forgot-page">
-    <div class="overlay"></div>
 
     <div class="forgot-container">
       <q-card class="forgot-card q-pa-lg">
@@ -177,17 +176,10 @@ async function handleReset() {
   align-items: center;
   justify-content: center;
 
-  background-image: url('/images/loginbackground.png');
-  background-size: cover;
+  background-image: url('/images/loginBg.jpg');
+  background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-}
-
-.overlay {
-  position: absolute;
-  inset: 0;
-
-  background: rgba(0, 0, 0, 0.45);
 }
 
 .forgot-container {
