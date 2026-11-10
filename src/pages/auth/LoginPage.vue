@@ -1,7 +1,5 @@
 <template>
   <q-page class="login-page">
-    <div class="overlay"></div>
-
     <div class="login-layout row items-center justify-between no-wrap">
       <div class="login-copy">
         <div class="text-h2 text-weight-bold text-white">
@@ -222,11 +220,6 @@ onMounted(async () => {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-}
-.overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
 }
 
 .login-layout {
