@@ -218,7 +218,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: flex-end;
 
-  background-image: url('/images/loginbackground.png');
+  background-image: url('/images/loginBg.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
