@@ -128,7 +128,7 @@
                 props.row.isActive ? 'status-pill--on' : 'status-pill--off'
               "
             >
-              {{ props.row.isActive ? 'Active' : 'Inactive' }}
+              {{ props.row.isActive ? 'Active' : 'Deactivated' }}
             </span>
           </q-td>
         </template>
@@ -234,7 +234,7 @@
               class="status-pill"
               :class="details.isActive ? 'status-pill--on' : 'status-pill--off'"
             >
-              {{ details.isActive ? 'Active' : 'Inactive' }}
+              {{ details.isActive ? 'Active' : 'Deactivated' }}
             </span>
           </div>
           <div v-if="ROLES_WITH_COLLEGE.includes(details.role)">
@@ -396,7 +396,7 @@ const roleOptions = ROLES
 const statusFilterOptions = [
   { label: 'All', value: 'all' },
   { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' }
+  { label: 'Deactivated', value: 'inactive' }
 ]
 
 const nameColumn = { name: 'name', label: 'Name', field: 'name', align: 'left' }
@@ -492,7 +492,7 @@ const accountSummary = computed(() => {
   return [
     `${total} ${total === 1 ? 'account' : 'accounts'}`,
     `${active} active`,
-    `${total - active} inactive`
+    `${total - active} deactivated`
   ].join(' · ')
 })
 
@@ -500,7 +500,7 @@ const emptyLabel = computed(() => {
   if (search.value) return 'No users match your search.'
   if (statusFilter.value === 'active') return 'No active users in this role.'
   if (statusFilter.value === 'inactive') {
-    return 'No inactive users in this role.'
+    return 'No deactivated users in this role.'
   }
   return 'No users in this role yet.'
 })
