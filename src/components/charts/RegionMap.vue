@@ -6,6 +6,21 @@
       role="img"
       aria-label="Philippines map by region"
     >
+      <defs>
+        <linearGradient id="region-map-pin-fill" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ff3b3b" />
+          <stop offset="1" stop-color="#b00000" />
+        </linearGradient>
+      </defs>
+
+      <!-- The sea: moving onto it clears the hover -->
+      <rect
+        width="100%"
+        height="100%"
+        fill="transparent"
+        @mouseenter="hovered = null"
+      />
+
       <path
         v-for="shape in REGION_SHAPES"
         :key="shape.code"
@@ -13,36 +28,56 @@
         :class="[
           'region-map__region',
           `region-map__region--${shape.group}`,
-          { 'is-active': hovered?.code === shape.code }
+          { 'is-active': hovered === shape.code }
         ]"
         tabindex="0"
         role="link"
         :aria-label="tooltipText(shape.code)"
-        @mousemove="onMove(shape.code, $event)"
-        @focus="onFocus(shape.code, $event)"
+        @mouseenter="hovered = shape.code"
+        @focus="hovered = shape.code"
         @blur="hovered = null"
         @click.stop="open(shape.code)"
         @keydown.enter.stop="open(shape.code)"
       />
-      <!-- The hovered region's outline, drawn last so neighbors don't cover it -->
-      <path
-        v-if="hoveredShape"
-        :d="hoveredShape.d"
-        class="region-map__outline"
-      />
+
+      <!-- Drawn last, over every region: the hovered region's outline and
+           the pin that drops onto it (keyed so it drops again each time) -->
+      <g v-if="hoveredShape" :key="hoveredShape.code" class="region-map__hover">
+        <path :d="hoveredShape.d" class="region-map__outline" />
+        <g
+          :transform="`translate(${hoveredShape.pin.join(' ')}) scale(${PIN_SCALE})`"
+        >
+          <ellipse class="region-map__ring" rx="7" ry="2.4" />
+          <ellipse
+            class="region-map__ring region-map__ring--late"
+            rx="7"
+            ry="2.4"
+          />
+          <g class="region-map__pin">
+            <!-- A teardrop whose tip is at (0, 0) -->
+            <path
+              d="M0 0C-2 -5.5 -9 -10.5 -9 -17A9 9 0 1 1 9 -17C9 -10.5 2 -5.5 0 0Z"
+              fill="url(#region-map-pin-fill)"
+              stroke="#ffffff"
+              stroke-width="1.6"
+            />
+            <circle
+              cy="-17"
+              r="5.6"
+              fill="none"
+              stroke="#ffffff"
+              stroke-width="1"
+            />
+            <circle cy="-17" r="3.9" fill="#ffffff" />
+          </g>
+        </g>
+      </g>
     </svg>
 
-    <!-- Follows the cursor (or sits on a keyboard-focused region) -->
-    <div
-      v-if="hovered"
-      class="region-map__tooltip"
-      :style="{ left: `${hovered.x}px`, top: `${hovered.y}px` }"
-    >
-      <q-icon name="place" size="16px" />
-      <div>
-        <div class="text-weight-bold">{{ regionName(hovered.code) }}</div>
-        <div>{{ studentLabel(hovered.code) }}</div>
-      </div>
+    <!-- Sits just above the pin -->
+    <div v-if="hoveredShape" class="region-map__tooltip" :style="tooltipStyle">
+      <div class="text-weight-bold">{{ regionName(hoveredShape.code) }}</div>
+      <div>{{ studentLabel(hoveredShape.code) }}</div>
     </div>
   </div>
 </template>
@@ -60,22 +95,30 @@ const props = defineProps({
 
 const router = useRouter()
 const container = ref(null)
-// { code, x, y }: the region under the cursor and where to show its tooltip
+// The PSGC code of the region under the cursor (or keyboard focus)
 const hovered = ref(null)
 const hoveredShape = computed(() =>
-  REGION_SHAPES.find(shape => shape.code === hovered.value?.code)
+  REGION_SHAPES.find(shape => shape.code === hovered.value)
 )
 
-// Keeps the tooltip (about 200px wide, centered on x) inside the map
+// The pin is drawn 26 units tall, then scaled up to be easy to see
+const PIN_SCALE = 1.4
+const PIN_HEIGHT = 26 * PIN_SCALE
+// The viewBox width, in map units
+const MAP_WIDTH = Number(REGION_MAP_VIEWBOX.split(' ')[2])
+// Keeps the tooltip (about 200px wide, centered on the pin) inside the map
 const TOOLTIP_HALF_WIDTH = 100
-function place(code, x, y) {
-  const width = container.value.clientWidth
-  hovered.value = {
-    code,
-    x: Math.min(Math.max(x, TOOLTIP_HALF_WIDTH), width - TOOLTIP_HALF_WIDTH),
-    y
-  }
-}
+
+const tooltipStyle = computed(() => {
+  const width = container.value?.clientWidth ?? MAP_WIDTH
+  const scale = width / MAP_WIDTH
+  const [x, y] = hoveredShape.value.pin
+  const left = Math.min(
+    Math.max(x * scale, TOOLTIP_HALF_WIDTH),
+    width - TOOLTIP_HALF_WIDTH
+  )
+  return { left: `${left}px`, top: `${(y - PIN_HEIGHT) * scale}px` }
+})
 
 // Region names from the same PSGC list as the Address pages
 const names = ref({})
@@ -91,22 +134,6 @@ const studentLabel = code => {
   return `${formatNumber(count)} ${count === 1 ? 'student' : 'students'}`
 }
 const tooltipText = code => `${regionName(code)}: ${studentLabel(code)}`
-
-function onMove(code, event) {
-  const box = container.value.getBoundingClientRect()
-  place(code, event.clientX - box.left, event.clientY - box.top)
-}
-
-// Keyboard focus: put the tooltip at the region's center
-function onFocus(code, event) {
-  const box = container.value.getBoundingClientRect()
-  const region = event.target.getBoundingClientRect()
-  place(
-    code,
-    region.left + region.width / 2 - box.left,
-    region.top + region.height / 2 - box.top
-  )
-}
 
 function open(code) {
   router.push({ name: 'address-provinces', params: { region: code } })
@@ -134,9 +161,7 @@ function open(code) {
   stroke-width: 0.6;
   cursor: pointer;
   outline: none;
-  transition:
-    filter 0.15s ease,
-    stroke 0.15s ease;
+  transition: filter 0.15s ease;
 }
 
 .region-map__region--luzon {
@@ -155,20 +180,69 @@ function open(code) {
   filter: brightness(1.35);
 }
 
+.region-map__hover {
+  pointer-events: none;
+}
+
 .region-map__outline {
   fill: none;
   stroke: #212121;
   stroke-width: 1.2;
   stroke-linejoin: round;
-  pointer-events: none;
+}
+
+/* The pin drops in and settles with a small bounce */
+.region-map__pin {
+  filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.45));
+  animation: region-map-pin-drop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes region-map-pin-drop {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Rings spread out from the pin's tip */
+.region-map__ring {
+  fill: none;
+  stroke: #b00000;
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: region-map-ring 1.6s ease-out infinite;
+}
+
+.region-map__ring--late {
+  animation-delay: 0.8s;
+}
+
+@keyframes region-map-ring {
+  from {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .region-map__pin,
+  .region-map__ring {
+    animation: none;
+  }
 }
 
 .region-map__tooltip {
   position: absolute;
   z-index: 1;
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
   max-width: 220px;
   padding: 6px 10px;
   border-radius: 8px;
@@ -176,8 +250,8 @@ function open(code) {
   color: #ffffff;
   font-size: 0.8rem;
   line-height: 1.3;
+  text-align: center;
   pointer-events: none;
-  transform: translate(-50%, calc(-100% - 12px));
-  white-space: normal;
+  transform: translate(-50%, calc(-100% - 6px));
 }
 </style>
