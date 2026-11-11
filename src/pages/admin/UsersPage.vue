@@ -93,6 +93,7 @@
         hide-pagination
         :no-data-label="emptyLabel"
         class="users-table"
+        @row-click="(_, row) => openDetails(row)"
       >
         <template #body-cell-name="props">
           <q-td :props="props">
@@ -151,7 +152,7 @@
                 color="grey-8"
                 icon="edit"
                 aria-label="Edit role"
-                @click="editUser(props.row)"
+                @click.stop="editUser(props.row)"
               >
                 <q-tooltip>Edit role</q-tooltip>
               </q-btn>
@@ -164,7 +165,7 @@
                 color="negative"
                 icon="person_off"
                 aria-label="Deactivate account"
-                @click="confirmActiveChange(props.row, false)"
+                @click.stop="confirmActiveChange(props.row, false)"
               >
                 <q-tooltip>Deactivate account</q-tooltip>
               </q-btn>
@@ -177,7 +178,7 @@
                 color="positive"
                 icon="how_to_reg"
                 aria-label="Reactivate account"
-                @click="confirmActiveChange(props.row, true)"
+                @click.stop="confirmActiveChange(props.row, true)"
               >
                 <q-tooltip>Reactivate account</q-tooltip>
               </q-btn>
@@ -186,6 +187,79 @@
         </template>
       </q-table>
     </q-card>
+
+    <!-- ACCOUNT DETAILS (everything here comes from the users list) -->
+    <q-dialog v-model="showDetails">
+      <q-card v-if="details" class="details-card">
+        <q-card-section class="row items-center no-wrap q-gutter-x-md">
+          <q-avatar size="48px" class="initials">
+            {{ initialsOf(details.name) }}
+          </q-avatar>
+          <div class="col">
+            <div class="text-h6 text-grey-9">{{ details.name }}</div>
+            <div class="text-grey-7">{{ details.email }}</div>
+          </div>
+          <q-btn
+            v-close-popup
+            flat
+            round
+            dense
+            icon="close"
+            aria-label="Close"
+          />
+        </q-card-section>
+
+        <q-separator />
+
+        <q-card-section class="details-grid">
+          <div>
+            <div class="details-label">Role</div>
+            <div>{{ roleLabel(details.role, details.role) }}</div>
+          </div>
+          <div>
+            <div class="details-label">Status</div>
+            <span
+              class="status-pill"
+              :class="details.isActive ? 'status-pill--on' : 'status-pill--off'"
+            >
+              {{ details.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </div>
+          <div v-if="ROLES_WITH_COLLEGE.includes(details.role)">
+            <div class="details-label">College</div>
+            <div>{{ details.college || '—' }}</div>
+          </div>
+          <div>
+            <div class="details-label">Contact number</div>
+            <div>{{ details.contact || '—' }}</div>
+          </div>
+          <div>
+            <div class="details-label">Account created</div>
+            <div>
+              {{ details.createdAt ? formatDateTime(details.createdAt) : '—' }}
+            </div>
+          </div>
+          <div>
+            <div class="details-label">Last sign-in</div>
+            <div>{{ lastSignInLabel(details.lastLogin) }}</div>
+            <div v-if="details.lastLogin" class="text-caption text-grey-7">
+              {{ formatDateTime(details.lastLogin) }}
+            </div>
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="right" class="q-px-md q-pb-md">
+          <q-btn
+            outline
+            no-caps
+            color="maroon"
+            icon="history"
+            label="See activity"
+            :to="{ name: 'admin-activity-logs', query: { user: details.id } }"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
     <q-dialog v-model="showEditDialog">
       <q-card style="min-width: 420px; border-radius: 16px">
@@ -278,7 +352,7 @@ import { useQuasar } from 'quasar'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
-import { ROLES } from '../../data/permissions.js'
+import { ROLES, roleLabel } from '../../data/permissions.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
 import { useAuthStore } from '../../stores/authStore.js'
 import { initialsOf } from '../../utils/initials.js'
@@ -297,6 +371,13 @@ const showActiveDialog = ref(false)
 const editingUser = ref(null)
 const activeChange = ref({ user: null, newValue: true })
 const editForm = ref({ role: '', college: '' })
+const showDetails = ref(false)
+const details = ref(null)
+
+function openDetails(user) {
+  details.value = user
+  showDetails.value = true
+}
 
 const roleOptions = ROLES
 
@@ -455,7 +536,9 @@ async function loadUsers() {
           role: user.role || 'faculty',
           college: user.college || '',
           isActive: !!user.isActive,
-          lastLogin: user.lastLogin?.toDate?.() ?? null
+          lastLogin: user.lastLogin?.toDate?.() ?? null,
+          createdAt: user.createdAt?.toDate?.() ?? null,
+          contact: user.contact || ''
         }
       })
       .sort((a, b) => a.name.localeCompare(b.name))
@@ -618,8 +701,33 @@ onBeforeUnmount(stopWatching)
   height: 56px;
 }
 
+.users-table :deep(tbody tr) {
+  cursor: pointer;
+}
+
 .users-table :deep(tbody tr:hover) {
   background: #fdf6f6;
+}
+
+.details-card {
+  width: 480px;
+  max-width: 95vw;
+  border-radius: 16px;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.details-label {
+  color: #6b7280;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 2px;
 }
 
 .initials {

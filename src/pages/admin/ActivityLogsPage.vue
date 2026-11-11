@@ -146,6 +146,18 @@
             </template>
           </q-input>
         </div>
+
+        <q-chip
+          v-if="userFilter"
+          removable
+          color="maroon"
+          text-color="white"
+          icon="person"
+          class="q-mt-sm q-ml-none"
+          @remove="clearUserFilter"
+        >
+          Only {{ userFilterName }}
+        </q-chip>
       </q-card-section>
     </q-card>
 
@@ -384,6 +396,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { exportFile, useQuasar } from 'quasar'
+import { useRoute, useRouter } from 'vue-router'
 import {
   ACTIVITY_ACTIONS,
   activityActionOptions,
@@ -395,6 +408,8 @@ import { initialsOf } from '../../utils/initials.js'
 import { ROLES } from '../../data/permissions.js'
 
 const $q = useQuasar()
+const route = useRoute()
+const router = useRouter()
 
 const logs = ref([])
 const loading = ref(false)
@@ -472,8 +487,26 @@ const actionOptions = activityActionOptions
 // Faculty, Policy Maker). Picking "All roles" clears the role filter.
 const roleOptions = [{ label: 'All roles', value: '' }, ...ROLES]
 
+// "See activity" on the Users page opens this page for one account
+// (?user=<uid>). Like the other filters, it searches the loaded entries.
+const userFilter = computed(() =>
+  typeof route.query.user === 'string' ? route.query.user : ''
+)
+const userFilterName = computed(
+  () =>
+    logs.value.find(log => log.actorUid === userFilter.value)?.actorName ||
+    'the selected user'
+)
+
+function clearUserFilter() {
+  const query = { ...route.query }
+  delete query.user
+  router.replace({ query })
+}
+
 const hasFilters = computed(() =>
   Boolean(
+    userFilter.value ||
     filters.value.action ||
     filters.value.role ||
     filters.value.from ||
@@ -486,6 +519,7 @@ const filteredLogs = computed(() => {
   const to = parseTypedDate(filters.value.to, true)
 
   return logs.value.filter(log => {
+    if (userFilter.value && log.actorUid !== userFilter.value) return false
     if (filters.value.action && log.action !== filters.value.action)
       return false
     if (filters.value.role && log.actorRole !== filters.value.role) return false
@@ -608,6 +642,7 @@ function openDetails(log) {
 
 function clearFilters() {
   filters.value = { action: '', role: '', from: '', to: '' }
+  if (userFilter.value) clearUserFilter()
   pagination.value = { ...pagination.value, page: 1 }
 }
 
