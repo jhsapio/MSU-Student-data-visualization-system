@@ -321,8 +321,12 @@
             <div>
               <div class="details-label">Target / Affected Data</div>
               <div>{{ selected.targetLabel || '—' }}</div>
-              <div v-if="selected.targetId" class="text-caption text-grey-7">
-                {{ selected.targetType }} · {{ selected.targetId }}
+              <div v-if="selected.targetType" class="text-caption text-grey-7">
+                {{
+                  [selected.targetType, selected.targetId]
+                    .filter(Boolean)
+                    .join(' · ')
+                }}
               </div>
             </div>
           </div>
