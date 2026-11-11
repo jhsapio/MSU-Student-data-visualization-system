@@ -19,7 +19,14 @@
 // admin-only `deletedStudents` archive.
 
 import { reactive } from 'vue'
-import { collection, getDocs, query, where } from 'firebase/firestore'
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where
+} from 'firebase/firestore'
 import { db } from '../firebase/config.js'
 import { useAuthStore } from '../stores/authStore.js'
 import {
@@ -31,8 +38,14 @@ import {
 } from './collegeData'
 import { getBarangays, getSearchIndex } from './psgc'
 import { getUploadedTerms } from '../services/studentStatsService.js'
-import { saveStudentEdits } from '../services/studentRecordService.js'
-import { updateStoppedAfterEdit } from '../services/stoppedStudentService.js'
+import {
+  saveStudentEdits,
+  studentDocumentId
+} from '../services/studentRecordService.js'
+import {
+  previousTermKey,
+  updateStoppedAfterEdit
+} from '../services/stoppedStudentService.js'
 
 export const SEXES = ['Male', 'Female']
 export { YEAR_LEVELS }
@@ -188,6 +201,37 @@ export async function getStudents(
       (includeStopped || student.stopped !== true) &&
       !deletedStudents.has(studentRecordKey(termKey, student.id))
   )
+}
+
+// ---- Shiftees ----
+// The program each shiftee among `students` (all of `term`) was in the
+// semester before: Map<studentId, programLabel>. One read per shiftee,
+// cached for the session. A shiftee with no record that term (not uploaded),
+// or one the user can't read (Faculty, from another college), is left out.
+const previousProgramCache = new Map()
+
+export async function getPreviousPrograms(students, term) {
+  const previous = previousTermKey(term)
+  const entries = await Promise.all(
+    students
+      .filter(student => student.enrollmentStatus === 'Shiftee')
+      .map(async ({ studentId }) => {
+        const docId = studentDocumentId(previous, studentId)
+        if (!previousProgramCache.has(docId)) {
+          previousProgramCache.set(
+            docId,
+            getDoc(doc(db, 'students', docId))
+              .then(snapshot =>
+                snapshot.exists() ? snapshot.data().programLabel : null
+              )
+              .catch(() => null)
+          )
+        }
+        const program = await previousProgramCache.get(docId)
+        return program ? [studentId, program] : null
+      })
+  )
+  return new Map(entries.filter(Boolean))
 }
 
 // Validates a Records edit and saves it for every user. `actor` ({ name,
