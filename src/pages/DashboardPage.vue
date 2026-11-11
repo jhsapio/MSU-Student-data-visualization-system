@@ -607,6 +607,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import { colleges as collegeData } from '../data/collegeData'
 import { studentStatus } from '../data/statusData'
 import { CORE_AGE_RANGE, getAgeStats } from '../data/ageData'
@@ -618,6 +619,7 @@ import {
   estimateMedian
 } from '../utils/termSummary'
 import { useAuthStore } from '../stores/authStore'
+import { useTermStore } from '../stores/termStore'
 import { Bar } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -695,12 +697,13 @@ const hasData = computed(() => summaries.value.length > 0)
 const termOptions = computed(() =>
   summaries.value.map(s => ({ label: s.termLabel || s.key, value: s.key }))
 )
-const selectedTerm = ref(null)
-watch(termOptions, options => {
-  if (!options.some(o => o.value === selectedTerm.value)) {
-    selectedTerm.value = options[0]?.value ?? null
-  }
-})
+// Shared with the other term pages (stores/termStore.js), so coming back to
+// the dashboard keeps the term picked before
+const termStore = useTermStore()
+const { selectedTerm } = storeToRefs(termStore)
+watch(termOptions, options =>
+  termStore.keepValid(options.map(option => option.value))
+)
 
 const termIndex = computed(() =>
   summaries.value.findIndex(s => s.key === selectedTerm.value)
