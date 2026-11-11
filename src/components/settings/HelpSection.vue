@@ -48,6 +48,24 @@ const authStore = useAuthStore()
 // do it; topics without one are shown to everyone.
 const topics = [
   {
+    icon: 'event',
+    question: 'How do I choose the term?',
+    steps: [
+      'Use the term picker at the top of the Dashboard, Address, or Records pages, or the Term filter on Custom Search.',
+      'The term you pick is used on every page until you close the tab, so you only choose it once.'
+    ]
+  },
+  {
+    icon: 'map',
+    question: 'How do I use the map on the dashboard?',
+    permission: 'viewDashboards',
+    steps: [
+      'Point at a region on the Home Address map to see its name and the number of students from it in the selected term.',
+      'Click a region to open its provinces and cities.',
+      'Regions are colored by island group: Luzon, Visayas, and Mindanao.'
+    ]
+  },
+  {
     icon: 'manage_search',
     question: 'How do I filter students?',
     permission: 'viewDashboards',
@@ -105,7 +123,7 @@ const topics = [
     permission: 'viewRecordsPage',
     steps: [
       'Open Records from the sidebar and pick a college.',
-      'Choose the term and narrow by department, program, year level, or sex under "Filter".',
+      'Choose the term at the top of the page, then narrow by department, program, year level, or sex under "Filter".',
       'Search by name or ID, or click "Export CSV" to download the list.'
     ]
   },
@@ -122,12 +140,14 @@ const topics = [
   },
   {
     icon: 'admin_panel_settings',
-    question: 'How do I approve accounts and deletions?',
+    question: 'How do I review requests?',
     permission: 'manageUsers',
     steps: [
-      'Open Settings → Admin Panel.',
+      'Open Settings → Admin Panel. The bell at the top also shows how many requests are waiting.',
       'Pending Requests: approve or reject new account requests.',
+      'Upload Requests: import or reject uploads from Registrar Staff.',
       'Deletion Requests: approve or reject record deletions from Registrar Staff.',
+      "Access Requests: approve, reject, or revoke Policy Makers' access to off sem students.",
       'Users: edit, deactivate, or reactivate accounts. Activity Logs: see who did what.'
     ]
   },
