@@ -78,6 +78,18 @@
           </q-td>
         </template>
 
+        <template #body-cell-lastLogin="props">
+          <q-td
+            :props="props"
+            :class="props.row.lastLogin ? 'text-grey-9' : 'text-grey-6'"
+          >
+            {{ props.value }}
+            <q-tooltip v-if="props.row.lastLogin">
+              {{ formatDateTime(props.row.lastLogin) }}
+            </q-tooltip>
+          </q-td>
+        </template>
+
         <template #body-cell-status="props">
           <q-td :props="props">
             <span
@@ -277,6 +289,14 @@ const collegeColumn = {
   field: row => row.college || '—',
   align: 'left'
 }
+// From the user document the page already reads, so it costs no extra read
+const lastLoginColumn = {
+  name: 'lastLogin',
+  label: 'Last sign-in',
+  field: 'lastLogin',
+  format: lastSignInLabel,
+  align: 'left'
+}
 const statusColumn = {
   name: 'status',
   label: 'Status',
@@ -295,9 +315,36 @@ const activeColumns = computed(() => [
   nameColumn,
   emailColumn,
   ...(ROLES_WITH_COLLEGE.includes(activeRole.value) ? [collegeColumn] : []),
+  lastLoginColumn,
   statusColumn,
   actionsColumn
 ])
+
+const formatDateTime = date =>
+  date.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  })
+
+// "Never", "Just now", "5 min ago", ..., then the date for older sign-ins
+function lastSignInLabel(date) {
+  if (!date) return 'Never'
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} hr${hours === 1 ? '' : 's'} ago`
+  const days = Math.floor(hours / 24)
+  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  })
+}
 
 const filteredUsers = computed(() => {
   const query = (search.value || '').trim().toLowerCase()
@@ -366,7 +413,8 @@ async function loadUsers() {
           email: user.email || '',
           role: user.role || 'faculty',
           college: user.college || '',
-          isActive: !!user.isActive
+          isActive: !!user.isActive,
+          lastLogin: user.lastLogin?.toDate?.() ?? null
         }
       })
       .sort((a, b) => a.name.localeCompare(b.name))
