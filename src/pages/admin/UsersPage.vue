@@ -1,8 +1,25 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg">
-    <h1 class="text-h4 text-weight-bold q-mt-none q-mb-lg text-grey-9">
-      Manage user accounts
-    </h1>
+    <!-- HEADER -->
+    <div class="row items-start justify-between q-col-gutter-md q-mb-lg">
+      <div>
+        <div class="row items-center q-gutter-sm">
+          <q-icon name="manage_accounts" size="32px" class="text-maroon" />
+          <h1 class="text-h4 text-weight-bold q-my-none text-grey-9">
+            Manage User Accounts
+          </h1>
+        </div>
+        <div class="text-subtitle1 text-grey-7 q-mt-xs">
+          Roles, access, and status of every account.
+        </div>
+      </div>
+
+      <div class="row items-center q-gutter-sm">
+        <div v-if="!loading" class="text-body2 text-grey-7 account-summary">
+          {{ accountSummary }}
+        </div>
+      </div>
+    </div>
 
     <div class="row items-center q-gutter-md q-mb-md">
       <q-input
@@ -362,6 +379,17 @@ const filteredUsers = computed(() => {
   })
 })
 
+// Every account, regardless of the search and filters below
+const accountSummary = computed(() => {
+  const total = users.value.length
+  const active = users.value.filter(user => user.isActive).length
+  return [
+    `${total} ${total === 1 ? 'account' : 'accounts'}`,
+    `${active} active`,
+    `${total - active} inactive`
+  ].join(' · ')
+})
+
 const emptyLabel = computed(() => {
   if (search.value) return 'No users match your search.'
   if (statusFilter.value === 'active') return 'No active users in this role.'
@@ -502,6 +530,14 @@ onMounted(loadUsers)
 </script>
 
 <style scoped>
+.text-maroon {
+  color: #800000 !important;
+}
+
+.account-summary {
+  font-weight: 500;
+}
+
 .search-box {
   max-width: 420px;
 }
