@@ -18,6 +18,18 @@
         <div v-if="!loading" class="text-body2 text-grey-7 account-summary">
           {{ accountSummary }}
         </div>
+        <q-btn
+          outline
+          no-caps
+          color="maroon"
+          icon="how_to_reg"
+          label="Account requests"
+          :to="{ name: 'admin-pending-requests' }"
+        >
+          <q-badge v-if="pendingAccounts" color="red" floating>
+            {{ pendingAccounts }}
+          </q-badge>
+        </q-btn>
       </div>
     </div>
 
@@ -261,7 +273,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
@@ -271,6 +283,7 @@ import { COLLEGE_OPTIONS } from '../../data/collegeData'
 import { useAuthStore } from '../../stores/authStore.js'
 import { initialsOf } from '../../utils/initials.js'
 import { setUserActive, updateUserAccount } from '../../services/userService.js'
+import { watchPendingRequests } from '../../services/requestNotificationService.js'
 
 const $q = useQuasar()
 const authStore = useAuthStore()
@@ -527,6 +540,18 @@ async function applyActiveChange() {
 }
 
 onMounted(loadUsers)
+
+// Account requests waiting for approval, live. It's the same query the
+// header's bell already listens to, and Firestore shares one listener
+// between them, so this adds no reads.
+const pendingAccounts = ref(0)
+const stopWatching = watchPendingRequests(
+  permission => permission === 'manageUsers' && authStore.can(permission),
+  counts => {
+    pendingAccounts.value = counts.accounts ?? 0
+  }
+)
+onBeforeUnmount(stopWatching)
 </script>
 
 <style scoped>
