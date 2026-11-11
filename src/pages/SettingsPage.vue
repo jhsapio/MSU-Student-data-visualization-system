@@ -260,14 +260,14 @@ const sections = computed(() =>
   [
     { name: 'profile', label: 'Profile', icon: 'person' },
     { name: 'security', label: 'Account & Security', icon: 'shield' },
-    { name: 'privacy', label: 'Privacy', icon: 'privacy_tip' },
-    { name: 'help', label: 'Help', icon: 'help' },
     {
       name: 'admin',
       label: 'Admin Panel',
       icon: 'admin_panel_settings',
       adminOnly: true
-    }
+    },
+    { name: 'privacy', label: 'Privacy', icon: 'privacy_tip' },
+    { name: 'help', label: 'Help', icon: 'help' }
   ].filter(item => !item.adminOnly || showAdminPanel.value)
 )
 
