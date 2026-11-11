@@ -18,21 +18,24 @@
         </div>
       </div>
 
-      <q-input
-        v-model="search"
-        class="records-search"
-        outlined
-        dense
-        clearable
-        bg-color="white"
-        placeholder="Search colleges"
-        aria-label="Search colleges by name or acronym"
-        autocomplete="off"
-      >
-        <template #prepend>
-          <q-icon name="search" />
-        </template>
-      </q-input>
+      <div class="records-tools">
+        <TermSelect />
+        <q-input
+          v-model="search"
+          class="records-search"
+          outlined
+          dense
+          clearable
+          bg-color="white"
+          placeholder="Search colleges"
+          aria-label="Search colleges by name or acronym"
+          autocomplete="off"
+        >
+          <template #prepend>
+            <q-icon name="search" />
+          </template>
+        </q-input>
+      </div>
     </div>
 
     <div v-if="!filteredColleges.length" class="records-empty">
@@ -101,12 +104,18 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
+import TermSelect from '../components/TermSelect.vue'
 import { colleges, getCollegeSlug } from '../data/collegeData'
-import { getLatestTermSummary } from '../services/studentStatsService'
+import {
+  getTermSummary,
+  getUploadedTerms
+} from '../services/studentStatsService'
 import { useAuthStore } from '../stores/authStore.js'
+import { useTermStore } from '../stores/termStore.js'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -156,14 +165,26 @@ const blend = (hex, amount) =>
 const headerBackground = hex =>
   `linear-gradient(135deg, ${blend(hex, 0.22)} 0%, ${blend(hex, 0.05)} 100%)`
 
-// Students per college in the newest uploaded term, from its summary (one
-// read), so each card matches that college's records page
+// Students per college in the selected term (shared with the Dashboard and
+// the other term pages), from its summary (one read), so each card matches
+// that college's records page
 const loading = ref(true)
 const studentCounts = ref({})
+const termStore = useTermStore()
+const { selectedTerm } = storeToRefs(termStore)
+let requestId = 0
 
-onMounted(async () => {
+async function loadCounts() {
+  const id = ++requestId
+  loading.value = true
   try {
-    const summary = await getLatestTermSummary()
+    const terms = await getUploadedTerms()
+    termStore.keepValid(terms.map(term => term.key))
+    const summary = selectedTerm.value
+      ? await getTermSummary(selectedTerm.value)
+      : null
+    // A newer term was picked while this one loaded
+    if (id !== requestId) return
     currentTermLabel.value = summary?.termLabel ?? ''
     studentCounts.value = Object.fromEntries(
       Object.entries(summary?.colleges ?? {}).map(([label, counts]) => [
@@ -177,9 +198,10 @@ onMounted(async () => {
       message: error.message || 'Unable to load student records.'
     })
   } finally {
-    loading.value = false
+    if (id === requestId) loading.value = false
   }
-})
+}
+watch(selectedTerm, loadCounts, { immediate: true })
 
 function openCollege(college) {
   router.push({
@@ -198,14 +220,22 @@ function openCollege(college) {
   gap: 12px 24px;
 }
 
+.records-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .records-search {
-  width: 100%;
-  max-width: 320px;
+  width: 320px;
+  max-width: 100%;
 }
 
 @media (max-width: 599px) {
+  .records-tools,
   .records-search {
-    max-width: none;
+    width: 100%;
   }
 }
 
