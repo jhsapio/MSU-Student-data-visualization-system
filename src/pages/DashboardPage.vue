@@ -327,11 +327,8 @@
           </div>
 
           <div class="dash-card__body map-body">
-            <img
-              src="@/assets/ph-map.png"
-              alt="Philippines map by region"
-              class="ph-map"
-            />
+            <!-- Hover a region for its count; click it to open its page -->
+            <RegionMap :counts="current.places ?? {}" />
           </div>
 
           <div class="dash-card__footer">
@@ -630,6 +627,7 @@ import {
   Tooltip
 } from 'chart.js'
 import AgeHistogram from '../components/charts/AgeHistogram.vue'
+import RegionMap from '../components/charts/RegionMap.vue'
 import DashboardSearch from '../components/DashboardSearch.vue'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import {
@@ -1357,14 +1355,6 @@ async function downloadSummaryReport(cardName) {
 .map-body {
   align-items: center;
   justify-content: center;
-}
-
-.ph-map {
-  width: 100%;
-  max-width: 280px;
-  height: auto;
-  display: block;
-  margin: 0 auto;
 }
 
 /* Year level horizontal bars */
