@@ -704,6 +704,10 @@ const { selectedTerm } = storeToRefs(termStore)
 watch(termOptions, options =>
   termStore.keepValid(options.map(option => option.value))
 )
+// The Custom Search card searches the term picked above
+watch(selectedTerm, term => {
+  if (term) searchFilters.value = { ...searchFilters.value, term }
+})
 
 const termIndex = computed(() =>
   summaries.value.findIndex(s => s.key === selectedTerm.value)

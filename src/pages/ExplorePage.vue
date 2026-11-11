@@ -176,12 +176,13 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import BreakdownCard from '../components/explore/BreakdownCard.vue'
 import TermTrendCard from '../components/explore/TermTrendCard.vue'
 import { useAuthStore } from '../stores/authStore'
+import { useTermStore } from '../stores/termStore'
 import {
   colleges,
   getCollegeSlug,
@@ -226,6 +227,13 @@ const filters = computed(() => {
   }
   lastFilters = next
   return next
+})
+
+// The term chosen here is the one the other pages show too
+const termStore = useTermStore()
+watchEffect(() => {
+  const term = filters.value.term
+  if (TERMS.some(({ key }) => key === term)) termStore.selectedTerm = term
 })
 
 // The trend's span of terms is kept in the URL next to the filters
