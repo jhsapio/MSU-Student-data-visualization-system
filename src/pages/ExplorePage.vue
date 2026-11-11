@@ -194,6 +194,7 @@ import {
   createFilters,
   filtersFromQuery,
   filtersToQuery,
+  getPreviousPrograms,
   getStudents,
   offSemQuery,
   queryStudents,
@@ -378,7 +379,39 @@ const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
 
 const tableSearch = ref('')
 
-const columns = studentColumns(() => filters.value.term)
+// With Status: Shiftee, a "Shifted From" column after Program shows each
+// shiftee's program in the semester before
+const previousPrograms = ref(new Map())
+const showsShiftees = computed(() => filters.value.status === 'shiftee')
+
+watch(
+  [results, showsShiftees],
+  async ([students, shiftees]) => {
+    previousPrograms.value = new Map()
+    if (!shiftees || !students.length) return
+    const programs = await getPreviousPrograms(students, filters.value.term)
+    if (results.value === students) previousPrograms.value = programs
+  },
+  { immediate: true }
+)
+
+const baseColumns = studentColumns(() => filters.value.term)
+const columns = computed(() => {
+  if (!showsShiftees.value) return baseColumns
+  const shiftedFrom = {
+    name: 'shiftedFrom',
+    label: 'Shifted From',
+    field: row => previousPrograms.value.get(row.studentId) ?? '—',
+    align: 'left',
+    sortable: true
+  }
+  const after = baseColumns.findIndex(column => column.name === 'program') + 1
+  return [
+    ...baseColumns.slice(0, after),
+    shiftedFrom,
+    ...baseColumns.slice(after)
+  ]
+})
 
 function exportCsv() {
   exportStudentsCsv(results.value, `students-${filters.value.term}.csv`)
