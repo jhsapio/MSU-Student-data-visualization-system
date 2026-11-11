@@ -29,6 +29,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../firebase/config.js'
 import { useAuthStore } from '../stores/authStore.js'
+import { useTermStore } from '../stores/termStore.js'
 import {
   getCollegeSlug,
   getCollegeBySlug,
@@ -90,6 +91,15 @@ export async function loadTerms() {
   )
   CURRENT_TERM = TERMS[0]?.key ?? null
   return TERMS
+}
+
+// The term a page opens on: the one picked on the Dashboard (shared by every
+// term page, see stores/termStore.js) while it's an uploaded term, or else
+// the newest
+function selectedTerm() {
+  const term = useTermStore().selectedTerm
+  const uploaded = !TERMS.length || TERMS.some(({ key }) => key === term)
+  return term && uploaded ? term : CURRENT_TERM
 }
 
 // ---- Records ----
@@ -489,7 +499,7 @@ const matchesStatus = (student, status) =>
 // Faculty's college filter is always their own college (see scopedCollege())
 export const createFilters = (overrides = {}) =>
   withScope({
-    term: CURRENT_TERM,
+    term: selectedTerm(),
     college: null,
     department: null,
     program: null,
@@ -561,7 +571,9 @@ export async function countByTerm(filters) {
 
 // ---- URL query <-> filters ----
 // Filters live in the Explore page's URL so results can be bookmarked and
-// shared. Unset filters (and the current term) are left out.
+// shared. Unset filters are left out; the term is always kept, so a link
+// opens the same term for everyone. A link without one (e.g. the sidebar's)
+// opens the selected term.
 const NUMBER_FILTERS = ['yearLevel', 'ageMin', 'ageMax']
 
 export function filtersFromQuery(query) {
@@ -582,7 +594,7 @@ export function filtersFromQuery(query) {
   // Before the terms load, keep the URL's term; queryStudents() falls back
   // to the newest term if it isn't an uploaded one
   if (TERMS.length && !TERMS.some(term => term.key === filters.term)) {
-    filters.term = CURRENT_TERM
+    filters.term = selectedTerm()
   }
   // A URL can't widen a Faculty user's college
   return withScope(filters)
@@ -591,7 +603,7 @@ export function filtersFromQuery(query) {
 export function filtersToQuery(filters) {
   const query = {}
   for (const [key, value] of Object.entries(filters)) {
-    if (value == null || (key === 'term' && value === CURRENT_TERM)) continue
+    if (value == null) continue
     query[key] = String(value)
   }
   return query
