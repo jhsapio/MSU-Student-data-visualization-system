@@ -1,22 +1,40 @@
-// The PSGC places from psgc.js, with `studentCount` from the newest uploaded
-// term's summary (studentStats, see studentStatsService.js) instead of
-// psgc.js's mock weights. The student lists (getPlaceStudents) read the
-// newest term's uploaded records (studentData.js).
+// The PSGC places from psgc.js, with `studentCount` from the selected term's
+// summary (studentStats, see studentStatsService.js) instead of psgc.js's
+// mock weights. The student lists (getPlaceStudents) read that term's
+// uploaded records (studentData.js). The selected term is the one picked on
+// the Dashboard or the Address pages (stores/termStore.js), or the newest.
 //
 // Barangays come from each uploaded record's Barangay column, matched to the
 // PSGC barangay list by name, so counts and lists agree.
 
 import * as psgc from './psgc'
 import { createFilters, queryStudents } from './studentData'
-import { getLatestTermSummary } from '../services/studentStatsService'
+import {
+  getTermSummary,
+  getUploadedTerms
+} from '../services/studentStatsService'
+import { useTermStore } from '../stores/termStore'
 
 export { getPlaceRoute, PLACE_TYPE_LABELS, PLACE_TYPE_ICONS } from './psgc'
 
+// The term the Address pages show: { key, label }, or null before any upload
+export async function getAddressTerm() {
+  const terms = await getUploadedTerms()
+  const termStore = useTermStore()
+  termStore.keepValid(terms.map(term => term.key))
+  return terms.find(term => term.key === termStore.selectedTerm) ?? null
+}
+
+async function getAddressSummary() {
+  const term = await getAddressTerm()
+  return term ? getTermSummary(term.key) : null
+}
+
 // Students per PSGC code (region, province/independent city, and
-// city/municipality) in the newest uploaded term, from its summary
-// (studentStats, one read for the whole session): Map<code, count>
+// city/municipality) in the selected term, from its summary (studentStats,
+// one read per term for the whole session): Map<code, count>
 export async function getPlaceCounts() {
-  const summary = await getLatestTermSummary()
+  const summary = await getAddressSummary()
   return new Map(Object.entries(summary?.places ?? {}))
 }
 
@@ -26,9 +44,9 @@ const barangayKey = (parentCode, name) =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '')}`
 
-// Students per barangay in the newest uploaded term, keyed by barangayKey()
+// Students per barangay in the selected term, keyed by barangayKey()
 async function getBarangayCounts() {
-  const summary = await getLatestTermSummary()
+  const summary = await getAddressSummary()
   const counts = new Map()
   for (const [key, count] of Object.entries(summary?.barangays ?? {})) {
     const [parentCode, ...name] = key.split('|')
@@ -70,13 +88,13 @@ export const getCityMunicipality = (regionCode, provinceCode, code) =>
 // `barangayName`: { barangays, students }. A student's barangay is the one
 // in their uploaded record, matched to the PSGC list by name; when it isn't
 // on the list, the record's own text is kept with no code.
-async function getCityBarangays(regionCode, provinceCode, code) {
+async function getCityBarangays(regionCode, provinceCode, code, term) {
   const filters = provinceCode
     ? { region: regionCode, division: provinceCode, city: code }
     : { region: regionCode, division: code }
   const [barangays, students] = await Promise.all([
     psgc.getBarangays(regionCode, provinceCode, code),
-    queryStudents(createFilters(filters))
+    queryStudents(createFilters({ ...filters, term }))
   ])
   const byName = new Map(
     barangays.map(barangay => [barangayKey(code, barangay.name), barangay])
@@ -119,11 +137,15 @@ export async function getPlaceStudents({
   city = null,
   barangay = null
 }) {
+  const term = (await getAddressTerm())?.key
+  if (!term) return []
+
   if (city || barangay) {
     const { students } = await getCityBarangays(
       region,
       city ? division : null,
-      city ?? division
+      city ?? division,
+      term
     )
     return barangay
       ? students.filter(student => student.barangayCode === barangay)
@@ -133,7 +155,9 @@ export async function getPlaceStudents({
   // A region or province: look up the barangays of each city/municipality
   // its students live in (provinceCode is null when the place has no
   // province, like an independent city)
-  const students = await queryStudents(createFilters({ region, division }))
+  const students = await queryStudents(
+    createFilters({ region, division, term })
+  )
   const parents = new Map()
   for (const student of students) {
     const key = student.cityCode ?? student.divisionCode
@@ -147,7 +171,10 @@ export async function getPlaceStudents({
   }
   const groups = await Promise.all(
     [...parents.values()].map(async parent => {
-      const { students: withBarangays } = await getCityBarangays(...parent)
+      const { students: withBarangays } = await getCityBarangays(
+        ...parent,
+        term
+      )
       return withBarangays
     })
   )
