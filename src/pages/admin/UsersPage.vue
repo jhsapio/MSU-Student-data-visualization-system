@@ -135,6 +135,18 @@
 
         <template #body-cell-actions="props">
           <q-td :props="props">
+            <q-btn
+              flat
+              round
+              dense
+              size="sm"
+              color="grey-8"
+              icon="visibility"
+              aria-label="View details"
+              @click.stop="openDetails(props.row)"
+            >
+              <q-tooltip>View details</q-tooltip>
+            </q-btn>
             <div v-if="isProtected(props.row)" class="protected-pill">
               <q-icon name="lock_outline" size="14px" />
               <span>You</span>
