@@ -6,7 +6,8 @@
       <div>
         <h1 class="text-h4 text-weight-bold q-my-none text-grey-9">Settings</h1>
         <div class="text-subtitle1 text-grey-7">
-          Manage your profile, security, and account information.
+          Manage your profile and account security, and see how your data is
+          handled and how to use the system.
         </div>
       </div>
     </div>
