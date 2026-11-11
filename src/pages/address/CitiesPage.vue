@@ -45,6 +45,7 @@
         v-if="division"
         class="col-auto column items-end q-gutter-y-sm q-ml-md"
       >
+        <TermSelect />
         <q-badge color="maroon" text-color="white" class="total-badge">
           Total: {{ formatNumber(division.studentCount) }} students
         </q-badge>
@@ -247,7 +248,10 @@ import {
 } from 'chart.js'
 import BarangayTable from '../../components/address/BarangayTable.vue'
 import StudentListDialog from '../../components/address/StudentListDialog.vue'
+import { storeToRefs } from 'pinia'
+import TermSelect from '../../components/TermSelect.vue'
 import { useAuthStore } from '../../stores/authStore'
+import { useTermStore } from '../../stores/termStore'
 import {
   getRegion,
   getRegionChildren,
@@ -326,9 +330,15 @@ async function load() {
   loading.value = false
 }
 
-watch(() => [route.params.region, route.params.division], load, {
-  immediate: true
-})
+// Reloads when the term changes (TermSelect, shared with the Dashboard)
+const { selectedTerm } = storeToRefs(useTermStore())
+watch(
+  () => [route.params.region, route.params.division, selectedTerm.value],
+  load,
+  {
+    immediate: true
+  }
+)
 
 const childLabel = computed(() =>
   division.value?.type === 'independent-city'

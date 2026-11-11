@@ -19,9 +19,17 @@
 // admin-only `deletedStudents` archive.
 
 import { reactive } from 'vue'
-import { collection, getDocs, query, where } from 'firebase/firestore'
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  where
+} from 'firebase/firestore'
 import { db } from '../firebase/config.js'
 import { useAuthStore } from '../stores/authStore.js'
+import { useTermStore } from '../stores/termStore.js'
 import {
   getCollegeSlug,
   getCollegeBySlug,
@@ -31,8 +39,14 @@ import {
 } from './collegeData'
 import { getBarangays, getSearchIndex } from './psgc'
 import { getUploadedTerms } from '../services/studentStatsService.js'
-import { saveStudentEdits } from '../services/studentRecordService.js'
-import { updateStoppedAfterEdit } from '../services/stoppedStudentService.js'
+import {
+  saveStudentEdits,
+  studentDocumentId
+} from '../services/studentRecordService.js'
+import {
+  previousTermKey,
+  updateStoppedAfterEdit
+} from '../services/stoppedStudentService.js'
 
 export const SEXES = ['Male', 'Female']
 export { YEAR_LEVELS }
@@ -77,6 +91,15 @@ export async function loadTerms() {
   )
   CURRENT_TERM = TERMS[0]?.key ?? null
   return TERMS
+}
+
+// The term a page opens on: the one picked on the Dashboard (shared by every
+// term page, see stores/termStore.js) while it's an uploaded term, or else
+// the newest
+function selectedTerm() {
+  const term = useTermStore().selectedTerm
+  const uploaded = !TERMS.length || TERMS.some(({ key }) => key === term)
+  return term && uploaded ? term : CURRENT_TERM
 }
 
 // ---- Records ----
@@ -188,6 +211,37 @@ export async function getStudents(
       (includeStopped || student.stopped !== true) &&
       !deletedStudents.has(studentRecordKey(termKey, student.id))
   )
+}
+
+// ---- Shiftees ----
+// The program each shiftee among `students` (all of `term`) was in the
+// semester before: Map<studentId, programLabel>. One read per shiftee,
+// cached for the session. A shiftee with no record that term (not uploaded),
+// or one the user can't read (Faculty, from another college), is left out.
+const previousProgramCache = new Map()
+
+export async function getPreviousPrograms(students, term) {
+  const previous = previousTermKey(term)
+  const entries = await Promise.all(
+    students
+      .filter(student => student.enrollmentStatus === 'Shiftee')
+      .map(async ({ studentId }) => {
+        const docId = studentDocumentId(previous, studentId)
+        if (!previousProgramCache.has(docId)) {
+          previousProgramCache.set(
+            docId,
+            getDoc(doc(db, 'students', docId))
+              .then(snapshot =>
+                snapshot.exists() ? snapshot.data().programLabel : null
+              )
+              .catch(() => null)
+          )
+        }
+        const program = await previousProgramCache.get(docId)
+        return program ? [studentId, program] : null
+      })
+  )
+  return new Map(entries.filter(Boolean))
 }
 
 // Validates a Records edit and saves it for every user. `actor` ({ name,
@@ -445,7 +499,7 @@ const matchesStatus = (student, status) =>
 // Faculty's college filter is always their own college (see scopedCollege())
 export const createFilters = (overrides = {}) =>
   withScope({
-    term: CURRENT_TERM,
+    term: selectedTerm(),
     college: null,
     department: null,
     program: null,
@@ -517,7 +571,9 @@ export async function countByTerm(filters) {
 
 // ---- URL query <-> filters ----
 // Filters live in the Explore page's URL so results can be bookmarked and
-// shared. Unset filters (and the current term) are left out.
+// shared. Unset filters are left out; the term is always kept, so a link
+// opens the same term for everyone. A link without one (e.g. the sidebar's)
+// opens the selected term.
 const NUMBER_FILTERS = ['yearLevel', 'ageMin', 'ageMax']
 
 export function filtersFromQuery(query) {
@@ -538,7 +594,7 @@ export function filtersFromQuery(query) {
   // Before the terms load, keep the URL's term; queryStudents() falls back
   // to the newest term if it isn't an uploaded one
   if (TERMS.length && !TERMS.some(term => term.key === filters.term)) {
-    filters.term = CURRENT_TERM
+    filters.term = selectedTerm()
   }
   // A URL can't widen a Faculty user's college
   return withScope(filters)
@@ -547,7 +603,7 @@ export function filtersFromQuery(query) {
 export function filtersToQuery(filters) {
   const query = {}
   for (const [key, value] of Object.entries(filters)) {
-    if (value == null || (key === 'term' && value === CURRENT_TERM)) continue
+    if (value == null) continue
     query[key] = String(value)
   }
   return query

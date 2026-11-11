@@ -176,12 +176,13 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import BreakdownCard from '../components/explore/BreakdownCard.vue'
 import TermTrendCard from '../components/explore/TermTrendCard.vue'
 import { useAuthStore } from '../stores/authStore'
+import { useTermStore } from '../stores/termStore'
 import {
   colleges,
   getCollegeSlug,
@@ -194,6 +195,7 @@ import {
   createFilters,
   filtersFromQuery,
   filtersToQuery,
+  getPreviousPrograms,
   getStudents,
   offSemQuery,
   queryStudents,
@@ -225,6 +227,13 @@ const filters = computed(() => {
   }
   lastFilters = next
   return next
+})
+
+// The term chosen here is the one the other pages show too
+const termStore = useTermStore()
+watchEffect(() => {
+  const term = filters.value.term
+  if (TERMS.some(({ key }) => key === term)) termStore.selectedTerm = term
 })
 
 // The trend's span of terms is kept in the URL next to the filters
@@ -378,7 +387,39 @@ const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
 
 const tableSearch = ref('')
 
-const columns = studentColumns(() => filters.value.term)
+// With Status: Shiftee, a "Shifted From" column after Program shows each
+// shiftee's program in the semester before
+const previousPrograms = ref(new Map())
+const showsShiftees = computed(() => filters.value.status === 'shiftee')
+
+watch(
+  [results, showsShiftees],
+  async ([students, shiftees]) => {
+    previousPrograms.value = new Map()
+    if (!shiftees || !students.length) return
+    const programs = await getPreviousPrograms(students, filters.value.term)
+    if (results.value === students) previousPrograms.value = programs
+  },
+  { immediate: true }
+)
+
+const baseColumns = studentColumns(() => filters.value.term)
+const columns = computed(() => {
+  if (!showsShiftees.value) return baseColumns
+  const shiftedFrom = {
+    name: 'shiftedFrom',
+    label: 'Shifted From',
+    field: row => previousPrograms.value.get(row.studentId) ?? '—',
+    align: 'left',
+    sortable: true
+  }
+  const after = baseColumns.findIndex(column => column.name === 'program') + 1
+  return [
+    ...baseColumns.slice(0, after),
+    shiftedFrom,
+    ...baseColumns.slice(after)
+  ]
+})
 
 function exportCsv() {
   exportStudentsCsv(results.value, `students-${filters.value.term}.csv`)

@@ -207,13 +207,14 @@
 // Sem on Custom Search opens this page with the same filters, and choosing
 // another status here goes back. The filters live in the URL without the
 // status, which is always Off Sem here.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import BreakdownCard from '../components/explore/BreakdownCard.vue'
 import TermTrendCard from '../components/explore/TermTrendCard.vue'
 import OffSemAccessCard from '../components/explore/OffSemAccessCard.vue'
 import { useAuthStore } from '../stores/authStore'
+import { useTermStore } from '../stores/termStore'
 import {
   colleges,
   getCollegeSlug,
@@ -257,6 +258,13 @@ const filters = computed(() => {
   }
   lastFilters = next
   return next
+})
+
+// The term chosen here is the one the other pages show too
+const termStore = useTermStore()
+watchEffect(() => {
+  const term = filters.value.term
+  if (TERMS.some(({ key }) => key === term)) termStore.selectedTerm = term
 })
 
 const span = computed(() => spanFromQuery(route.query.span))

@@ -34,6 +34,7 @@
         v-if="region"
         class="col-auto column items-end q-gutter-y-sm q-ml-md"
       >
+        <TermSelect />
         <q-badge color="maroon" text-color="white" class="total-badge">
           Total: {{ formatNumber(region.studentCount) }} students
         </q-badge>
@@ -198,7 +199,10 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StudentListDialog from '../../components/address/StudentListDialog.vue'
+import { storeToRefs } from 'pinia'
+import TermSelect from '../../components/TermSelect.vue'
 import { useAuthStore } from '../../stores/authStore'
+import { useTermStore } from '../../stores/termStore'
 import { getRegion, getRegionChildren } from '../../data/addressData.js'
 
 const route = useRoute()
@@ -260,7 +264,11 @@ async function load() {
   loading.value = false
 }
 
-watch(() => route.params.region, load, { immediate: true })
+// Reloads when the term changes (TermSelect, shared with the Dashboard)
+const { selectedTerm } = storeToRefs(useTermStore())
+watch(() => [route.params.region, selectedTerm.value], load, {
+  immediate: true
+})
 
 const columns = [
   {

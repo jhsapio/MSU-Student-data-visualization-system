@@ -45,6 +45,8 @@
           {{ college.label }}
         </span>
         <div class="text-h5 text-weight-bold">{{ college.name }}</div>
+        <q-space />
+        <TermSelect />
       </div>
 
       <q-banner
@@ -113,15 +115,6 @@
           class="q-mb-md"
         >
           <div class="filters">
-            <q-select
-              v-model="term"
-              :options="termOptions"
-              emit-value
-              map-options
-              outlined
-              dense
-              label="Term"
-            />
             <q-select
               v-model="department"
               :options="departmentOptions"
@@ -353,7 +346,7 @@
                 dense
                 readonly
                 label="School Year"
-                hint="Set by the Term filter"
+                hint="Set by the selected term"
               />
               <q-input
                 :model-value="
@@ -363,7 +356,7 @@
                 dense
                 readonly
                 label="Semester"
-                hint="Set by the Term filter"
+                hint="Set by the selected term"
               />
               <q-input
                 v-model.number="editForm.gpa"
@@ -482,7 +475,10 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRoute } from 'vue-router'
+import { storeToRefs } from 'pinia'
+import TermSelect from '../../components/TermSelect.vue'
 import { useAuthStore } from '../../stores/authStore.js'
+import { useTermStore } from '../../stores/termStore.js'
 import {
   COLLEGE_OPTIONS,
   getCollegeBySlug,
@@ -491,14 +487,12 @@ import {
 } from '../../data/collegeData'
 import { getBarangays, getSearchIndex } from '../../data/psgc'
 import {
-  CURRENT_TERM,
   AGE_LIMITS,
   END_STATUSES,
   SEXES,
   TERMS,
   YEAR_LEVELS,
   createFilters,
-  loadTerms,
   queryStudents,
   endStatusOf,
   updateStudent
@@ -533,11 +527,9 @@ const actor = () => ({
 })
 
 // ---- Filters ----
-const term = ref(CURRENT_TERM)
-// Show the newest uploaded term once the terms load
-loadTerms().then(() => {
-  if (!term.value) term.value = CURRENT_TERM
-})
+// The term picked on the Dashboard and the other term pages (TermSelect
+// above changes it for all of them)
+const { selectedTerm: term } = storeToRefs(useTermStore())
 const department = ref(null)
 const program = ref(null)
 const yearLevel = ref(null)
@@ -716,10 +708,6 @@ watch(
       editForm.value.barangayName = ''
     }
   }
-)
-
-const termOptions = computed(() =>
-  TERMS.map(t => ({ label: t.label, value: t.key }))
 )
 
 const yearLevelOptions = YEAR_LEVELS.map((label, i) => ({

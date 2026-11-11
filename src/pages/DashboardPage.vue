@@ -327,11 +327,8 @@
           </div>
 
           <div class="dash-card__body map-body">
-            <img
-              src="@/assets/ph-map.png"
-              alt="Philippines map by region"
-              class="ph-map"
-            />
+            <!-- Hover a region for its count; click it to open its page -->
+            <RegionMap :counts="current.places ?? {}" />
           </div>
 
           <div class="dash-card__footer">
@@ -610,6 +607,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import { colleges as collegeData } from '../data/collegeData'
 import { studentStatus } from '../data/statusData'
 import { CORE_AGE_RANGE, getAgeStats } from '../data/ageData'
@@ -621,6 +619,7 @@ import {
   estimateMedian
 } from '../utils/termSummary'
 import { useAuthStore } from '../stores/authStore'
+import { useTermStore } from '../stores/termStore'
 import { Bar } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -630,6 +629,7 @@ import {
   Tooltip
 } from 'chart.js'
 import AgeHistogram from '../components/charts/AgeHistogram.vue'
+import RegionMap from '../components/charts/RegionMap.vue'
 import DashboardSearch from '../components/DashboardSearch.vue'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import {
@@ -697,11 +697,16 @@ const hasData = computed(() => summaries.value.length > 0)
 const termOptions = computed(() =>
   summaries.value.map(s => ({ label: s.termLabel || s.key, value: s.key }))
 )
-const selectedTerm = ref(null)
-watch(termOptions, options => {
-  if (!options.some(o => o.value === selectedTerm.value)) {
-    selectedTerm.value = options[0]?.value ?? null
-  }
+// Shared with the other term pages (stores/termStore.js), so coming back to
+// the dashboard keeps the term picked before
+const termStore = useTermStore()
+const { selectedTerm } = storeToRefs(termStore)
+watch(termOptions, options =>
+  termStore.keepValid(options.map(option => option.value))
+)
+// The Custom Search card searches the term picked above
+watch(selectedTerm, term => {
+  if (term) searchFilters.value = { ...searchFilters.value, term }
 })
 
 const termIndex = computed(() =>
@@ -1357,14 +1362,6 @@ async function downloadSummaryReport(cardName) {
 .map-body {
   align-items: center;
   justify-content: center;
-}
-
-.ph-map {
-  width: 100%;
-  max-width: 280px;
-  height: auto;
-  display: block;
-  margin: 0 auto;
 }
 
 /* Year level horizontal bars */

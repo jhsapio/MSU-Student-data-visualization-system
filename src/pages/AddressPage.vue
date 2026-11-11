@@ -17,13 +17,12 @@
         </div>
       </div>
 
-      <q-badge
-        color="maroon"
-        text-color="white"
-        class="total-badge col-auto q-ml-md"
-      >
-        Total: {{ formattedTotal }} students
-      </q-badge>
+      <div class="col-auto column items-end q-gutter-y-sm q-ml-md">
+        <TermSelect />
+        <q-badge color="maroon" text-color="white" class="total-badge">
+          Total: {{ formattedTotal }} students
+        </q-badge>
+      </div>
     </div>
 
     <NoDataBanner
@@ -195,11 +194,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import StudentListDialog from '../components/address/StudentListDialog.vue'
 import NoDataBanner from '../components/NoDataBanner.vue'
+import TermSelect from '../components/TermSelect.vue'
 import { useAuthStore } from '../stores/authStore'
+import { useTermStore } from '../stores/termStore'
 import { getLatestTermSummary } from '../services/studentStatsService'
 import {
   getRegions,
@@ -244,10 +246,14 @@ const formatNumber = n => n.toLocaleString('en-US')
 const loading = ref(true)
 const regions = ref([])
 
-onMounted(async () => {
+// Reloads when the term changes (TermSelect, shared with the Dashboard)
+const { selectedTerm } = storeToRefs(useTermStore())
+async function load() {
+  loading.value = true
   regions.value = await getRegions()
   loading.value = false
-})
+}
+watch(selectedTerm, load, { immediate: true })
 
 const total = computed(() =>
   regions.value.reduce((sum, region) => sum + region.studentCount, 0)

@@ -103,13 +103,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useQuasar } from 'quasar'
-import {
-  CURRENT_TERM,
-  TERMS,
-  loadTerms,
-  scopedCollege
-} from '../../data/studentData'
-import { getPlaceStudents } from '../../data/addressData'
+import { scopedCollege } from '../../data/studentData'
+import { getAddressTerm, getPlaceStudents } from '../../data/addressData'
 import {
   exportStudentsCsv,
   homeLabel,
@@ -139,9 +134,9 @@ const loading = ref(false)
 const loadError = ref(false)
 const search = ref('')
 
-// The newest uploaded term (the place lists show its students)
-loadTerms()
-const termLabel = computed(() => TERMS[0]?.label ?? '')
+// The term the list is for: the one the Address pages show
+const term = ref(null)
+const termLabel = computed(() => term.value?.label ?? '')
 
 const subtitle = computed(() => {
   if (loading.value) return `Loading · ${termLabel.value}`
@@ -155,6 +150,7 @@ async function load() {
   loadError.value = false
   loading.value = true
   try {
+    term.value = await getAddressTerm()
     students.value = [...(await getPlaceStudents(props.filters))].sort(
       (a, b) =>
         a.lastName.localeCompare(b.lastName) ||
@@ -205,7 +201,7 @@ function exportCsv() {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-  exportStudentsCsv(students.value, `students-${slug}-${CURRENT_TERM}.csv`)
+  exportStudentsCsv(students.value, `students-${slug}-${term.value?.key}.csv`)
 }
 </script>
 
