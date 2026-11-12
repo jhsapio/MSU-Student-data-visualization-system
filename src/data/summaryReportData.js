@@ -19,7 +19,7 @@ import {
   getProgramBySlug
 } from './collegeData'
 import { GPA_RANGES } from './gpaData'
-import { SEXES } from './studentData'
+import { END_STATUSES, SEXES } from './studentData'
 import {
   getLatestTermSummary,
   getTermSummary,
@@ -30,6 +30,12 @@ const usesAddress = filters => !!filters.region
 
 // Report parts the summaries can't provide for these filters, with why
 export function summaryUnavailable(key, filters) {
+  // Graduates are counted for the whole term only, not per program or sex
+  if (key === 'graduates') return 'Needs individual student records'
+  // Enrollment status, standing, and end status are kept for the whole term
+  if (key === 'status' && (usesAddress(filters) || filters.college)) {
+    return 'Not available with a college or address filter'
+  }
   if (usesAddress(filters)) {
     const academicOnly = ['academic', 'yearLevel', 'sex', 'ageGroup', 'grades']
     return academicOnly.includes(key)
@@ -248,8 +254,35 @@ export async function loadSummaryReport(filters) {
       gpa: gradeRows(node, 'gpa'),
       cgpa: gradeRows(node, 'cgpa')
     },
+    // The whole term's counts (see summaryUnavailable()); retention needs
+    // each student's program and year, which the summary doesn't keep
+    status: filters.college
+      ? null
+      : {
+          enrollmentStatus: countRows(summary?.enrollmentStatus),
+          standing: countRows(summary?.standing, ['Regular', 'Irregular']),
+          endStatus: countRows(summary?.endStatus, END_STATUSES),
+          retention: undefined
+        },
+    graduates: [],
     names: {}
   }
+}
+
+// Rows { id, label, total } from a summary's { label: count } map: the
+// labels in `order` first, then the most common
+function countRows(counts = {}, order = []) {
+  const rank = label =>
+    order.includes(label) ? order.indexOf(label) : order.length
+  return Object.entries(counts)
+    .filter(([, total]) => total > 0)
+    .map(([label, total]) => ({ id: label, label, total }))
+    .sort(
+      (a, b) =>
+        rank(a.label) - rank(b.label) ||
+        b.total - a.total ||
+        a.label.localeCompare(b.label)
+    )
 }
 
 // Students matching the filters in each uploaded term, oldest first:

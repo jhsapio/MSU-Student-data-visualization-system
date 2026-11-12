@@ -270,12 +270,16 @@ import { downloadReportPdf } from '../data/reportPdf'
 import { GPA_FIELDS, getGpaDistribution } from '../data/gpaData'
 import { logActivity } from '../services/activityLogService.js'
 import {
+  END_STATUSES,
+  OFF_SEM_STATUS,
   SEXES,
   createFilters,
+  endStatusOf,
   loadTerms,
   queryStudents,
   countByTerm
 } from '../data/studentData'
+import { countExpectedToReturn } from '../services/stoppedStudentService.js'
 import {
   breakdown,
   topWithOthers,
@@ -380,22 +384,19 @@ const PARTS = [
     label: 'Academic Performance (GPA and CGPA)',
     note: () => 'Students per GPA and CGPA range'
   },
-  // Not in the student records yet: listed, but left unchecked by default
   {
     key: 'status',
     label: 'Enrollment Status (Retention)',
-    note: () => 'No data yet',
-    pending: true
+    note: () => 'Status, standing, end of semester, retention'
   },
   {
     key: 'graduates',
     label: 'Graduates',
-    note: () => 'No data yet',
-    pending: true
+    note: () => 'Per program, male and female'
   }
 ]
 
-const included = ref(PARTS.filter(part => !part.pending).map(part => part.key))
+const included = ref(PARTS.map(part => part.key))
 
 // Why a part can't be included with filters `f`, or null if it can
 function unavailableReason(part, f) {
@@ -515,25 +516,181 @@ function buildSections(snapshot, wanted, source) {
     }
   }
 
-  // Not in the student records yet — listed so the report is complete, and
-  // filled in once the upload provides these fields
   if (has('status')) {
-    sections.push({
-      key: 'status',
-      title: 'Enrollment Status (Retention)',
-      pending:
-        'Will show enrolled, continuing, shiftee, transferee, and LOA students once student records include an enrollment status. Off sem students have their own page: choose Status: Off Sem on Custom Search.'
-    })
+    const { status } = source
+    sections.push(
+      {
+        key: 'enrollmentStatus',
+        title: 'Students by Enrollment Status',
+        columnLabel: 'Enrollment Status',
+        rows: status.enrollmentStatus
+      },
+      {
+        key: 'standing',
+        title: 'Regular and Irregular Students',
+        columnLabel: 'Standing',
+        chart: 'doughnut',
+        colors: STANDING_COLORS,
+        rows: status.standing
+      },
+      {
+        key: 'endStatus',
+        title: 'Students by Status at End of Semester',
+        columnLabel: 'Status',
+        rows: status.endStatus
+      },
+      retentionSection(snapshot, status.retention)
+    )
   }
   if (has('graduates')) {
+    const rows = source.graduates
+    const sum = index =>
+      rows.reduce((total, row) => total + row.values[index], 0)
     sections.push({
       key: 'graduates',
-      title: 'Graduates',
-      pending:
-        'Will show graduates per college and program once student records include graduation status.'
+      title: 'Graduates by Program',
+      columnLabel: 'Program',
+      columns: ['College', 'Male', 'Female', 'Total'],
+      rows,
+      totalRow: rows.length ? ['', sum(1), sum(2), sum(3)] : null,
+      emptyNote: 'None of these students graduated this term.'
     })
   }
   return sections
+}
+
+const STANDING_COLORS = ['#800000', '#d97706']
+
+// Of the students expected back next semester (not graduated, not on LOA,
+// not in their program's last semester; the same rule as Off Sem), how
+// many enrolled again. `retention` is { returned, offSem }, null while the
+// next semester isn't uploaded, or undefined when the source can't tell
+// (the summary report).
+function retentionSection(snapshot, retention) {
+  const section = {
+    key: 'retention',
+    title: 'Retention to the Next Semester',
+    columnLabel: 'Students',
+    columns: ['Count']
+  }
+  if (retention === undefined) {
+    return { ...section, pending: 'It needs the individual student records.' }
+  }
+  if (snapshot.status) {
+    return {
+      ...section,
+      pending:
+        'Not available with a Status filter. Clear the Status filter to see it.'
+    }
+  }
+  if (retention === null) {
+    return {
+      ...section,
+      pending: 'Available once the next semester’s records are uploaded.'
+    }
+  }
+  const { returned, offSem } = retention
+  const expected = returned + offSem
+  return {
+    ...section,
+    rows: [
+      {
+        id: 'expected',
+        label: 'Expected back next semester',
+        values: [expected]
+      },
+      { id: 'returned', label: 'Enrolled next semester', values: [returned] },
+      {
+        id: 'offSem',
+        label: 'Did not enroll (off sem)',
+        values: [offSem]
+      },
+      {
+        id: 'rate',
+        label: 'Retention rate',
+        values: [
+          expected ? `${((returned / expected) * 100).toFixed(1)}%` : '—'
+        ]
+      }
+    ]
+  }
+}
+
+// Rows { id, label, total } counting `students` by `value(student)`: the
+// labels in `order` first, then the most common
+function countBy(students, value, order = []) {
+  const counts = new Map()
+  for (const student of students) {
+    const label = value(student) || 'Not stated'
+    counts.set(label, (counts.get(label) ?? 0) + 1)
+  }
+  const rank = label =>
+    order.includes(label) ? order.indexOf(label) : order.length
+  return [...counts]
+    .map(([label, total]) => ({ id: label, label, total }))
+    .sort(
+      (a, b) =>
+        rank(a.label) - rank(b.label) ||
+        b.total - a.total ||
+        a.label.localeCompare(b.label)
+    )
+}
+
+// The enrollment status part from the individual records
+async function recordStatus(snapshot, students) {
+  const [offSem, returned] = await Promise.all([
+    // Off sem students are left out of `students`; the same filters find them
+    queryStudents({ ...snapshot, status: OFF_SEM_STATUS }),
+    countExpectedToReturn(students, snapshot.term)
+  ])
+  return {
+    enrollmentStatus: countBy(students, student => student.enrollmentStatus),
+    standing: countBy(students, student => student.standing, [
+      'Regular',
+      'Irregular'
+    ]),
+    endStatus: countBy(students, endStatusOf, END_STATUSES),
+    retention: returned === null ? null : { returned, offSem: offSem.length }
+  }
+}
+
+// Graduates per program, by college then most graduates first:
+// [{ id, label: program, values: [college, male, female, total] }]
+function graduateRows(students) {
+  const groups = new Map()
+  for (const student of students) {
+    if (endStatusOf(student) !== 'Graduated') continue
+    const id = `${student.collegeLabel}|${student.programSlug}`
+    let group = groups.get(id)
+    if (!group) {
+      group = {
+        id,
+        label: student.programLabel || 'Not stated',
+        college: student.collegeLabel || '—',
+        male: 0,
+        female: 0
+      }
+      groups.set(id, group)
+    }
+    group[student.sex === 'Male' ? 'male' : 'female']++
+  }
+  return [...groups.values()]
+    .sort(
+      (a, b) =>
+        a.college.localeCompare(b.college) ||
+        b.male + b.female - (a.male + a.female) ||
+        a.label.localeCompare(b.label)
+    )
+    .map(group => ({
+      id: group.id,
+      label: group.label,
+      values: [
+        group.college,
+        group.male,
+        group.female,
+        group.male + group.female
+      ]
+    }))
 }
 
 async function generate() {
@@ -571,7 +728,7 @@ async function generateAndShow() {
 
 // Where a report's numbers come from:
 // { total, male, female, averageAge, rows(category), gpaRows(field), trend,
-//   filterItems }. `male`/`female` are null and `averageAge` undefined when
+//   status, graduates, filterItems } (status: see recordStatus()). `male`/`female` are null and `averageAge` undefined when
 // the source can't tell them (the summary report with some filters).
 
 // The individual student records
@@ -581,7 +738,12 @@ async function loadRecordSource(snapshot, wanted) {
     wanted.includes('trend') ? countByTerm(snapshot) : []
   ])
   const count = sex => students.filter(student => student.sex === sex).length
+  const status = wanted.includes('status')
+    ? await recordStatus(snapshot, students)
+    : null
   return {
+    status,
+    graduates: wanted.includes('graduates') ? graduateRows(students) : [],
     total: students.length,
     male: count('Male'),
     female: count('Female'),
