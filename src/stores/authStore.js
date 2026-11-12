@@ -9,6 +9,7 @@ import {
   serverTimestamp
 } from 'firebase/firestore'
 import { hasPermission } from '../data/permissions.js'
+import { profileDisplayName } from '../utils/displayName.js'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -55,19 +56,12 @@ export const useAuthStore = defineStore('auth', () => {
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid))
       if (userDoc.exists()) {
         const data = userDoc.data()
-        const profileName = [data.firstName, data.middleName, data.lastName]
-          .filter(Boolean)
-          .join(' ')
-          .trim()
 
         user.value = {
           uid: firebaseUser.uid,
           email: firebaseUser.email,
           displayName:
-            data.displayName ||
-            profileName ||
-            firebaseUser.displayName ||
-            'User',
+            profileDisplayName(data) || firebaseUser.displayName || 'User',
           photoURL: firebaseUser.photoURL,
           firstName: data.firstName || '',
           middleName: data.middleName || '',

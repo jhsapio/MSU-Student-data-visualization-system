@@ -9,6 +9,7 @@ import {
 import { doc, getDoc, updateDoc } from 'firebase/firestore'
 import { verificationLinkSettings } from './userService.js'
 import { logActivity } from './activityLogService.js'
+import { profileDisplayName } from '../utils/displayName.js'
 
 // An Error with a `code` the login page can react to
 const loginError = (code, message) =>
@@ -78,10 +79,8 @@ export async function loginUser(email, password) {
       action: 'auth.login',
       description: 'Signed in',
       actor: {
-        name:
-          [userData.firstName, userData.lastName].filter(Boolean).join(' ') ||
-          user.displayName ||
-          user.email,
+        // The same name the header shows and sign-out logs
+        name: profileDisplayName(userData) || user.displayName || user.email,
         role: userData.role || ''
       }
     })
