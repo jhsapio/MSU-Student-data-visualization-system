@@ -1,5 +1,5 @@
 <template>
-  <span>{{ format(Math.round(shown)) }}</span>
+  <span>{{ format(shown) }}</span>
 </template>
 
 <script setup>
@@ -12,7 +12,11 @@ const props = defineProps({
   value: { type: Number, default: 0 },
   // Milliseconds the count takes
   duration: { type: Number, default: 700 },
-  format: { type: Function, default: n => n.toLocaleString('en-US') },
+  // Gets the number mid-count (with decimals), e.g. n => n.toFixed(1) + '%'
+  format: {
+    type: Function,
+    default: n => Math.round(n).toLocaleString('en-US')
+  },
   // Holds the count at 0 until true, e.g. until the number's card is seen
   start: { type: Boolean, default: true }
 })

@@ -1,12 +1,16 @@
 // A chart page's entrance, played once when the page opens:
 // - `entering` is true while its cards rise in one after another (bind it to
 //   the `cards-entering` class on the page, see src/css/app.scss); each
-//   `.dash-card` gets its turn through the --enter-delay CSS variable
+//   card (see ENTERING_CARDS) gets its turn through the --enter-delay CSS
+//   variable
 // - `grown` is false for the first frames, so bars can start at 0 width and
 //   grow to their value through their CSS width transition
 // Both are skipped with "reduce motion" on (the CSS turns the motion off).
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
+// The cards that rise in: the dashboards' cards, and any other card given
+// the `enter-card` class
+const ENTERING_CARDS = '.dash-card, .enter-card'
 // Milliseconds between one card and the next
 const STAGGER = 60
 // Cards after this many come in together, so a long page doesn't lag behind
@@ -21,7 +25,7 @@ export function useEntrance(page) {
   let timer
 
   onMounted(() => {
-    const cards = page.value?.$el?.querySelectorAll('.dash-card') ?? []
+    const cards = page.value?.$el?.querySelectorAll(ENTERING_CARDS) ?? []
     cards.forEach((card, index) => {
       card.style.setProperty(
         '--enter-delay',
