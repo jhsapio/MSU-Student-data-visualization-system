@@ -270,7 +270,14 @@
               @click.stop="goToCollege(college)"
               @keydown.enter.stop="goToCollege(college)"
             >
-              <span class="hbar-row__label">{{ college.label }}</span>
+              <span class="hbar-row__label">
+                <!-- The college's color, as on Records and its own pages -->
+                <span
+                  class="hbar-row__dot"
+                  :style="{ background: college.color }"
+                ></span>
+                {{ college.label }}
+              </span>
               <div class="hbar-row__track">
                 <div
                   class="hbar-row__fill"
@@ -1352,13 +1359,24 @@ async function downloadSummaryReport(cardName) {
   box-shadow: 0 0 0 2px #800000;
 }
 
+/* Dots and acronyms each line up in a column, like a list */
 .hbar-row__label {
-  width: 64px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* Just wide enough for the longest acronym (KFCIAAS) */
+  width: 68px;
   flex-shrink: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
-  text-align: right;
+}
+
+.hbar-row__dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
 }
 
 .hbar-row__track {
