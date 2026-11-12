@@ -4,16 +4,15 @@
       <div class="login-panel column">
         <q-card class="login-card q-pa-lg">
           <q-card-section class="text-center">
-            <div class="logo-circle q-mx-auto q-mb-md">
-              <q-img
-                src="/icons/capstone-logo.png"
-                style="width: 64px; height: 64px"
-                fit="contain"
-              />
-            </div>
+            <q-img
+              src="/icons/capstone-logo.png"
+              style="width: 90px; height: 90px"
+              fit="contain"
+              class="q-mx-auto q-mb-md"
+            />
 
-            <div class="text-h6 text-weight-bold text-white">MSU SDVS</div>
-            <div class="text-caption login-subtitle">
+            <div class="text-h6 text-weight-bold">MSU SDVS</div>
+            <div class="text-caption text-grey">
               Student Data Visualization System
             </div>
           </q-card-section>
@@ -44,26 +43,22 @@
             </q-banner>
 
             <q-form @submit.prevent="handleLogin">
-              <label for="login-email" class="field-label">Email</label>
               <q-input
                 v-model="email"
-                for="login-email"
                 type="email"
+                label="Email"
                 outlined
                 dense
-                bg-color="white"
-                class="q-mb-md"
+                class="q-mb-sm"
               />
 
-              <label for="login-password" class="field-label">Password</label>
               <q-input
                 v-model="password"
-                for="login-password"
                 :type="showPassword ? 'text' : 'password'"
+                label="Password"
                 outlined
                 dense
-                bg-color="white"
-                class="q-mb-md"
+                class="q-mb-sm"
               >
                 <template #append>
                   <q-icon
@@ -74,14 +69,17 @@
                 </template>
               </q-input>
 
-              <div v-if="errorMessage" class="login-error text-caption q-mb-md">
+              <div
+                v-if="errorMessage"
+                class="text-negative text-caption q-mb-sm"
+              >
                 {{ errorMessage }}
                 <q-btn
                   v-if="needsVerification"
                   flat
                   dense
                   no-caps
-                  color="negative"
+                  color="primary"
                   icon="forward_to_inbox"
                   label="Resend verification email"
                   class="q-mt-xs"
@@ -93,16 +91,15 @@
               <q-btn
                 type="submit"
                 label="Login"
-                color="white"
-                text-color="maroon"
-                class="full-width login-button"
+                color="primary"
+                class="full-width"
                 :loading="isLoading"
               />
             </q-form>
           </q-card-section>
 
           <q-card-section class="text-center q-pt-none">
-            <div class="row items-center justify-between login-links">
+            <div class="row items-center justify-between">
               <router-link to="/forgot-password" class="text-caption">
                 Forgot Password?
               </router-link>
@@ -232,52 +229,10 @@ onMounted(async () => {
   max-width: 400px;
 }
 
-/* A see-through maroon panel: the background pattern shows through it */
 .login-card {
   width: 100%;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(110, 20, 32, 0.55);
-  backdrop-filter: blur(4px);
-  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
-  color: #fff;
-}
-
-.logo-circle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.login-subtitle {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.field-label {
-  display: block;
-  margin-bottom: 4px;
-  font-weight: 700;
-  color: #fff;
-}
-
-.login-button {
-  font-weight: 700;
-}
-
-/* Errors need a light backing to stay readable on the maroon panel */
-.login-error {
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #fdf3f3;
-  color: #a31515;
-}
-
-.login-links a {
-  color: #fff;
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
 }
 
 .email-changed-banner {
