@@ -17,8 +17,48 @@
 
     <div v-else-if="rows.length === 0" class="report-section__pending">
       <q-icon name="info" size="22px" />
-      <div>No students match the filters.</div>
+      <div>{{ emptyNote || 'No students match the filters.' }}</div>
     </div>
+
+    <!-- A table only: label + one value per column -->
+    <table v-else-if="columns" class="report-section__table">
+      <thead>
+        <tr>
+          <th class="text-left">{{ columnLabel }}</th>
+          <th
+            v-for="(column, index) in columns"
+            :key="column"
+            :class="isText(index) ? 'text-left' : 'text-right'"
+          >
+            {{ column }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="row in rows" :key="row.id">
+          <td>{{ row.label }}</td>
+          <td
+            v-for="(value, index) in row.values"
+            :key="index"
+            :class="isText(index) ? 'text-left' : 'text-right'"
+          >
+            {{ formatValue(value) }}
+          </td>
+        </tr>
+      </tbody>
+      <tfoot v-if="totalRow">
+        <tr>
+          <td>Total</td>
+          <td
+            v-for="(value, index) in totalRow"
+            :key="index"
+            :class="isText(index) ? 'text-left' : 'text-right'"
+          >
+            {{ formatValue(value) }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
 
     <div v-else class="report-section__body">
       <div
@@ -108,10 +148,26 @@ const props = defineProps({
   colors: { type: [Array, String], default: '#800000' },
   showPercent: { type: Boolean, default: true },
   // Message shown instead of data when the field isn't in the records yet
-  pending: { type: String, default: '' }
+  pending: { type: String, default: '' },
+  // Shown instead of "No students match the filters." when there are no rows
+  emptyNote: { type: String, default: '' },
+  // A table without a chart: column headings after `columnLabel`, with
+  // `row.values` (and `totalRow`) holding one value per column
+  columns: { type: Array, default: null },
+  totalRow: { type: Array, default: null }
 })
 
 const formatNumber = n => n.toLocaleString('en-US')
+const formatValue = value =>
+  typeof value === 'number' ? formatNumber(value) : value
+// A column of words (e.g. College) is left-aligned; numbers and
+// percentages are right-aligned
+const isText = index =>
+  props.rows.length > 0 &&
+  props.rows.every(row => {
+    const value = row.values?.[index]
+    return typeof value === 'string' && !/^[\d.,]+%?$/.test(value)
+  })
 
 function percentOf(count) {
   return props.total ? `${((count / props.total) * 100).toFixed(1)}%` : '0.0%'
