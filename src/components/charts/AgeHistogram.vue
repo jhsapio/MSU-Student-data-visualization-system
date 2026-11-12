@@ -22,7 +22,7 @@
 
         <div class="age-plot__bars">
           <div
-            v-for="bar in bars"
+            v-for="(bar, index) in bars"
             :key="bar.label"
             class="age-bar-wrap"
             :class="{ 'age-bar-wrap--muted': !bar.isCore }"
@@ -30,7 +30,13 @@
             <span v-if="bar.showValue" class="age-bar-value">
               {{ formatNumber(bar.value) }}
             </span>
-            <div class="age-bar" :style="{ height: bar.heightPercent + '%' }">
+            <div
+              class="age-bar"
+              :style="{
+                height: (grown ? bar.heightPercent : 0) + '%',
+                transitionDelay: grown && !hasGrown ? index * 25 + 'ms' : '0ms'
+              }"
+            >
               <div
                 class="age-seg age-seg--female"
                 :style="{ height: 100 - bar.malePercent + '%' }"
@@ -85,7 +91,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { CORE_AGE_RANGE, isCoreAge } from '../../data/ageData'
 
 const props = defineProps({
@@ -94,8 +100,21 @@ const props = defineProps({
   height: { type: Number, default: 220 },
   // 'peak' labels only the tallest bar; 'all' labels every bar
   valueLabels: { type: String, default: 'peak' },
-  coreRange: { type: Array, default: () => CORE_AGE_RANGE }
+  coreRange: { type: Array, default: () => CORE_AGE_RANGE },
+  // The bars sit at 0 until true, then rise left to right (the dashboard
+  // waits until the card is seen); other pages draw them right away
+  grown: { type: Boolean, default: true }
 })
+
+// After the first rise, later changes (another term) move every bar at once
+const hasGrown = ref(false)
+watch(
+  () => props.grown,
+  grown => {
+    if (grown) setTimeout(() => (hasGrown.value = true), 1200)
+  },
+  { immediate: true }
+)
 
 const formatNumber = n => n.toLocaleString('en-US')
 const formatTick = n => (n >= 1000 ? n / 1000 + 'k' : n)
@@ -240,8 +259,14 @@ const bars = computed(() => {
   border-radius: 3px 3px 0 0;
   overflow: hidden;
   transition:
-    height 0.3s,
+    height 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
     opacity 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .age-bar {
+    transition: none;
+  }
 }
 
 .age-bar-wrap--muted .age-bar {
