@@ -270,6 +270,14 @@ export async function logActivity({
   }
 }
 
+// Signing in or out changes no record, only the user's access to the
+// system, so those entries are saved without a target. This one is shown
+// instead (old entries included).
+const SESSION_TARGETS = {
+  'auth.login': 'Session started',
+  'auth.logout': 'Session ended'
+}
+
 // Newest first, capped at ACTIVITY_LOG_LIMIT so one page load stays small.
 // The page filters and pages through the returned list.
 export async function listActivityLogs({ max = ACTIVITY_LOG_LIMIT } = {}) {
@@ -279,6 +287,7 @@ export async function listActivityLogs({ max = ACTIVITY_LOG_LIMIT } = {}) {
 
   return snapshot.docs.map(logDoc => {
     const data = logDoc.data()
+    const session = SESSION_TARGETS[data.action]
     return {
       id: logDoc.id,
       action: data.action || '',
@@ -289,9 +298,9 @@ export async function listActivityLogs({ max = ACTIVITY_LOG_LIMIT } = {}) {
       actorName: data.actorName || data.actorEmail || 'Unknown user',
       actorEmail: data.actorEmail || '',
       actorRole: data.actorRole || '',
-      targetType: data.targetType || '',
+      targetType: data.targetType || session || '',
       targetId: data.targetId || '',
-      targetLabel: data.targetLabel || '',
+      targetLabel: data.targetLabel || (session ? 'System access' : ''),
       details: data.details ?? null,
       createdAt: data.createdAt?.toDate?.() ?? null
     }

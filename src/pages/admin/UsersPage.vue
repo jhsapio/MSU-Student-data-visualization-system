@@ -1,8 +1,37 @@
 <template>
   <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg">
-    <h1 class="text-h4 text-weight-bold q-mt-none q-mb-lg text-grey-9">
-      Manage user accounts
-    </h1>
+    <!-- HEADER -->
+    <div class="row items-start justify-between q-col-gutter-md q-mb-lg">
+      <div>
+        <div class="row items-center q-gutter-sm">
+          <q-icon name="manage_accounts" size="32px" class="text-maroon" />
+          <h1 class="text-h4 text-weight-bold q-my-none text-grey-9">
+            Manage User Accounts
+          </h1>
+        </div>
+        <div class="text-subtitle1 text-grey-7 q-mt-xs">
+          Roles, access, and status of every account.
+        </div>
+      </div>
+
+      <div class="row items-center q-gutter-sm">
+        <div v-if="!loading" class="text-body2 text-grey-7 account-summary">
+          {{ accountSummary }}
+        </div>
+        <q-btn
+          outline
+          no-caps
+          color="maroon"
+          icon="how_to_reg"
+          label="Account requests"
+          :to="{ name: 'admin-pending-requests' }"
+        >
+          <q-badge v-if="pendingAccounts" color="red" floating>
+            {{ pendingAccounts }}
+          </q-badge>
+        </q-btn>
+      </div>
+    </div>
 
     <div class="row items-center q-gutter-md q-mb-md">
       <q-input
@@ -64,6 +93,7 @@
         hide-pagination
         :no-data-label="emptyLabel"
         class="users-table"
+        @row-click="(_, row) => openDetails(row)"
       >
         <template #body-cell-name="props">
           <q-td :props="props">
@@ -78,6 +108,18 @@
           </q-td>
         </template>
 
+        <template #body-cell-lastLogin="props">
+          <q-td
+            :props="props"
+            :class="props.row.lastLogin ? 'text-grey-9' : 'text-grey-6'"
+          >
+            {{ props.value }}
+            <q-tooltip v-if="props.row.lastLogin">
+              {{ formatDateTime(props.row.lastLogin) }}
+            </q-tooltip>
+          </q-td>
+        </template>
+
         <template #body-cell-status="props">
           <q-td :props="props">
             <span
@@ -86,13 +128,25 @@
                 props.row.isActive ? 'status-pill--on' : 'status-pill--off'
               "
             >
-              {{ props.row.isActive ? 'Active' : 'Inactive' }}
+              {{ props.row.isActive ? 'Active' : 'Deactivated' }}
             </span>
           </q-td>
         </template>
 
         <template #body-cell-actions="props">
           <q-td :props="props">
+            <q-btn
+              flat
+              round
+              dense
+              size="sm"
+              color="grey-8"
+              icon="visibility"
+              aria-label="View details"
+              @click.stop="openDetails(props.row)"
+            >
+              <q-tooltip>View details</q-tooltip>
+            </q-btn>
             <div v-if="isProtected(props.row)" class="protected-pill">
               <q-icon name="lock_outline" size="14px" />
               <span>You</span>
@@ -110,7 +164,7 @@
                 color="grey-8"
                 icon="edit"
                 aria-label="Edit role"
-                @click="editUser(props.row)"
+                @click.stop="editUser(props.row)"
               >
                 <q-tooltip>Edit role</q-tooltip>
               </q-btn>
@@ -123,7 +177,7 @@
                 color="negative"
                 icon="person_off"
                 aria-label="Deactivate account"
-                @click="confirmActiveChange(props.row, false)"
+                @click.stop="confirmActiveChange(props.row, false)"
               >
                 <q-tooltip>Deactivate account</q-tooltip>
               </q-btn>
@@ -136,7 +190,7 @@
                 color="positive"
                 icon="how_to_reg"
                 aria-label="Reactivate account"
-                @click="confirmActiveChange(props.row, true)"
+                @click.stop="confirmActiveChange(props.row, true)"
               >
                 <q-tooltip>Reactivate account</q-tooltip>
               </q-btn>
@@ -145,6 +199,79 @@
         </template>
       </q-table>
     </q-card>
+
+    <!-- ACCOUNT DETAILS (everything here comes from the users list) -->
+    <q-dialog v-model="showDetails">
+      <q-card v-if="details" class="details-card">
+        <q-card-section class="row items-center no-wrap q-gutter-x-md">
+          <q-avatar size="48px" class="initials">
+            {{ initialsOf(details.name) }}
+          </q-avatar>
+          <div class="col">
+            <div class="text-h6 text-grey-9">{{ details.name }}</div>
+            <div class="text-grey-7">{{ details.email }}</div>
+          </div>
+          <q-btn
+            v-close-popup
+            flat
+            round
+            dense
+            icon="close"
+            aria-label="Close"
+          />
+        </q-card-section>
+
+        <q-separator />
+
+        <q-card-section class="details-grid">
+          <div>
+            <div class="details-label">Role</div>
+            <div>{{ roleLabel(details.role, details.role) }}</div>
+          </div>
+          <div>
+            <div class="details-label">Status</div>
+            <span
+              class="status-pill"
+              :class="details.isActive ? 'status-pill--on' : 'status-pill--off'"
+            >
+              {{ details.isActive ? 'Active' : 'Deactivated' }}
+            </span>
+          </div>
+          <div v-if="ROLES_WITH_COLLEGE.includes(details.role)">
+            <div class="details-label">College</div>
+            <div>{{ details.college || '—' }}</div>
+          </div>
+          <div>
+            <div class="details-label">Contact number</div>
+            <div>{{ details.contact || '—' }}</div>
+          </div>
+          <div>
+            <div class="details-label">Account created</div>
+            <div>
+              {{ details.createdAt ? formatDateTime(details.createdAt) : '—' }}
+            </div>
+          </div>
+          <div>
+            <div class="details-label">Last sign-in</div>
+            <div>{{ lastSignInLabel(details.lastLogin) }}</div>
+            <div v-if="details.lastLogin" class="text-caption text-grey-7">
+              {{ formatDateTime(details.lastLogin) }}
+            </div>
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="right" class="q-px-md q-pb-md">
+          <q-btn
+            outline
+            no-caps
+            color="maroon"
+            icon="history"
+            label="See activity"
+            :to="{ name: 'admin-activity-logs', query: { user: details.id } }"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
     <q-dialog v-model="showEditDialog">
       <q-card style="min-width: 420px; border-radius: 16px">
@@ -232,16 +359,17 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
-import { ROLES } from '../../data/permissions.js'
+import { ROLES, roleLabel } from '../../data/permissions.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
 import { useAuthStore } from '../../stores/authStore.js'
 import { initialsOf } from '../../utils/initials.js'
 import { setUserActive, updateUserAccount } from '../../services/userService.js'
+import { watchPendingRequests } from '../../services/requestNotificationService.js'
 
 const $q = useQuasar()
 const authStore = useAuthStore()
@@ -255,13 +383,20 @@ const showActiveDialog = ref(false)
 const editingUser = ref(null)
 const activeChange = ref({ user: null, newValue: true })
 const editForm = ref({ role: '', college: '' })
+const showDetails = ref(false)
+const details = ref(null)
+
+function openDetails(user) {
+  details.value = user
+  showDetails.value = true
+}
 
 const roleOptions = ROLES
 
 const statusFilterOptions = [
   { label: 'All', value: 'all' },
   { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' }
+  { label: 'Deactivated', value: 'inactive' }
 ]
 
 const nameColumn = { name: 'name', label: 'Name', field: 'name', align: 'left' }
@@ -275,6 +410,14 @@ const collegeColumn = {
   name: 'college',
   label: 'College',
   field: row => row.college || '—',
+  align: 'left'
+}
+// From the user document the page already reads, so it costs no extra read
+const lastLoginColumn = {
+  name: 'lastLogin',
+  label: 'Last sign-in',
+  field: 'lastLogin',
+  format: lastSignInLabel,
   align: 'left'
 }
 const statusColumn = {
@@ -295,9 +438,36 @@ const activeColumns = computed(() => [
   nameColumn,
   emailColumn,
   ...(ROLES_WITH_COLLEGE.includes(activeRole.value) ? [collegeColumn] : []),
+  lastLoginColumn,
   statusColumn,
   actionsColumn
 ])
+
+const formatDateTime = date =>
+  date.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  })
+
+// "Never", "Just now", "5 min ago", ..., then the date for older sign-ins
+function lastSignInLabel(date) {
+  if (!date) return 'Never'
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} hr${hours === 1 ? '' : 's'} ago`
+  const days = Math.floor(hours / 24)
+  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  })
+}
 
 const filteredUsers = computed(() => {
   const query = (search.value || '').trim().toLowerCase()
@@ -315,11 +485,22 @@ const filteredUsers = computed(() => {
   })
 })
 
+// Every account, regardless of the search and filters below
+const accountSummary = computed(() => {
+  const total = users.value.length
+  const active = users.value.filter(user => user.isActive).length
+  return [
+    `${total} ${total === 1 ? 'account' : 'accounts'}`,
+    `${active} active`,
+    `${total - active} deactivated`
+  ].join(' · ')
+})
+
 const emptyLabel = computed(() => {
   if (search.value) return 'No users match your search.'
   if (statusFilter.value === 'active') return 'No active users in this role.'
   if (statusFilter.value === 'inactive') {
-    return 'No inactive users in this role.'
+    return 'No deactivated users in this role.'
   }
   return 'No users in this role yet.'
 })
@@ -366,7 +547,10 @@ async function loadUsers() {
           email: user.email || '',
           role: user.role || 'faculty',
           college: user.college || '',
-          isActive: !!user.isActive
+          isActive: !!user.isActive,
+          lastLogin: user.lastLogin?.toDate?.() ?? null,
+          createdAt: user.createdAt?.toDate?.() ?? null,
+          contact: user.contact || ''
         }
       })
       .sort((a, b) => a.name.localeCompare(b.name))
@@ -451,9 +635,29 @@ async function applyActiveChange() {
 }
 
 onMounted(loadUsers)
+
+// Account requests waiting for approval, live. It's the same query the
+// header's bell already listens to, and Firestore shares one listener
+// between them, so this adds no reads.
+const pendingAccounts = ref(0)
+const stopWatching = watchPendingRequests(
+  permission => permission === 'manageUsers' && authStore.can(permission),
+  counts => {
+    pendingAccounts.value = counts.accounts ?? 0
+  }
+)
+onBeforeUnmount(stopWatching)
 </script>
 
 <style scoped>
+.text-maroon {
+  color: #800000 !important;
+}
+
+.account-summary {
+  font-weight: 500;
+}
+
 .search-box {
   max-width: 420px;
 }
@@ -509,8 +713,33 @@ onMounted(loadUsers)
   height: 56px;
 }
 
+.users-table :deep(tbody tr) {
+  cursor: pointer;
+}
+
 .users-table :deep(tbody tr:hover) {
   background: #fdf6f6;
+}
+
+.details-card {
+  width: 480px;
+  max-width: 95vw;
+  border-radius: 16px;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.details-label {
+  color: #6b7280;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 2px;
 }
 
 .initials {

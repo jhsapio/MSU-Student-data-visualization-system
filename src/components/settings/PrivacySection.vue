@@ -87,7 +87,8 @@ const accessRows = [
   },
   { label: 'Approve uploads', roles: PERMISSIONS.approveUploads },
   {
-    label: 'Add and edit student records',
+    label:
+      'Edit and delete student records (Registrar Staff: deletions need admin approval)',
     roles: PERMISSIONS.manageStudentRecords
   },
   {
@@ -111,7 +112,7 @@ const topics = [
     icon: 'inventory_2',
     title: 'What we collect',
     points: [
-      'Student records: student ID, name, sex, age, year level, college, department, program, home address (region, province, city), GPA, and CGPA.',
+      'Student records: student ID, name, sex, birthdate and age, college, department, program, year level, school year and semester, enrollment status (e.g. Shiftee), Regular or Irregular standing, GPA and CGPA, status at the end of the semester, graduation date, and home address (region, province, city or municipality, barangay).',
       'Staff accounts: name, email, contact number, role, college, and sign-in dates.',
       'Activity logs: sign-ins, sign-outs, uploads, report exports, and changes to records and accounts.'
     ]
@@ -129,8 +130,8 @@ const topics = [
     title: 'How it is protected',
     points: [
       'Only approved, active accounts can sign in, and each role sees only what it needs.',
-      'Policy Makers see totals only, never individual student records.',
-      'Your session ends when you close the browser.',
+      'Policy Makers see counts and charts. They see individual students only on the off sem list, and only after an admin approves their request.',
+      'Your session ends when you close the browser tab.',
       'Record deletions by Registrar Staff need admin approval, and important actions are recorded in the activity logs.'
     ]
   }
