@@ -258,10 +258,17 @@
           </div>
 
           <div class="dash-card__body hbars">
+            <!-- Click a college to open its page; elsewhere on the card
+                 opens the list of every college -->
             <div
               v-for="college in collegeBars"
               :key="college.label"
-              class="hbar-row"
+              class="hbar-row hbar-row--link"
+              role="link"
+              tabindex="0"
+              :aria-label="`Open ${college.name}`"
+              @click.stop="goToCollege(college)"
+              @keydown.enter.stop="goToCollege(college)"
             >
               <span class="hbar-row__label">{{ college.label }}</span>
               <div class="hbar-row__track">
@@ -608,7 +615,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-import { colleges as collegeData } from '../data/collegeData'
+import { colleges as collegeData, getCollegeSlug } from '../data/collegeData'
 import { studentStatus } from '../data/statusData'
 import { CORE_AGE_RANGE, getAgeStats } from '../data/ageData'
 import { GPA_RANGES } from '../data/gpaData'
@@ -663,6 +670,14 @@ function goToAddress() {
 
 function goToCollegeDashboard() {
   router.push('/college-dashboard')
+}
+
+// One college's departments and programs
+function goToCollege(college) {
+  router.push({
+    name: 'college-departments',
+    params: { college: getCollegeSlug(college) }
+  })
 }
 
 // Custom search card — opens the Explore page with these filters
@@ -1320,6 +1335,21 @@ async function downloadSummaryReport(cardName) {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.hbar-row--link {
+  cursor: pointer;
+  border-radius: 6px;
+  outline: none;
+}
+
+.hbar-row--link:hover,
+.hbar-row--link:focus-visible {
+  background: #faf0f0;
+}
+
+.hbar-row--link:focus-visible {
+  box-shadow: 0 0 0 2px #800000;
 }
 
 .hbar-row__label {
