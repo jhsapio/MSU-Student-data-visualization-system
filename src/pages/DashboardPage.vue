@@ -593,9 +593,10 @@
           <div v-if="cgpaError" class="cgpa-chart__error">
             Couldn't load student CGPAs.
           </div>
-          <!-- Drawn once the card is seen, so its bars rise in view -->
+          <!-- Gets its counts once the card is seen, so its bars rise in
+               view (see cgpaChartData) -->
           <Bar
-            v-else-if="cgpaSeen"
+            v-else
             :data="cgpaChartData"
             :options="cgpaChartOptions"
             aria-label="Number of students per CGPA range"
@@ -991,7 +992,12 @@ const cgpaChartData = computed(() => ({
   datasets: [
     {
       label: 'Students',
-      data: GPA_RANGES.map((_, i) => cgpaGrade.value?.ranges?.[i] ?? 0),
+      // 0 until the card is scrolled into view, then the counts: the chart
+      // animates a change of data (drawn already filled, its first draw
+      // shows no rise on this page)
+      data: GPA_RANGES.map((_, i) =>
+        cgpaSeen.value ? (cgpaGrade.value?.ranges?.[i] ?? 0) : 0
+      ),
       backgroundColor: '#800000',
       hoverBackgroundColor: '#a52a2a',
       borderRadius: 4,
@@ -1002,6 +1008,12 @@ const cgpaChartData = computed(() => ({
 const cgpaChartOptions = {
   responsive: true,
   maintainAspectRatio: false,
+  // Each bar rises a beat after the one to its left, like the Grades page
+  animation: {
+    duration: 1000,
+    easing: 'easeOutCubic',
+    delay: context => (context.type === 'data' ? context.dataIndex * 60 : 0)
+  },
   plugins: {
     legend: { display: false },
     tooltip: {
