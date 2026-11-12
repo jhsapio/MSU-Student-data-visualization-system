@@ -1,5 +1,9 @@
 <template>
-  <q-page class="bg-grey-2 q-pa-md">
+  <q-page
+    ref="page"
+    class="bg-grey-2 q-pa-md"
+    :class="{ 'cards-entering': entering }"
+  >
     <div class="page-header">
       <div>
         <div class="text-h5 text-weight-bold">Student Population Dashboard</div>
@@ -80,7 +84,9 @@
             <span class="dash-card__eyebrow">Total Students</span>
             <q-icon name="groups" size="20px" class="stat-tile__icon" />
           </div>
-          <div class="stat-tile__value">{{ formatNumber(total) }}</div>
+          <div class="stat-tile__value">
+            <AnimatedNumber :value="total" />
+          </div>
           <div class="stat-tile__sub">enrolled this term</div>
         </q-card>
       </div>
@@ -97,7 +103,9 @@
                 <span class="swatch swatch--male"></span>
                 Male
               </span>
-              <span class="gender-split__value">{{ formatNumber(male) }}</span>
+              <span class="gender-split__value">
+                <AnimatedNumber :value="male" />
+              </span>
               <span class="gender-split__percent">
                 {{ malePercent.toFixed(0) }}%
               </span>
@@ -108,14 +116,20 @@
                 <span class="swatch swatch--female"></span>
               </span>
               <span class="gender-split__value">
-                {{ formatNumber(female) }}
+                <AnimatedNumber :value="female" />
               </span>
               <span class="gender-split__percent">
                 {{ (100 - malePercent).toFixed(0) }}%
               </span>
             </div>
           </div>
-          <div class="gender-bar" role="img" :aria-label="genderAriaLabel">
+          <!-- Grows in whole, both colors at once, from the left -->
+          <div
+            class="gender-bar"
+            :class="{ 'gender-bar--grown': barsGrown }"
+            role="img"
+            :aria-label="genderAriaLabel"
+          >
             <div
               class="gender-bar__seg swatch--male"
               :style="{ width: malePercent + '%' }"
@@ -143,7 +157,10 @@
               :name="change >= 0 ? 'arrow_upward' : 'arrow_downward'"
               size="24px"
             />
-            {{ change >= 0 ? '+' : '−' }}{{ formatNumber(Math.abs(change)) }}
+            <span>
+              {{ change >= 0 ? '+' : '−'
+              }}<AnimatedNumber :value="Math.abs(change)" />
+            </span>
           </div>
           <div class="stat-tile__sub">
             {{ change >= 0 ? '+' : '−'
@@ -196,7 +213,7 @@
                 :style="{ background: status.color }"
               ></span>
               <span class="status-item__label">{{ status.label }}</span>
-              <strong>{{ formatNumber(status.value) }}</strong>
+              <strong><AnimatedNumber :value="status.value" /></strong>
               <span class="delta-chip" :class="deltaClass(status)">
                 {{ status.delta >= 0 ? '▲' : '▼' }}
                 {{ formatNumber(Math.abs(status.delta)) }}
@@ -261,7 +278,7 @@
             <!-- Click a college to open its page; elsewhere on the card
                  opens the list of every college -->
             <div
-              v-for="college in collegeBars"
+              v-for="(college, index) in collegeBars"
               :key="college.label"
               class="hbar-row hbar-row--link"
               role="link"
@@ -281,11 +298,14 @@
               <div class="hbar-row__track">
                 <div
                   class="hbar-row__fill"
-                  :style="{ width: college.widthPercent + '%' }"
+                  :style="{
+                    width: (barsGrown ? college.widthPercent : 0) + '%',
+                    transitionDelay: growDelay(index, collegeFirst)
+                  }"
                 ></div>
               </div>
               <span class="hbar-row__value">
-                {{ formatNumber(college.value) }}
+                <AnimatedNumber :value="college.value" />
               </span>
               <q-tooltip>
                 <div class="text-weight-bold">{{ college.name }}</div>
@@ -358,7 +378,7 @@
     <!-- Year level + Age -->
     <div class="row q-col-gutter-md q-mt-xs">
       <div class="col-12 col-md-6">
-        <q-card id="card-year-level" class="dash-card">
+        <q-card id="card-year-level" ref="yearCard" class="dash-card">
           <div class="dash-card__menu">
             <q-btn
               flat
@@ -390,7 +410,7 @@
 
           <div class="dash-card__body year-bars">
             <div
-              v-for="year in yearLevelBars"
+              v-for="(year, index) in yearLevelBars"
               :key="year.label"
               class="year-bar-row"
             >
@@ -398,7 +418,10 @@
               <div class="year-bar-track">
                 <div
                   class="year-bar-fill"
-                  :style="{ width: year.widthPercent + '%' }"
+                  :style="{
+                    width: (yearGrown ? year.widthPercent : 0) + '%',
+                    transitionDelay: growDelay(index, yearFirst)
+                  }"
                 >
                   <div
                     class="year-seg swatch--male"
@@ -425,7 +448,7 @@
                 </div>
               </div>
               <span class="year-bar-total">
-                {{ formatNumber(year.total) }}
+                <AnimatedNumber :value="year.total" :start="yearGrown" />
               </span>
             </div>
           </div>
@@ -445,6 +468,7 @@
 
       <div class="col-12 col-md-6">
         <q-card
+          ref="ageCard"
           class="dash-card dash-card--clickable"
           tabindex="0"
           @click="goToAgeDistribution"
@@ -494,7 +518,11 @@
           </div>
 
           <div class="dash-card__body">
-            <AgeHistogram :groups="ageGroups" class="age-card__chart" />
+            <AgeHistogram
+              :groups="ageGroups"
+              :grown="barsGrown && ageSeen"
+              class="age-card__chart"
+            />
           </div>
 
           <div class="dash-card__footer">
@@ -510,6 +538,7 @@
     <!-- CGPA distribution -->
     <q-card
       id="card-cgpa"
+      ref="cgpaCard"
       class="dash-card dash-card--clickable q-mt-md"
       tabindex="0"
       @click="goToGpa"
@@ -564,8 +593,9 @@
           <div v-if="cgpaError" class="cgpa-chart__error">
             Couldn't load student CGPAs.
           </div>
+          <!-- Drawn once the card is seen, so its bars rise in view -->
           <Bar
-            v-else
+            v-else-if="cgpaSeen"
             :data="cgpaChartData"
             :options="cgpaChartOptions"
             aria-label="Number of students per CGPA range"
@@ -645,6 +675,9 @@ import {
 import AgeHistogram from '../components/charts/AgeHistogram.vue'
 import RegionMap from '../components/charts/RegionMap.vue'
 import DashboardSearch from '../components/DashboardSearch.vue'
+import AnimatedNumber from '../components/AnimatedNumber.vue'
+import { useEntrance } from '../composables/useEntrance'
+import { useInView } from '../composables/useInView'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import {
   createFilters,
@@ -712,6 +745,51 @@ listTermSummaries()
   .finally(() => {
     loading.value = false
   })
+
+// ---- Entrance: the cards rise in, then the bars grow ----
+const page = ref(null)
+const { entering, grown } = useEntrance(page)
+// The bars start at 0 and grow once the page is drawn and its counts have
+// loaded, so they're already in their final order when they move
+const barsGrown = ref(false)
+watch(
+  [grown, loading],
+  ([isGrown, isLoading]) => {
+    if (isGrown && !isLoading) {
+      requestAnimationFrame(() => {
+        barsGrown.value = true
+      })
+    }
+  },
+  { immediate: true }
+)
+// The cards further down hold their motion until they're scrolled into view
+// (the cards themselves always show)
+const yearCard = ref(null)
+const ageCard = ref(null)
+const cgpaCard = ref(null)
+const yearSeen = useInView(yearCard)
+const ageSeen = useInView(ageCard)
+const cgpaSeen = useInView(cgpaCard)
+const yearGrown = computed(() => barsGrown.value && yearSeen.value)
+
+// True until a moment after `ready` turns true: while bars first grow, each
+// starts a beat after the one above it; later changes (another term) move
+// them all together
+function firstGrowth(ready) {
+  const first = ref(true)
+  watch(
+    ready,
+    isReady => {
+      if (isReady) setTimeout(() => (first.value = false), 1200)
+    },
+    { immediate: true }
+  )
+  return first
+}
+const collegeFirst = firstGrowth(barsGrown)
+const yearFirst = firstGrowth(yearGrown)
+const growDelay = (index, first) => (first.value ? `${index * 30}ms` : '0ms')
 
 const hasData = computed(() => summaries.value.length > 0)
 
@@ -1268,11 +1346,18 @@ async function downloadSummaryReport(cardName) {
   margin-top: 10px;
   border-radius: 999px;
   overflow: hidden;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.gender-bar--grown {
+  transform: none;
 }
 
 .gender-bar__seg {
   height: 100%;
-  transition: width 0.3s;
+  transition: width 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .gender-bar__seg:last-child {
@@ -1389,8 +1474,17 @@ async function downloadSummaryReport(cardName) {
   border-radius: 0 4px 4px 0;
   background: var(--msu-maroon);
   transition:
-    width 0.3s,
+    width 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
     opacity 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gender-bar,
+  .gender-bar__seg,
+  .hbar-row__fill,
+  .year-bar-fill {
+    transition: none;
+  }
 }
 
 .hbar-row:hover .hbar-row__fill {
@@ -1446,7 +1540,7 @@ async function downloadSummaryReport(cardName) {
   height: 100%;
   border-radius: 6px;
   overflow: hidden;
-  transition: width 0.3s;
+  transition: width 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .year-seg {
