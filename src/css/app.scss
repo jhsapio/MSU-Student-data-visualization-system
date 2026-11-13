@@ -55,11 +55,40 @@
   }
 }
 
+// Table rows and list items come in one after another, and their bars grow
+// from 0 to their (inline) width. Each sets --row to its index; rows past
+// the 15th come in together, so a long list (e.g. barangays) isn't slow.
+// They replay whenever the rows are drawn again (e.g. another term).
+.row-enter {
+  animation: row-in 0.35s ease-out backwards;
+  animation-delay: calc(min(var(--row, 0), 15) * 30ms);
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.bar-enter {
+  animation: bar-grow 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: calc(min(var(--row, 0), 15) * 30ms + 150ms);
+}
+
+@keyframes bar-grow {
+  from {
+    width: 0;
+  }
+}
+
 // People who turned on "reduce motion" get the pages without any of it
 @media (prefers-reduced-motion: reduce) {
   .page-motion .q-page,
   .cards-entering .dash-card,
-  .cards-entering .enter-card {
+  .cards-entering .enter-card,
+  .row-enter,
+  .bar-enter {
     animation: none;
   }
 }

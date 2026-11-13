@@ -1,5 +1,9 @@
 <template>
-  <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
+  <q-page
+    ref="page"
+    class="bg-grey-2 q-pa-md q-pa-lg-lg address-page"
+    :class="{ 'cards-entering': entering }"
+  >
     <!-- HEADER -->
     <div
       class="row no-wrap items-center justify-between q-mb-lg header-container"
@@ -52,7 +56,7 @@
       <div v-if="city" class="col-auto column items-end q-gutter-y-sm q-ml-md">
         <TermSelect />
         <q-badge color="maroon" text-color="white" class="total-badge">
-          Total: {{ formatNumber(city.studentCount) }} students
+          Total: <AnimatedNumber :value="city.studentCount" /> students
         </q-badge>
         <q-btn
           v-if="canViewStudents && city.studentCount > 0"
@@ -76,7 +80,7 @@
       Not found.
     </div>
 
-    <q-card v-else class="shadow-1 report-card border-radius-12">
+    <q-card v-else class="shadow-1 report-card border-radius-12 enter-card">
       <q-card-section>
         <div
           class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
@@ -122,8 +126,15 @@ import {
   getCityMunicipality,
   getBarangays
 } from '../../data/addressData.js'
+import AnimatedNumber from '../../components/AnimatedNumber.vue'
+import { useEntrance } from '../../composables/useEntrance'
 
 const route = useRoute()
+
+// ---- Entrance: the cards rise in, the total counts up, and the rows come
+// in one after another as their bars grow (see .row-enter in app.scss) ----
+const page = ref(null)
+const { entering } = useEntrance(page)
 const authStore = useAuthStore()
 
 // ---- Student list (individual records are hidden from policy makers) ----

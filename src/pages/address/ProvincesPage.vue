@@ -1,5 +1,9 @@
 <template>
-  <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
+  <q-page
+    ref="page"
+    class="bg-grey-2 q-pa-md q-pa-lg-lg address-page"
+    :class="{ 'cards-entering': entering }"
+  >
     <!-- HEADER -->
     <div
       class="row no-wrap items-center justify-between q-mb-lg header-container"
@@ -36,7 +40,7 @@
       >
         <TermSelect />
         <q-badge color="maroon" text-color="white" class="total-badge">
-          Total: {{ formatNumber(region.studentCount) }} students
+          Total: <AnimatedNumber :value="region.studentCount" /> students
         </q-badge>
         <q-btn
           v-if="canViewStudents && region.studentCount > 0"
@@ -67,7 +71,7 @@
       No province-level data available yet for this region.
     </div>
 
-    <q-card v-else class="shadow-1 report-card border-radius-12">
+    <q-card v-else class="shadow-1 report-card border-radius-12 enter-card">
       <q-card-section>
         <div
           class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
@@ -103,7 +107,8 @@
           <template #body="props">
             <q-tr
               :props="props"
-              class="division-row"
+              class="division-row row-enter"
+              :style="{ '--row': props.rowIndex }"
               @click="goToDivision(props.row.code)"
             >
               <q-td key="name" :props="props">
@@ -164,12 +169,17 @@
               </q-td>
               <q-td key="percentage" :props="props">
                 <div class="row items-center no-wrap justify-end">
-                  <span class="q-mr-sm text-weight-medium"
-                    >{{ props.row.percentage }}%</span
-                  >
+                  <span class="q-mr-sm text-weight-medium">
+                    <AnimatedNumber
+                      v-if="props.rowIndex < 15"
+                      :value="Number(props.row.percentage)"
+                      :format="n => n.toFixed(1) + '%'"
+                    />
+                    <template v-else>{{ props.row.percentage }}%</template>
+                  </span>
                   <div class="mini-bar-track">
                     <div
-                      class="mini-bar-fill"
+                      class="mini-bar-fill bar-enter"
                       :style="{
                         width: props.row.percentage + '%',
                         backgroundColor: '#800000'
@@ -204,8 +214,15 @@ import TermSelect from '../../components/TermSelect.vue'
 import { useAuthStore } from '../../stores/authStore'
 import { useTermStore } from '../../stores/termStore'
 import { getRegion, getRegionChildren } from '../../data/addressData.js'
+import AnimatedNumber from '../../components/AnimatedNumber.vue'
+import { useEntrance } from '../../composables/useEntrance'
 
 const route = useRoute()
+
+// ---- Entrance: the cards rise in, the total counts up, and the rows come
+// in one after another as their bars grow (see .row-enter in app.scss) ----
+const page = ref(null)
+const { entering } = useEntrance(page)
 const router = useRouter()
 const authStore = useAuthStore()
 
