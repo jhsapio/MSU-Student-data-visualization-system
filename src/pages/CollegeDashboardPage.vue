@@ -1,5 +1,9 @@
 <template>
-  <q-page class="bg-grey-2 q-pa-md">
+  <q-page
+    ref="page"
+    class="bg-grey-2 q-pa-md"
+    :class="{ 'cards-entering': entering }"
+  >
     <q-breadcrumbs class="q-mb-md text-grey-7">
       <q-breadcrumbs-el label="Dashboard" icon="dashboard" to="/dashboard" />
       <q-breadcrumbs-el label="Colleges" />
@@ -17,77 +21,86 @@
         </div>
       </div>
 
-      <form class="college-search" role="search" @submit.prevent="applySearch">
-        <q-input
-          v-model="searchInput"
-          class="college-search__input"
-          outlined
-          dense
-          clearable
-          bg-color="white"
-          placeholder="Search colleges"
-          aria-label="Search colleges by name or acronym"
-          autocomplete="off"
-          @clear="clearSearch"
-          @focus="inputFocused = true"
-          @blur="inputFocused = false"
-          @update:model-value="onType"
-          @keydown.down.prevent="moveSuggestion(1)"
-          @keydown.up.prevent="moveSuggestion(-1)"
-          @keydown.enter="onEnter"
-          @keydown.esc="inputFocused = false"
-        >
-          <template #prepend>
-            <q-icon name="search" />
-          </template>
+      <div class="college-header__tools">
+        <!-- Shared with the Dashboard and the other term pages -->
+        <TermSelect />
 
-          <q-menu
-            :model-value="showSuggestions"
-            no-parent-event
-            no-focus
-            no-refocus
-            fit
-            anchor="bottom left"
-            self="top left"
-            :offset="[0, 4]"
+        <form
+          class="college-search"
+          role="search"
+          @submit.prevent="applySearch"
+        >
+          <q-input
+            v-model="searchInput"
+            class="college-search__input"
+            outlined
+            dense
+            clearable
+            bg-color="white"
+            placeholder="Search colleges"
+            aria-label="Search colleges by name or acronym"
+            autocomplete="off"
+            @clear="clearSearch"
+            @focus="inputFocused = true"
+            @blur="inputFocused = false"
+            @update:model-value="onType"
+            @keydown.down.prevent="moveSuggestion(1)"
+            @keydown.up.prevent="moveSuggestion(-1)"
+            @keydown.enter="onEnter"
+            @keydown.esc="inputFocused = false"
           >
-            <q-list dense>
-              <q-item-label header class="q-py-xs">Suggestions</q-item-label>
-              <q-item
-                v-for="(college, i) in suggestions"
-                :key="college.label"
-                clickable
-                :active="i === activeSuggestion"
-                active-class="bg-grey-3"
-                @mousedown.prevent
-                @click="pickSuggestion(college)"
-              >
-                <q-item-section avatar style="min-width: 0">
-                  <span
-                    class="college-badge__dot"
-                    :style="{ background: college.color }"
-                  ></span>
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label class="text-weight-bold">
-                    {{ college.label }}
-                  </q-item-label>
-                  <q-item-label caption lines="1">
-                    {{ college.name }}
-                  </q-item-label>
-                </q-item-section>
-              </q-item>
-            </q-list>
-          </q-menu>
-        </q-input>
-        <q-btn
-          type="submit"
-          color="primary"
-          unelevated
-          no-caps
-          label="Search"
-        />
-      </form>
+            <template #prepend>
+              <q-icon name="search" />
+            </template>
+
+            <q-menu
+              :model-value="showSuggestions"
+              no-parent-event
+              no-focus
+              no-refocus
+              fit
+              anchor="bottom left"
+              self="top left"
+              :offset="[0, 4]"
+            >
+              <q-list dense>
+                <q-item-label header class="q-py-xs">Suggestions</q-item-label>
+                <q-item
+                  v-for="(college, i) in suggestions"
+                  :key="college.label"
+                  clickable
+                  :active="i === activeSuggestion"
+                  active-class="bg-grey-3"
+                  @mousedown.prevent
+                  @click="pickSuggestion(college)"
+                >
+                  <q-item-section avatar style="min-width: 0">
+                    <span
+                      class="college-badge__dot"
+                      :style="{ background: college.color }"
+                    ></span>
+                  </q-item-section>
+                  <q-item-section>
+                    <q-item-label class="text-weight-bold">
+                      {{ college.label }}
+                    </q-item-label>
+                    <q-item-label caption lines="1">
+                      {{ college.name }}
+                    </q-item-label>
+                  </q-item-section>
+                </q-item>
+              </q-list>
+            </q-menu>
+          </q-input>
+          <q-btn
+            type="submit"
+            color="primary"
+            unelevated
+            no-caps
+            label="Search"
+          />
+        </form>
+      </div>
     </div>
 
     <div v-if="query && !filteredColleges.length" class="college-empty">
@@ -112,8 +125,10 @@
     />
 
     <div class="row q-col-gutter-md q-mt-md">
-      <div
+      <!-- Each card's bar, percent, and donut move once it's in view -->
+      <InView
         v-for="college in filteredColleges"
+        v-slot="{ seen }"
         :key="college.label"
         class="col-12 col-sm-6 col-md-4 col-xl-3"
       >
@@ -168,14 +183,18 @@
             <div class="college-share__meta">
               <span>Share of all students</span>
               <span class="college-share__percent">
-                {{ sharePercent(college.value) }}%
+                <AnimatedNumber
+                  :value="Number(sharePercent(college.value))"
+                  :format="n => n.toFixed(1) + '%'"
+                  :start="ready(seen)"
+                />
               </span>
             </div>
             <div class="college-share__track">
               <div
                 class="college-share__fill"
                 :style="{
-                  width: sharePercent(college.value) + '%',
+                  width: (ready(seen) ? sharePercent(college.value) : 0) + '%',
                   background: college.color
                 }"
               ></div>
@@ -187,6 +206,7 @@
             <PieChart
               :slices="college.departments"
               :color="college.color"
+              :grown="ready(seen)"
               :aria-label="`${college.label} students by department`"
             />
           </div>
@@ -204,7 +224,7 @@
             </span>
           </div>
         </q-card>
-      </div>
+      </InView>
     </div>
   </q-page>
 </template>
@@ -225,12 +245,32 @@ import {
 } from '../data/summaryReport'
 import PieChart from '../components/charts/PieChart.vue'
 import NoDataBanner from '../components/NoDataBanner.vue'
+import AnimatedNumber from '../components/AnimatedNumber.vue'
+import InView from '../components/InView.vue'
+import TermSelect from '../components/TermSelect.vue'
+import { useEntrance } from '../composables/useEntrance'
 
 const route = useRoute()
 const router = useRouter()
 
-// Counts from the newest uploaded term
+// Counts from the selected term (shared with the Dashboard and the other
+// term pages; see data/collegeStats.js)
 loadCollegeStats()
+
+// ---- Entrance: the cards rise in; once a card is in view and the counts
+// have loaded, its share bar grows, its percent counts up, and its donut
+// opens ----
+const page = ref(null)
+const { entering, grown } = useEntrance(page)
+const loadedOnce = ref(false)
+watch(
+  () => stats.hasData || (!stats.loading && !stats.error),
+  loaded => {
+    if (loaded) loadedOnce.value = true
+  },
+  { immediate: true }
+)
+const ready = seen => seen && grown.value && loadedOnce.value
 
 // Search term is mirrored to ?q= so it survives navigating into a college
 // and pressing back.
@@ -407,6 +447,14 @@ function downloadSummaryReport(collegeLabel) {
   gap: 12px 24px;
 }
 
+/* The term picker and the search, side by side on the right */
+.college-header__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .college-search {
   display: flex;
   gap: 8px;
@@ -499,7 +547,13 @@ function downloadSummaryReport(collegeLabel) {
 .college-share__fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.3s;
+  transition: width 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .college-share__fill {
+    transition: none;
+  }
 }
 
 .college-card__body {

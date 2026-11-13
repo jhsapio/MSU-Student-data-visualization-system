@@ -1,5 +1,9 @@
 <template>
-  <q-page class="bg-grey-2 q-pa-md q-pa-lg-lg address-page">
+  <q-page
+    ref="page"
+    class="bg-grey-2 q-pa-md q-pa-lg-lg address-page"
+    :class="{ 'cards-entering': entering }"
+  >
     <!-- HEADER -->
     <div
       class="row no-wrap items-center justify-between q-mb-lg header-container"
@@ -47,7 +51,7 @@
       >
         <TermSelect />
         <q-badge color="maroon" text-color="white" class="total-badge">
-          Total: {{ formatNumber(division.studentCount) }} students
+          Total: <AnimatedNumber :value="division.studentCount" /> students
         </q-badge>
         <q-btn
           v-if="canViewStudents && division.studentCount > 0"
@@ -79,7 +83,9 @@
     <!-- PROVINCE (or city with districts): bar chart + list of subdivisions -->
     <div v-else-if="division.hasSubdivisions" class="row q-col-gutter-md">
       <div class="col-12 col-md-7">
-        <q-card class="shadow-1 report-card border-radius-12 full-height">
+        <q-card
+          class="shadow-1 report-card border-radius-12 full-height enter-card"
+        >
           <q-card-section>
             <div class="row items-center justify-between q-gutter-xs q-mb-md">
               <div
@@ -120,7 +126,9 @@
       </div>
 
       <div class="col-12 col-md-5">
-        <q-card class="shadow-1 report-card border-radius-12 full-height">
+        <q-card
+          class="shadow-1 report-card border-radius-12 full-height enter-card"
+        >
           <q-card-section>
             <div
               class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
@@ -141,7 +149,8 @@
                 v-for="(child, index) in sortedChildren"
                 :key="child.code"
                 clickable
-                class="city-item"
+                class="city-item row-enter"
+                :style="{ '--row': index }"
                 @click="goToBarangays(child.code)"
               >
                 <q-item-section avatar>
@@ -197,7 +206,7 @@
     </div>
 
     <!-- INDEPENDENT CITY / MUNICIPALITY: barangays directly -->
-    <q-card v-else class="shadow-1 report-card border-radius-12">
+    <q-card v-else class="shadow-1 report-card border-radius-12 enter-card">
       <q-card-section>
         <div
           class="row items-center q-gutter-xs text-h6 text-weight-bold text-grey-9 q-mb-md"
@@ -260,6 +269,8 @@ import {
 } from '../../data/addressData.js'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
+import AnimatedNumber from '../../components/AnimatedNumber.vue'
+import { useEntrance } from '../../composables/useEntrance'
 
 const BAR_HEIGHT = 28
 const CITY_COLOR = '#800000'
@@ -271,6 +282,11 @@ const TYPE_LABELS = {
 }
 
 const route = useRoute()
+
+// ---- Entrance: the cards rise in, the total counts up, and the rows come
+// in one after another as their bars grow (see .row-enter in app.scss) ----
+const page = ref(null)
+const { entering } = useEntrance(page)
 const router = useRouter()
 const authStore = useAuthStore()
 
@@ -303,6 +319,19 @@ const childSummary = computed(() => {
 })
 
 const loading = ref(true)
+// The chart gets its counts just after it's drawn (again after another
+// term loads), so its bars grow from 0
+const chartGrown = ref(false)
+watch(loading, isLoading => {
+  chartGrown.value = false
+  if (!isLoading) {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        chartGrown.value = true
+      })
+    )
+  }
+})
 const region = ref(null)
 const division = ref(null)
 const children = ref([])
@@ -378,7 +407,11 @@ const chartData = computed(() => ({
   labels: sortedChildren.value.map(child => child.name),
   datasets: [
     {
-      data: sortedChildren.value.map(child => child.studentCount),
+      // 0 for the first frames after loading: the chart animates a change of
+      // data, so the bars then grow in view
+      data: sortedChildren.value.map(child =>
+        chartGrown.value ? child.studentCount : 0
+      ),
       backgroundColor: sortedChildren.value.map(barColor),
       hoverBackgroundColor: sortedChildren.value.map(child =>
         child.type === 'municipality' ? '#0e7490' : '#a52a2a'
@@ -393,6 +426,13 @@ const chartOptions = {
   indexAxis: 'y',
   responsive: true,
   maintainAspectRatio: false,
+  // Each bar grows a beat after the one above it
+  animation: {
+    duration: 1000,
+    easing: 'easeOutCubic',
+    delay: context =>
+      context.type === 'data' ? Math.min(context.dataIndex, 15) * 40 : 0
+  },
   plugins: {
     legend: { display: false },
     tooltip: {

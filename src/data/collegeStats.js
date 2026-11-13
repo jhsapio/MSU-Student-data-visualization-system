@@ -1,12 +1,13 @@
-// Colleges, departments, and programs with counts from the uploaded term
-// summaries (studentStats/{term}), in the same shape and with the same
+// Colleges, departments, and programs with counts from the selected term's
+// summary (studentStats/{term}), in the same shape and with the same
 // helpers as src/data/collegeData.js, so the college pages only switch their
 // import. Names, slugs, and colors still come from collegeData.js.
 //
 // `colleges` is reactive: it starts with every count at 0 and fills in once
 // the summaries load (call loadCollegeStats(), e.g. in a page's setup), so
 // computed values on the pages update by themselves.
-import { reactive, toRaw } from 'vue'
+import { effectScope, reactive, toRaw, watch } from 'vue'
+import { useTermStore } from '../stores/termStore'
 import {
   colleges as collegeList,
   getCollegeSlug,
@@ -33,8 +34,10 @@ export const collegeStatsState = reactive({
   version: 0
 })
 
-// Summary entry for each node, newest term first, kept out of the reactive
-// tree; looked up by the node's path
+// Every uploaded term's summary, newest first, and the ones from the shown
+// term back (the shown term first, then the one before it, ...), kept out of
+// the reactive tree; looked up by the node's path
+let allSummaries = []
 let summaries = []
 
 const emptyNode = () => ({ value: 0, previousValue: 0, male: 0, female: 0 })
@@ -112,21 +115,50 @@ function fill() {
   collegeStatsState.version++
 }
 
-let loadPromise = null
+// Shows `term`'s counts (the newest term's if it isn't uploaded)
+function showTerm(term) {
+  const index = Math.max(
+    0,
+    allSummaries.findIndex(summary => summary.key === term)
+  )
+  summaries = allSummaries.slice(index)
+  collegeStatsState.term = summaries[0]?.key ?? null
+  collegeStatsState.termLabel = summaries[0]?.termLabel ?? ''
+  fill()
+}
 
-// Loads the newest uploaded term (once per session; again after an upload,
-// when the stats cache was cleared and `force` is passed)
+let loadPromise = null
+let followingTerm = false
+
+// Loads every uploaded term and shows the one picked on the Dashboard and
+// the other term pages (stores/termStore.js), following it when it changes.
+// Loads once per session; again after an upload, when the stats cache was
+// cleared and `force` is passed.
 export function loadCollegeStats({ force = false } = {}) {
   if (loadPromise && !force) return loadPromise
+  const termStore = useTermStore()
+  if (!followingTerm) {
+    followingTerm = true
+    // In a detached scope: made inside a page's setup, the watcher would
+    // otherwise stop when that page closes, and the counts would no longer
+    // follow the term on the pages opened after it
+    effectScope(true).run(() =>
+      watch(
+        () => termStore.selectedTerm,
+        term => {
+          if (allSummaries.length) showTerm(term)
+        }
+      )
+    )
+  }
   collegeStatsState.loading = true
   collegeStatsState.error = false
   loadPromise = listTermSummaries()
     .then(list => {
-      summaries = list
-      collegeStatsState.term = list[0]?.key ?? null
-      collegeStatsState.termLabel = list[0]?.termLabel ?? ''
+      allSummaries = list
       collegeStatsState.hasData = list.length > 0
-      fill()
+      termStore.keepValid(list.map(summary => summary.key))
+      showTerm(termStore.selectedTerm)
     })
     .catch(error => {
       loadPromise = null

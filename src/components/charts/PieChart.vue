@@ -8,7 +8,7 @@
         :aria-label="ariaLabel"
       >
         <circle
-          v-if="arcs.length === 1"
+          v-if="arcs.length === 1 && sweep === 1"
           :cx="center"
           :cy="center"
           :r="(radius + innerRadius) / 2"
@@ -37,7 +37,8 @@
 
       <div class="pie-chart__center">
         <div class="pie-chart__center-value">
-          {{ centerValue ?? formatNumber(total) }}
+          <template v-if="centerValue !== null">{{ centerValue }}</template>
+          <AnimatedNumber v-else :value="total" :start="grown" />
         </div>
         <div class="pie-chart__center-label">{{ centerLabel }}</div>
       </div>
@@ -99,7 +100,8 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import AnimatedNumber from '../AnimatedNumber.vue'
 
 const props = defineProps({
   // [{ label: String, value: Number }]
@@ -115,8 +117,43 @@ const props = defineProps({
   // as a table of clickable rows (stacks again on narrow screens).
   layout: { type: String, default: 'stacked' },
   // Show each slice's change vs. its `previousValue` in the legend.
-  showChange: { type: Boolean, default: false }
+  showChange: { type: Boolean, default: false },
+  // The donut sits empty until true, then opens clockwise from the top while
+  // the center counts up (a page waits until the chart is seen); left true,
+  // it's drawn whole right away
+  grown: { type: Boolean, default: true }
 })
+
+// How far round the slices are drawn: 0 (none) to 1 (the whole donut)
+const sweep = ref(props.grown ? 1 : 0)
+const SWEEP_TIME = 900
+let frame = 0
+
+function openDonut() {
+  cancelAnimationFrame(frame)
+  const reducedMotion =
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  if (reducedMotion) {
+    sweep.value = 1
+    return
+  }
+  const start = performance.now()
+  const step = now => {
+    const progress = Math.min(1, (now - start) / SWEEP_TIME)
+    // Fast at first, easing into the full circle
+    sweep.value = 1 - Math.pow(1 - progress, 3)
+    if (progress < 1) frame = requestAnimationFrame(step)
+  }
+  frame = requestAnimationFrame(step)
+}
+
+watch(
+  () => props.grown,
+  grown => {
+    if (grown && sweep.value < 1) openDonut()
+  }
+)
+onBeforeUnmount(() => cancelAnimationFrame(frame))
 
 // Emits the original slice object when a slice or legend item is clicked.
 // The folded "Other" slice has no single source slice, so it isn't emitted.
@@ -209,15 +246,16 @@ const arcs = computed(() => {
   const sum = total.value || 1
   let angle = -Math.PI / 2
   return foldedSlices.value.map((slice, i) => {
-    const sweep = (slice.value / sum) * Math.PI * 2
+    // Scaled by how far the donut has opened (`sweep` above)
+    const angleSweep = (slice.value / sum) * Math.PI * 2 * sweep.value
     const start = angle
-    const end = angle + sweep
+    const end = angle + angleSweep
     angle = end
     const [x1, y1] = point(radius, start)
     const [x2, y2] = point(radius, end)
     const [x3, y3] = point(innerRadius, end)
     const [x4, y4] = point(innerRadius, start)
-    const largeArc = sweep > Math.PI ? 1 : 0
+    const largeArc = angleSweep > Math.PI ? 1 : 0
     const prev = slice.previousValue
     return {
       slice,

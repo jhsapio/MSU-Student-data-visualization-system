@@ -179,7 +179,7 @@ export async function downloadReportPdf(report, filename, { charts, logo }) {
     }
     if (!section.rows.length) {
       heading(number, section.title, 14)
-      note('No students match the filters.')
+      note(section.emptyNote || 'No students match the filters.')
       return
     }
 

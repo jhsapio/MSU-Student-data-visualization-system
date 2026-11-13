@@ -4,7 +4,8 @@
 
     <Sidebar v-model="drawer" :mini="mini" :mobile="$q.screen.lt.md" />
 
-    <q-page-container>
+    <!-- page-motion: each page fades up as it opens (src/css/app.scss) -->
+    <q-page-container class="page-motion">
       <router-view />
     </q-page-container>
   </q-layout>

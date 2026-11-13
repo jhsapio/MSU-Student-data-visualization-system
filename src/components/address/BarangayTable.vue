@@ -38,7 +38,11 @@
       </template>
 
       <template #body="props">
-        <q-tr :props="props">
+        <q-tr
+          :props="props"
+          class="row-enter"
+          :style="{ '--row': props.rowIndex }"
+        >
           <q-td key="name" :props="props">
             <div class="row items-center no-wrap">
               <q-icon
@@ -73,12 +77,17 @@
           </q-td>
           <q-td key="percentage" :props="props">
             <div class="row items-center no-wrap justify-end">
-              <span class="q-mr-sm text-weight-medium"
-                >{{ props.row.percentage }}%</span
-              >
+              <span class="q-mr-sm text-weight-medium">
+                <AnimatedNumber
+                  v-if="props.rowIndex < 15"
+                  :value="Number(props.row.percentage)"
+                  :format="n => n.toFixed(1) + '%'"
+                />
+                <template v-else>{{ props.row.percentage }}%</template>
+              </span>
               <div class="mini-bar-track">
                 <div
-                  class="mini-bar-fill"
+                  class="mini-bar-fill bar-enter"
                   :style="{ width: props.row.percentage + '%' }"
                 ></div>
               </div>
@@ -91,6 +100,7 @@
 </template>
 
 <script setup>
+import AnimatedNumber from '../AnimatedNumber.vue'
 import { computed, ref } from 'vue'
 
 const props = defineProps({

@@ -1,5 +1,9 @@
 <template>
-  <q-page class="bg-grey-2 q-pa-md">
+  <q-page
+    ref="page"
+    class="bg-grey-2 q-pa-md"
+    :class="{ 'cards-entering': entering }"
+  >
     <q-breadcrumbs class="q-mb-md text-grey-7">
       <q-breadcrumbs-el label="Dashboard" icon="dashboard" to="/dashboard" />
       <q-breadcrumbs-el label="GPA and CGPA" />
@@ -53,9 +57,16 @@
 
     <div class="row q-col-gutter-md q-mt-sm">
       <div v-for="tile in statTiles" :key="tile.label" class="col-6 col-md-3">
-        <q-card class="gpa-card stat-tile">
+        <q-card class="gpa-card stat-tile enter-card">
           <div class="stat-tile__label">{{ tile.label }}</div>
-          <div class="stat-tile__value">{{ tile.value }}</div>
+          <div class="stat-tile__value">
+            <!-- Counts up once the summaries load -->
+            <AnimatedNumber
+              :value="tile.number"
+              :format="tile.format"
+              :start="grown && loadedOnce"
+            />
+          </div>
           <div class="stat-tile__sub">{{ tile.sub }}</div>
         </q-card>
       </div>
@@ -64,11 +75,13 @@
     <div class="row q-col-gutter-md q-mt-none">
       <!-- GPA and CGPA ranges side by side -->
       <div class="col-12 col-lg-7">
-        <q-card class="gpa-card full-height">
+        <q-card ref="rangeCard" class="gpa-card full-height enter-card">
           <q-card-section>
             <div class="card-title">Students per GPA and CGPA Range</div>
             <div class="card-subtitle">{{ filterSummary }}</div>
             <div class="gpa-chart">
+              <!-- Gets its counts once its card is in view, so the bars rise
+                   from the bottom as the card comes in -->
               <Bar
                 :data="distributionChartData"
                 :options="distributionChartOptions"
@@ -82,13 +95,15 @@
 
       <!-- Averages per term -->
       <div class="col-12 col-lg-5">
-        <q-card class="gpa-card full-height">
+        <q-card ref="trendCard" class="gpa-card full-height enter-card">
           <q-card-section>
             <div class="card-title">Average per Term</div>
             <div class="card-subtitle">
               {{ collegeFilter ?? 'All colleges' }} · lower is better
             </div>
             <div class="gpa-chart">
+              <!-- Gets its terms once its card is in view, so the lines
+                   appear as the card comes in -->
               <Line
                 :data="trendChartData"
                 :options="trendChartOptions"
@@ -102,7 +117,7 @@
     </div>
 
     <!-- Averages per group -->
-    <q-card class="gpa-card q-mt-md">
+    <q-card class="gpa-card enter-card q-mt-md">
       <q-card-section>
         <div class="row items-center q-col-gutter-sm q-mb-sm">
           <div class="col-12 col-md">
@@ -183,6 +198,11 @@ import { GPA_FIELDS, GPA_RANGES } from '../data/gpaData'
 import { listTermSummaries } from '../services/studentStatsService'
 import { averageOf, estimateMedian } from '../utils/termSummary'
 import NoDataBanner from '../components/NoDataBanner.vue'
+import AnimatedNumber from '../components/AnimatedNumber.vue'
+import { useEntrance } from '../composables/useEntrance'
+import { useInView } from '../composables/useInView'
+import { useTermStore } from '../stores/termStore'
+import { storeToRefs } from 'pinia'
 
 ChartJS.register(
   BarElement,
@@ -206,10 +226,13 @@ const formatPercent = n => (n * 100).toFixed(1) + '%'
 const summaries = ref([]) // newest first
 const loading = ref(true)
 const loadError = ref(false)
+// The numbers count up once, when the summaries first arrive
+const loadedOnce = ref(false)
 
 listTermSummaries()
   .then(list => {
     summaries.value = list
+    loadedOnce.value = true
   })
   .catch(() => {
     loadError.value = true
@@ -218,16 +241,27 @@ listTermSummaries()
     loading.value = false
   })
 
+// ---- Entrance: the cards rise in, then the numbers count up ----
+const page = ref(null)
+const { entering, grown } = useEntrance(page)
+// Each chart gets its numbers once its card is scrolled into view, and
+// animates to them as the card rises in (see chartRise below)
+const rangeCard = ref(null)
+const trendCard = ref(null)
+const rangeSeen = useInView(rangeCard)
+const trendSeen = useInView(trendCard)
+
 const hasData = computed(() => summaries.value.length > 0)
 const termOptions = computed(() =>
   summaries.value.map(s => ({ key: s.key, label: s.termLabel || s.key }))
 )
-const termKey = ref(null)
-watch(termOptions, options => {
-  if (!options.some(o => o.key === termKey.value)) {
-    termKey.value = options[0]?.key ?? null
-  }
-})
+// The term picked on the Dashboard and the other term pages; changing it
+// here changes it there too
+const termStore = useTermStore()
+const { selectedTerm: termKey } = storeToRefs(termStore)
+watch(termOptions, options =>
+  termStore.keepValid(options.map(option => option.key))
+)
 const termLabel = computed(
   () => termOptions.value.find(term => term.key === termKey.value)?.label ?? ''
 )
@@ -268,25 +302,30 @@ const improvedShare = computed(() => {
   return both ? better / both : 0
 })
 
+// Each tile's `number` counts up and is shown with its `format`
 const statTiles = computed(() => [
   {
     label: 'Students',
-    value: formatNumber(studentCount.value),
+    number: studentCount.value,
+    format: n => formatNumber(Math.round(n)),
     sub: termLabel.value
   },
   {
     label: 'Average GPA',
-    value: formatGpa(gpaStats.value.average),
+    number: gpaStats.value.average,
+    format: formatGpa,
     sub: `median ≈ ${formatGpa(gpaStats.value.median)}`
   },
   {
     label: 'Average CGPA',
-    value: formatGpa(cgpaStats.value.average),
+    number: cgpaStats.value.average,
+    format: formatGpa,
     sub: `median ≈ ${formatGpa(cgpaStats.value.median)}`
   },
   {
     label: 'GPA Better than CGPA',
-    value: formatPercent(improvedShare.value),
+    number: improvedShare.value,
+    format: formatPercent,
     sub: 'did better this term than their average'
   }
 ])
@@ -296,8 +335,9 @@ const distributionChartData = computed(() => ({
   labels: GPA_RANGES.map(range => range.label),
   datasets: GPA_FIELDS.map(field => ({
     label: field.label,
-    data: GPA_RANGES.map(
-      (_, i) => scope.value.grades?.[field.key]?.ranges?.[i] ?? 0
+    // 0 until the card is seen, then the counts, so the bars rise in view
+    data: GPA_RANGES.map((_, i) =>
+      rangeSeen.value ? (scope.value.grades?.[field.key]?.ranges?.[i] ?? 0) : 0
     ),
     backgroundColor: COLORS[field.key],
     borderRadius: 4,
@@ -305,9 +345,19 @@ const distributionChartData = computed(() => ({
   }))
 }))
 
+// How the charts move to new numbers: each bar or point a beat after the one
+// to its left, eased like the Age page's bars, so the rise stays easy to see
+// while the card is still coming in
+const chartRise = {
+  duration: 1000,
+  easing: 'easeOutCubic',
+  delay: context => (context.type === 'data' ? context.dataIndex * 60 : 0)
+}
+
 const distributionChartOptions = {
   responsive: true,
   maintainAspectRatio: false,
+  animation: chartRise,
   plugins: {
     legend: { position: 'bottom' },
     tooltip: {
@@ -339,7 +389,9 @@ const distributionChartOptions = {
 // ---- Trend chart ----
 // Summaries are newest first; the chart reads oldest to newest
 const trendChartData = computed(() => {
-  const terms = [...summaries.value].reverse()
+  // No terms until the card is seen, then every term, so the lines appear
+  // in view
+  const terms = trendSeen.value ? [...summaries.value].reverse() : []
   return {
     labels: terms.map(term => term.termLabel || term.key),
     datasets: GPA_FIELDS.map(field => ({
@@ -358,6 +410,7 @@ const trendChartData = computed(() => {
 const trendChartOptions = {
   responsive: true,
   maintainAspectRatio: false,
+  animation: chartRise,
   plugins: {
     legend: { position: 'bottom' },
     tooltip: {

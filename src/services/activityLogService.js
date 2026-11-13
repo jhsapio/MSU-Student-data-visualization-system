@@ -28,6 +28,7 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/config.js'
 import { roleLabel } from '../data/permissions.js'
+import { profileDisplayName } from '../utils/displayName.js'
 
 const LOGS = 'activityLogs'
 
@@ -218,7 +219,7 @@ async function resolveActor(actor) {
   return {
     name:
       actor?.name ||
-      [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
+      profileDisplayName(profile) ||
       user.displayName ||
       user.email ||
       'Unknown user',
