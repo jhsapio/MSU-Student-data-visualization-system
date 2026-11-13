@@ -1,5 +1,9 @@
 <template>
-  <q-page class="bg-grey-2 q-pa-md">
+  <q-page
+    ref="page"
+    class="bg-grey-2 q-pa-md"
+    :class="{ 'cards-entering': entering }"
+  >
     <q-breadcrumbs class="q-mb-md text-grey-7">
       <q-breadcrumbs-el label="Dashboard" icon="dashboard" to="/dashboard" />
       <q-breadcrumbs-el label="Colleges" :to="{ name: 'college-dashboard' }" />
@@ -40,39 +44,45 @@
 
       <div class="row q-col-gutter-md">
         <div class="col-12 col-sm-6 col-md-4">
-          <q-card class="dashboard-card stat-card">
+          <q-card class="dashboard-card stat-card enter-card">
             <q-card-section>
               <div class="text-caption text-grey-7">Total Students</div>
               <div class="stat-value stat-value--total">
-                {{ formatNumber(department.value) }}
+                <AnimatedNumber :value="department.value" :start="ready" />
               </div>
             </q-card-section>
           </q-card>
         </div>
 
         <div class="col-12 col-sm-6 col-md-4">
-          <q-card class="dashboard-card stat-card">
+          <q-card class="dashboard-card stat-card enter-card">
             <q-card-section>
               <div class="text-caption text-grey-7">Gender</div>
               <div class="row justify-between gender-row">
                 <div>
                   <div class="gender-label">Male</div>
                   <span class="stat-value stat-value--male">
-                    {{ formatNumber(yearLevelTotals.male) }}
+                    <AnimatedNumber
+                      :value="yearLevelTotals.male"
+                      :start="ready"
+                    />
                   </span>
                   <span class="gender-percent">{{ genderPercent.male }}%</span>
                 </div>
                 <div class="text-right">
                   <div class="gender-label">Female</div>
                   <span class="stat-value stat-value--female">
-                    {{ formatNumber(yearLevelTotals.female) }}
+                    <AnimatedNumber
+                      :value="yearLevelTotals.female"
+                      :start="ready"
+                    />
                   </span>
                   <span class="gender-percent">
                     {{ genderPercent.female }}%
                   </span>
                 </div>
               </div>
-              <div class="gender-bar">
+              <div class="gender-bar" :class="{ 'gender-bar--grown': ready }">
                 <div
                   class="gender-bar__male"
                   :style="{ width: genderPercent.male + '%' }"
@@ -84,7 +94,7 @@
         </div>
 
         <div class="col-12 col-sm-6 col-md-4">
-          <q-card class="dashboard-card stat-card">
+          <q-card class="dashboard-card stat-card enter-card">
             <q-card-section>
               <div class="text-caption text-grey-7">Population Progress</div>
               <div
@@ -95,9 +105,15 @@
                   :name="progress.count < 0 ? 'arrow_downward' : 'arrow_upward'"
                   size="22px"
                 />
-                {{ progress.percent }}% ({{
-                  formatNumber(Math.abs(progress.count))
-                }})
+                <AnimatedNumber
+                  :value="Number(progress.percent)"
+                  :format="n => n.toFixed(1) + '%'"
+                  :start="ready"
+                />
+                (<AnimatedNumber
+                  :value="Math.abs(progress.count)"
+                  :start="ready"
+                />)
               </div>
               <div class="progress-sub">from previous semester</div>
             </q-card-section>
@@ -116,7 +132,7 @@
 
       <div v-else class="row q-col-gutter-md">
         <div class="col-12 col-md-7">
-          <q-card class="dashboard-card full-height">
+          <q-card ref="pieCard" class="dashboard-card full-height enter-card">
             <q-card-section class="q-pa-lg">
               <div class="row items-center no-wrap q-mb-md">
                 <div class="card-title col">Students by Program</div>
@@ -171,6 +187,7 @@
 
               <PieChart
                 v-else
+                :grown="ready && pieSeen"
                 layout="side"
                 show-change
                 :slices="programSlices"
@@ -187,7 +204,7 @@
         </div>
 
         <div class="col-12 col-md-5">
-          <q-card class="dashboard-card full-height">
+          <q-card ref="yearCard" class="dashboard-card full-height enter-card">
             <q-card-section class="q-pa-lg">
               <div class="row items-start no-wrap">
                 <div class="col">
@@ -238,7 +255,7 @@
               <template v-else>
                 <div class="year-bars">
                   <div
-                    v-for="year in yearLevelBars"
+                    v-for="(year, index) in yearLevelBars"
                     :key="year.label"
                     class="year-bar-row"
                   >
@@ -246,7 +263,10 @@
                     <div class="year-bar-track">
                       <div
                         class="year-bar-fill"
-                        :style="{ width: year.widthPercent + '%' }"
+                        :style="{
+                          width: (yearGrown ? year.widthPercent : 0) + '%',
+                          transitionDelay: yearDelay(index)
+                        }"
                       >
                         <div
                           class="year-seg year-seg--male"
@@ -273,7 +293,7 @@
                       </div>
                     </div>
                     <span class="year-bar-total">
-                      {{ formatNumber(year.total) }}
+                      <AnimatedNumber :value="year.total" :start="yearGrown" />
                     </span>
                   </div>
                 </div>
@@ -296,7 +316,7 @@
 
       <div class="row q-col-gutter-md q-mt-sm">
         <div class="col-12">
-          <q-card class="dashboard-card">
+          <q-card ref="trendCard" class="dashboard-card enter-card">
             <q-card-section class="q-pa-lg">
               <div class="row items-center q-col-gutter-sm q-mb-sm">
                 <div class="col">
@@ -370,7 +390,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Bar } from 'vue-chartjs'
 import {
@@ -391,13 +411,44 @@ import {
 } from '../../data/collegeStats'
 import NoDataBanner from '../../components/NoDataBanner.vue'
 import PieChart from '../../components/charts/PieChart.vue'
+import AnimatedNumber from '../../components/AnimatedNumber.vue'
+import { useEntrance } from '../../composables/useEntrance'
+import { useInView } from '../../composables/useInView'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
 const route = useRoute()
 
-// Counts from the newest uploaded term
+// Counts from the selected term (see data/collegeStats.js)
 loadCollegeStats()
+
+// ---- Entrance: the cards rise in, then the numbers count up and the bars
+// grow; the cards lower down wait until they're scrolled into view ----
+const page = ref(null)
+const pieCard = ref(null)
+const yearCard = ref(null)
+const trendCard = ref(null)
+const { entering, grown } = useEntrance(page)
+const pieSeen = useInView(pieCard)
+const yearSeen = useInView(yearCard)
+const trendSeen = useInView(trendCard)
+// The counts load once per session (see data/collegeStats.js)
+const loadedOnce = ref(false)
+watch(
+  () => stats.hasData || (!stats.loading && !stats.error),
+  loaded => {
+    if (loaded) loadedOnce.value = true
+  },
+  { immediate: true }
+)
+const ready = computed(() => grown.value && loadedOnce.value)
+const yearGrown = computed(() => ready.value && yearSeen.value)
+// While the year bars first grow, each starts a beat after the one above
+const yearFirst = ref(true)
+watch(yearGrown, isGrown => {
+  if (isGrown) setTimeout(() => (yearFirst.value = false), 1200)
+})
+const yearDelay = index => (yearFirst.value ? `${index * 40}ms` : '0ms')
 const router = useRouter()
 
 const showProgramTable = ref(false)
@@ -523,7 +574,9 @@ const historyChartData = computed(() => ({
   datasets: [
     {
       label: 'Students',
-      data: history.value.map(sem => sem.value),
+      // 0 until the card is seen: the chart animates a change of data, so
+      // the bars then rise in view
+      data: history.value.map(sem => (trendSeen.value ? sem.value : 0)),
       backgroundColor: '#16a34a',
       borderRadius: 4,
       maxBarThickness: 48
@@ -535,6 +588,12 @@ const historyChartData = computed(() => ({
 const historyOptions = {
   responsive: true,
   maintainAspectRatio: false,
+  // Each bar rises a beat after the one to its left
+  animation: {
+    duration: 1000,
+    easing: 'easeOutCubic',
+    delay: context => (context.type === 'data' ? context.dataIndex * 60 : 0)
+  },
   interaction: { mode: 'index', intersect: false },
   plugins: {
     legend: { display: false },
@@ -672,6 +731,20 @@ const progress = computed(() => {
   margin-top: 12px;
   border-radius: 6px;
   overflow: hidden;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.gender-bar--grown {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gender-bar,
+  .year-bar-fill {
+    transition: none;
+  }
 }
 
 .gender-bar__male {
@@ -718,7 +791,7 @@ const progress = computed(() => {
   height: 100%;
   border-radius: 6px;
   overflow: hidden;
-  transition: width 0.3s;
+  transition: width 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .year-seg {

@@ -1,5 +1,9 @@
 <template>
-  <q-page class="bg-grey-2 q-pa-md">
+  <q-page
+    ref="page"
+    class="bg-grey-2 q-pa-md"
+    :class="{ 'cards-entering': entering }"
+  >
     <q-breadcrumbs class="q-mb-md text-grey-7">
       <q-breadcrumbs-el label="Dashboard" icon="dashboard" to="/dashboard" />
       <q-breadcrumbs-el label="Colleges" :to="{ name: 'college-dashboard' }" />
@@ -58,32 +62,38 @@
 
       <div class="row q-col-gutter-md">
         <div class="col-12 col-sm-6">
-          <q-card class="dashboard-card stat-card">
+          <q-card class="dashboard-card stat-card enter-card">
             <q-card-section>
               <div class="text-caption text-grey-7">Total Students</div>
               <div class="stat-value">
-                {{ formatNumber(program.value) }}
+                <AnimatedNumber :value="program.value" :start="ready" />
               </div>
               <div class="stat-sub">
-                {{ formatNumber(totalMale) }} male ·
-                {{ formatNumber(totalFemale) }} female
+                <AnimatedNumber :value="totalMale" :start="ready" /> male ·
+                <AnimatedNumber :value="totalFemale" :start="ready" /> female
               </div>
             </q-card-section>
           </q-card>
         </div>
 
         <div class="col-12 col-sm-6">
-          <q-card class="dashboard-card stat-card">
+          <q-card class="dashboard-card stat-card enter-card">
             <q-card-section>
               <div class="text-caption text-grey-7">
                 Share of {{ department.label }}
               </div>
-              <div class="stat-value">{{ sharePercent }}%</div>
+              <div class="stat-value">
+                <AnimatedNumber
+                  :value="Number(sharePercent)"
+                  :format="n => n.toFixed(1) + '%'"
+                  :start="ready"
+                />
+              </div>
               <div class="dept-share__track q-mt-sm">
                 <div
                   class="dept-share__fill"
                   :style="{
-                    width: sharePercent + '%',
+                    width: (ready ? sharePercent : 0) + '%',
                     background: college.color
                   }"
                 ></div>
@@ -95,7 +105,10 @@
 
       <div class="row q-col-gutter-md q-mt-sm">
         <div class="col-12 col-md-6">
-          <q-card class="dashboard-card full-height">
+          <q-card
+            ref="genderCard"
+            class="dashboard-card full-height enter-card"
+          >
             <q-card-section>
               <div class="row items-center no-wrap q-mb-sm">
                 <div class="card-title col">Gender by Year Level</div>
@@ -142,7 +155,7 @@
         </div>
 
         <div class="col-12 col-md-6">
-          <q-card class="dashboard-card full-height">
+          <q-card ref="ageCard" class="dashboard-card full-height enter-card">
             <q-card-section>
               <div class="row items-center no-wrap q-mb-sm">
                 <div class="card-title col">Age Population by Year Level</div>
@@ -190,7 +203,7 @@
       </div>
       <div class="row q-col-gutter-md q-mt-sm">
         <div class="col-12">
-          <q-card class="dashboard-card">
+          <q-card ref="trendCard" class="dashboard-card enter-card">
             <q-card-section>
               <div class="row items-center q-col-gutter-sm q-mb-sm">
                 <div class="col">
@@ -235,9 +248,15 @@
                     "
                     size="22px"
                   />
-                  {{ progress.percent }}% ({{
-                    formatNumber(Math.abs(progress.count))
-                  }})
+                  <AnimatedNumber
+                    :value="Number(progress.percent)"
+                    :format="n => n.toFixed(1) + '%'"
+                    :start="trendSeen"
+                  />
+                  (<AnimatedNumber
+                    :value="Math.abs(progress.count)"
+                    :start="trendSeen"
+                  />)
                 </div>
                 <div class="text-caption text-grey-7">
                   {{ formatNumber(history[0].value) }} in
@@ -264,7 +283,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Bar } from 'vue-chartjs'
 import {
@@ -286,6 +305,9 @@ import {
   loadCollegeStats
 } from '../../data/collegeStats'
 import NoDataBanner from '../../components/NoDataBanner.vue'
+import AnimatedNumber from '../../components/AnimatedNumber.vue'
+import { useEntrance } from '../../composables/useEntrance'
+import { useInView } from '../../composables/useInView'
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 
@@ -296,8 +318,30 @@ const AGE_COLORS = ['#fde047', '#facc15', '#eab308', '#d69e05', '#c28704']
 
 const route = useRoute()
 
-// Counts from the newest uploaded term
+// Counts from the selected term (see data/collegeStats.js)
 loadCollegeStats()
+
+// ---- Entrance: the cards rise in, then the numbers count up; each chart
+// gets its numbers once its card is scrolled into view, so its bars rise
+// in plain sight ----
+const page = ref(null)
+const genderCard = ref(null)
+const ageCard = ref(null)
+const trendCard = ref(null)
+const { entering, grown } = useEntrance(page)
+const genderSeen = useInView(genderCard)
+const ageSeen = useInView(ageCard)
+const trendSeen = useInView(trendCard)
+// The counts load once per session
+const loadedOnce = ref(false)
+watch(
+  () => stats.hasData || (!stats.loading && !stats.error),
+  loaded => {
+    if (loaded) loadedOnce.value = true
+  },
+  { immediate: true }
+)
+const ready = computed(() => grown.value && loadedOnce.value)
 
 const showGenderTable = ref(false)
 const showAgeTable = ref(false)
@@ -371,12 +415,12 @@ const genderChartData = computed(() => ({
   datasets: [
     dataset(
       'Male',
-      breakdown.value.map(year => year.male),
+      breakdown.value.map(year => (genderSeen.value ? year.male : 0)),
       GENDER_COLORS[0]
     ),
     dataset(
       'Female',
-      breakdown.value.map(year => year.female),
+      breakdown.value.map(year => (genderSeen.value ? year.female : 0)),
       GENDER_COLORS[1]
     )
   ]
@@ -387,7 +431,7 @@ const ageChartData = computed(() => ({
   datasets: AGE_GROUPS.map((group, i) =>
     dataset(
       group,
-      breakdown.value.map(year => year.ages[i]),
+      breakdown.value.map(year => (ageSeen.value ? year.ages[i] : 0)),
       AGE_COLORS[i]
     )
   )
@@ -398,7 +442,7 @@ const historyChartData = computed(() => ({
   datasets: [
     dataset(
       'Students',
-      history.value.map(sem => sem.value),
+      history.value.map(sem => (trendSeen.value ? sem.value : 0)),
       '#16a34a'
     )
   ]
@@ -415,6 +459,12 @@ const historyOptions = computed(() => {
 const barOptions = stacked => ({
   responsive: true,
   maintainAspectRatio: false,
+  // Each bar rises a beat after the one to its left
+  animation: {
+    duration: 1000,
+    easing: 'easeOutCubic',
+    delay: context => (context.type === 'data' ? context.dataIndex * 60 : 0)
+  },
   interaction: { mode: 'index', intersect: false },
   plugins: {
     legend: {
@@ -539,7 +589,13 @@ const barOptions = stacked => ({
 .dept-share__fill {
   height: 100%;
   border-radius: 6px;
-  transition: width 0.3s;
+  transition: width 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dept-share__fill {
+    transition: none;
+  }
 }
 
 .data-table {
