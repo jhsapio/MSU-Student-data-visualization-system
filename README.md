@@ -214,6 +214,18 @@ pnpm dev
 | `pnpm lint:check` | Checks formatting and lint without changing files |
 | `pnpm admin:cleanup` | Admin SDK script that removes rejected sign-ups; needs a service account key and runs as a dry run unless `--delete` is passed (see `scripts/README-CLEANUP.md`) |
 
+## Deployment
+
+```bash
+pnpm build
+firebase deploy --only hosting           # the site
+firebase deploy --only firestore:rules   # the security rules
+```
+
+- Deploy from an up-to-date `main` branch, after the pull request is merged.
+- Deploy the rules whenever `firestore.rules` changes; the app expects the matching rules.
+- Never commit a service account key.
+
 ## Install the dependencies
 
 ```bash
