@@ -204,6 +204,16 @@ pnpm dev
 - If `firestore.rules` changed, agree on **one person** to publish the rules from an up-to-date `main` (see [Deployment](#deployment)). Publishing an older copy undoes newer rules.
 - Run `pnpm lint:check` before committing.
 
+## Available Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Starts the development server with hot reload |
+| `pnpm build` | Builds the production site into `dist/spa` |
+| `pnpm lint` | Formats (oxfmt) and fixes lint issues (oxlint) |
+| `pnpm lint:check` | Checks formatting and lint without changing files |
+| `pnpm admin:cleanup` | Admin SDK script that removes rejected sign-ups; needs a service account key and runs as a dry run unless `--delete` is passed (see `scripts/README-CLEANUP.md`) |
+
 ## Install the dependencies
 
 ```bash
