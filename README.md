@@ -191,6 +191,19 @@ pnpm dev
 
 The app connects to the team's Firebase project (settings in `src/firebase/config.js`). Sign in with an account an admin created or approved; new accounts register on the login page, verify their email, and wait for approval. The data is protected by `firestore.rules`, so the app shows nothing without an approved account.
 
+## Pulling the Latest Changes
+
+```bash
+git fetch
+git checkout <branch>
+git pull
+pnpm install        # dependencies may have changed
+pnpm dev
+```
+
+- If `firestore.rules` changed, agree on **one person** to publish the rules from an up-to-date `main` (see [Deployment](#deployment)). Publishing an older copy undoes newer rules.
+- Run `pnpm lint:check` before committing.
+
 ## Install the dependencies
 
 ```bash
