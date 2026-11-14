@@ -1,4 +1,46 @@
-# MSU Student Data Visualization System (msu-sdvs)
+<h1 align="center">MSU Student Data Visualization System</h1>
+
+<p align="center">
+  <b>Dashboards, reports, and searchable student data for Mindanao State University – Main Campus</b>
+</p>
+
+<p align="center">
+  <img alt="status" src="https://img.shields.io/badge/status-active%20development-blue" />
+  <img alt="Vue" src="https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white" />
+  <img alt="Quasar" src="https://img.shields.io/badge/Quasar-2-1976d2?logo=quasar&logoColor=white" />
+  <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore-ffca28?logo=firebase&logoColor=black" />
+  <img alt="Chart.js" src="https://img.shields.io/badge/Chart.js-4-ff6384?logo=chartdotjs&logoColor=white" />
+  <img alt="Node" src="https://img.shields.io/badge/node-%E2%89%A522.12-339933?logo=nodedotjs&logoColor=white" />
+</p>
+
+---
+
+## Overview
+
+MSU SDVS is a web system for Mindanao State University – Main Campus that turns student records into dashboards, reports, and searchable data for the university's offices.
+
+Registrar Staff and ICTC upload each semester's student records from CSV or Excel files. The system checks and cleans them, stores them in Firebase, and keeps a per-term summary so the dashboards load quickly. Administrators, faculty, and policy makers then explore enrollment by college, program, year level, sex, age, home address, grades, and status, and export reports.
+
+This repository is a capstone project and is under active development.
+
+## Table of Contents
+
+- [Features](#features)
+- [Roles and Access](#roles-and-access)
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
+- [How the Data Works](#how-the-data-works)
+- [Reports and Exports](#reports-and-exports)
+- [Firestore Data](#firestore-data)
+- [Repository Layout](#repository-layout)
+- [Prerequisites](#prerequisites)
+- [Getting Started](#getting-started)
+- [Pulling the Latest Changes](#pulling-the-latest-changes)
+- [Available Scripts](#available-scripts)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
+- [Known Limitations](#known-limitations)
+- [Team](#team)
 
 ## Install the dependencies
 
