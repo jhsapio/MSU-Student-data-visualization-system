@@ -226,6 +226,29 @@ firebase deploy --only firestore:rules   # the security rules
 - Deploy the rules whenever `firestore.rules` changes; the app expects the matching rules.
 - Never commit a service account key.
 
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| "No student data has been uploaded yet" | Nothing is uploaded for any term yet. An admin uploads a file, or approves a Registrar Staff upload request. |
+| Login says the account is waiting for approval | An admin approves it on **Settings → Admin Panel → Pending Requests**. |
+| Login asks to verify the email | Open the link sent to the inbox, or click **Resend verification email**. |
+| Login says the account is deactivated | An admin can reactivate it on the **Users** page. |
+| A page shows another term than expected | Every page shares one term; change it with the term picker. |
+| Totals changed after "Recount off sem students" | Students missing from the next semester were moved to Off Sem, which is counted separately. |
+| Retention says the next semester is needed | Retention compares a term with the next one; upload the next semester first. |
+| "Missing or insufficient permissions" | The account's role can't open that data, or the latest `firestore.rules` haven't been deployed. |
+| `pnpm dev` fails after a pull | Run `pnpm install` again; dependencies may have changed. |
+
+## Known Limitations
+
+- Records are added only through Upload Data (by design); there is no form to add one student at a time.
+- Off sem counts and retention for a term are known only after the next semester is uploaded.
+- Policy Makers' reports come from the term summaries, which count by academic unit or by home address but not both, so some filter combinations aren't available to them.
+- Faculty see only their own college's students; dashboard totals still include every college.
+- Regular semesters only; summer terms aren't uploaded.
+- Activity Logs loads the latest 500 entries.
+
 ## Install the dependencies
 
 ```bash
