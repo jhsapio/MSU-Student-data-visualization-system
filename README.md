@@ -126,6 +126,46 @@ A student enrolled in a term who is missing from the next semester's records is 
 - **CSV exports** are on Custom Search, Records, the address student lists, the Grades table, and Activity Logs.
 - Report exports are recorded in the activity logs.
 
+## Firestore Data
+
+| Collection | Holds |
+| --- | --- |
+| `users` | Each account's profile, role, status, and college (for Faculty) |
+| `students` | One record per student per term (document ID = term + student ID) |
+| `studentStats` | One summary of counts per term, read by the dashboards |
+| `deletedStudents` | Archive of records removed through an approved deletion |
+| `studentDeleteRequests` | Registrar Staff requests to delete a record |
+| `uploadRequests` (+ `chunks`) | Registrar Staff uploads waiting for an admin |
+| `uploadDrafts` (+ `chunks`) | ICTC uploads kept private until locked in |
+| `studentAccessRequests` | Policy Maker requests to see the off sem students |
+| `activityLogs` | The audit trail (append-only) |
+| `accountRequests` | Older-style sign-up requests, from before email verification |
+
+## Repository Layout
+
+```
+msu-sdvs-quasar/
+├── public/                 # Static files (icons, background, PSGC place data)
+├── scripts/                # Admin SDK cleanup script (see README-CLEANUP.md)
+├── src/
+│   ├── boot/               # Firebase start-up and auth listener
+│   ├── components/         # Shared parts: charts, layout, reports, address, …
+│   ├── composables/        # Page motion helpers
+│   ├── css/                # Global styles (app.scss)
+│   ├── data/               # Colleges, permissions, report builders, PSGC
+│   ├── firebase/           # Firebase configuration
+│   ├── layouts/            # Main and login layouts
+│   ├── pages/              # Every page (admin, address, college, records, …)
+│   ├── router/             # Routes and the permission guard
+│   ├── services/           # Firestore reads and writes (uploads, users, …)
+│   ├── stores/             # Pinia stores (signed-in user, selected term)
+│   └── utils/              # Term summaries and small helpers
+├── firestore.rules         # Server-side security rules
+├── firebase.json           # Hosting and rules settings
+├── quasar.config.js
+└── package.json
+```
+
 ## Install the dependencies
 
 ```bash
