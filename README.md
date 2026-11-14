@@ -96,6 +96,28 @@ There is no custom server: the app talks to Firebase directly, and `firestore.ru
 | Files | SheetJS (xlsx) for Excel import and export; jsPDF with jspdf-autotable for PDF reports |
 | Tooling | pnpm, oxfmt (formatting), oxlint (linting) |
 
+## How the Data Works
+
+### Uploading student records
+
+Upload Data accepts `.csv`, `.xlsx`, and `.xls` files up to 20 MB, one row per student per term. Before anything is saved, the importer trims spaces, standardizes sex, dates, year levels, school years, semesters, and academic labels, matches home addresses to official place codes (PSGC), and skips rows that are invalid, duplicated in the file, already stored, or previously deleted.
+
+| Who uploads | What happens |
+| --- | --- |
+| Admin | Imports the checked records right away. |
+| Registrar Staff | Submits the checked records as a request; an admin reviews it and imports or rejects it. |
+| ICTC | Saves the checked records as a private draft (which they can replace or delete), then locks it in to import it — no approval needed. |
+
+Every import also updates that term's summary in the same transaction, so the dashboards always match the records.
+
+### Term summaries and the shared term
+
+For each term the system keeps one summary document (`studentStats`) with every count the dashboards show, so a dashboard reads one small document instead of every student. The term picked on the Dashboard, Address, Records, Age, Grades, Colleges, or Custom Search is remembered for the session and used on all of them.
+
+### Off sem students
+
+A student enrolled in a term who is missing from the next semester's records is counted as **off sem**, unless they graduated, are on leave (LOA), or finished the 2nd semester of their program's final year. Off sem students are counted separately from a term's totals and listed on the Off Sem Students page. Uploads update this automatically; **Recount off sem students** on the Upload page rechecks every term (for example after terms uploaded before this feature existed).
+
 ## Install the dependencies
 
 ```bash
