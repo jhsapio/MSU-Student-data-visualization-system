@@ -56,6 +56,18 @@ This repository is a capstone project and is under active development.
 - **Activity logs, notifications, and settings** — an audit trail of important actions, a bell for pending requests, and profile, password, privacy, and help pages
 - **Motion** — cards, numbers, and charts animate as they come into view (turned off by the system's "reduce motion" setting)
 
+## Roles and Access
+
+| Role | What they can do |
+| --- | --- |
+| **Admin** | Everything: dashboards, reports, records, uploads and approvals, deletion and access approvals, user accounts, and activity logs. Admins can't change their own role or deactivate themselves. |
+| **Registrar Staff** | Dashboards and reports, all student records, uploads (sent to an admin for approval), editing records, and requesting deletions. |
+| **Faculty** | Dashboards and reports, and the student records of their own college only. |
+| **Policy Maker** | Dashboards and charts, and reports built from the term summaries. Individual off sem students only after an admin approves their request. |
+| **ICTC** | Uploads as private drafts they lock in themselves, and the Records page (view only). No dashboards or reports. |
+
+The permissions are defined in one place, `src/data/permissions.js`, and enforced on the server by `firestore.rules`. Change the two together.
+
 ## Install the dependencies
 
 ```bash
