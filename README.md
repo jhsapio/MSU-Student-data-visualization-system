@@ -166,6 +166,31 @@ msu-sdvs-quasar/
 └── package.json
 ```
 
+## Prerequisites
+
+| Requirement | Version / note |
+| --- | --- |
+| Node.js | 22.12 or newer (24 recommended) |
+| pnpm | Any recent version |
+| Firebase CLI | Only to deploy: `npm install -g firebase-tools` |
+| Firebase project access | Needed to deploy the site or the rules |
+
+## Getting Started
+
+```bash
+# 1. Get the code
+git clone <repository-url>
+cd msu-sdvs-quasar
+
+# 2. Install the dependencies
+pnpm install
+
+# 3. Start the app (http://localhost:9000)
+pnpm dev
+```
+
+The app connects to the team's Firebase project (settings in `src/firebase/config.js`). Sign in with an account an admin created or approved; new accounts register on the login page, verify their email, and wait for approval. The data is protected by `firestore.rules`, so the app shows nothing without an approved account.
+
 ## Install the dependencies
 
 ```bash
