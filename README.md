@@ -118,6 +118,14 @@ For each term the system keeps one summary document (`studentStats`) with every 
 
 A student enrolled in a term who is missing from the next semester's records is counted as **off sem**, unless they graduated, are on leave (LOA), or finished the 2nd semester of their program's final year. Off sem students are counted separately from a term's totals and listed on the Off Sem Students page. Uploads update this automatically; **Recount off sem students** on the Upload page rechecks every term (for example after terms uploaded before this feature existed).
 
+## Reports and Exports
+
+- **Reports page** — pick the students (term, college, department, program, sex, year level, status, age, address) and the parts to include (summary totals, breakdowns, trend, GPA and CGPA, enrollment status and retention, graduates), generate the report, then download it as **Excel** or **PDF**.
+- **Policy Makers** get the same report built from the term summaries; a few filter combinations aren't available to them.
+- **Dashboard cards** each offer a "Download Summary Report" in Excel.
+- **CSV exports** are on Custom Search, Records, the address student lists, the Grades table, and Activity Logs.
+- Report exports are recorded in the activity logs.
+
 ## Install the dependencies
 
 ```bash
