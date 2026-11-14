@@ -68,6 +68,34 @@ This repository is a capstone project and is under active development.
 
 The permissions are defined in one place, `src/data/permissions.js`, and enforced on the server by `firestore.rules`. Change the two together.
 
+## Architecture
+
+```
+┌──────────────────────────┐   Firebase SDK   ┌──────────────────────────┐
+│   Web app (Quasar/Vue)   │ ───────────────► │ Firebase Authentication  │
+│  runs in the browser     │                  │ (sign-in, verification)  │
+│  dev: localhost:9000     │ ───────────────► │ Cloud Firestore          │
+└────────────┬─────────────┘                  │ (data + security rules)  │
+             │ quasar build                   └──────────────────────────┘
+             ▼
+┌──────────────────────────┐
+│     Firebase Hosting     │
+│  (the built site, dist)  │
+└──────────────────────────┘
+```
+
+There is no custom server: the app talks to Firebase directly, and `firestore.rules` decides on the server what each signed-in role may read and write. Hiding a page in the app is for convenience; the rules are what protect the data.
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | Quasar 2 (Vue 3, `<script setup>`), Vite, Pinia, Vue Router |
+| Charts | Chart.js with vue-chartjs, plus custom SVG (map, donuts) and CSS bars |
+| Backend | Firebase Authentication, Cloud Firestore, Firebase Hosting |
+| Files | SheetJS (xlsx) for Excel import and export; jsPDF with jspdf-autotable for PDF reports |
+| Tooling | pnpm, oxfmt (formatting), oxlint (linting) |
+
 ## Install the dependencies
 
 ```bash
