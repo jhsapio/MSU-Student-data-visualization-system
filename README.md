@@ -42,6 +42,20 @@ This repository is a capstone project and is under active development.
 - [Known Limitations](#known-limitations)
 - [Team](#team)
 
+## Features
+
+- **Dashboard** — total students, gender split, change from the previous semester, student status (enrolled, graduated, shiftee, irregular), students by college, year level, age, and CGPA, and an interactive Philippine map of home regions
+- **One shared term** — the term picked on any page is used on every page
+- **Drill-down pages** — colleges → departments → programs, home address → regions → provinces → cities → barangays, age, and grades (GPA and CGPA)
+- **Custom Search** — filter by term, college, department, program, sex, year level, status, age, and home address, with charts, a trend across terms, and a CSV export
+- **Off Sem students** — students enrolled in a term who are missing from the next semester, on their own page
+- **Reports** — choose the students and the parts to include, then download Excel or PDF
+- **Upload Data** — CSV and Excel import with validation, cleaning, and duplicate checks; approvals for Registrar Staff uploads, and private drafts for ICTC
+- **Records** — each college's students per term; edit records, and delete them through admin approval
+- **Accounts** — self-registration with email verification and admin approval; admins manage roles and deactivate accounts
+- **Activity logs, notifications, and settings** — an audit trail of important actions, a bell for pending requests, and profile, password, privacy, and help pages
+- **Motion** — cards, numbers, and charts animate as they come into view (turned off by the system's "reduce motion" setting)
+
 ## Install the dependencies
 
 ```bash
