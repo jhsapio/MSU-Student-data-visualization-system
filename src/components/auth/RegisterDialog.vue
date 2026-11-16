@@ -92,11 +92,24 @@
               v-model="form.password"
               name="register-password"
               autocomplete="new-password"
-              type="password"
+              :type="showPassword ? 'text' : 'password'"
               label="Password *"
               hint="At least 8 characters"
               :readonly="emailLocked"
-            />
+            >
+              <template #append>
+                <q-icon
+                  :name="showPassword ? 'visibility_off' : 'visibility'"
+                  class="cursor-pointer"
+                  role="button"
+                  tabindex="0"
+                  :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                  @click="showPassword = !showPassword"
+                  @keydown.enter.prevent="showPassword = !showPassword"
+                  @keydown.space.prevent="showPassword = !showPassword"
+                />
+              </template>
+            </q-input>
           </div>
           <div class="col-12 col-sm-6">
             <q-input
@@ -105,10 +118,31 @@
               v-model="confirmPassword"
               name="register-confirm-password"
               autocomplete="new-password"
-              type="password"
+              :type="showConfirmPassword ? 'text' : 'password'"
               label="Confirm password *"
               :readonly="emailLocked"
-            />
+            >
+              <template #append>
+                <q-icon
+                  :name="showConfirmPassword ? 'visibility_off' : 'visibility'"
+                  class="cursor-pointer"
+                  role="button"
+                  tabindex="0"
+                  :aria-label="
+                    showConfirmPassword
+                      ? 'Hide confirm password'
+                      : 'Show confirm password'
+                  "
+                  @click="showConfirmPassword = !showConfirmPassword"
+                  @keydown.enter.prevent="
+                    showConfirmPassword = !showConfirmPassword
+                  "
+                  @keydown.space.prevent="
+                    showConfirmPassword = !showConfirmPassword
+                  "
+                />
+              </template>
+            </q-input>
           </div>
         </div>
 
@@ -274,6 +308,8 @@ const step = ref('form')
 const busy = ref(false)
 const checking = ref(false)
 const confirmPassword = ref('')
+const showPassword = ref(false)
+const showConfirmPassword = ref(false)
 const resendIn = ref(0)
 
 const emptyForm = () => ({
@@ -334,6 +370,8 @@ function reset() {
   stopTimers()
   Object.assign(form, emptyForm())
   confirmPassword.value = ''
+  showPassword.value = false
+  showConfirmPassword.value = false
   step.value = 'form'
   resendIn.value = 0
 }
