@@ -83,6 +83,23 @@
             </template>
           </q-input>
 
+          <div class="login-links">
+            <router-link to="/forgot-password" class="login-link">
+              Forgot password?
+            </router-link>
+
+            <span class="login-register">
+              No account yet?
+              <a
+                href="#"
+                class="login-link"
+                @click.prevent="showRegister = true"
+              >
+                Create an account
+              </a>
+            </span>
+          </div>
+
           <div v-if="errorMessage" class="text-negative text-caption q-mb-sm">
             {{ errorMessage }}
             <q-btn
@@ -101,25 +118,14 @@
 
           <q-btn
             type="submit"
-            label="Login"
+            label="Log in"
             color="primary"
-            class="full-width"
+            unelevated
+            no-caps
+            class="login-submit full-width"
             :loading="isLoading"
           />
         </q-form>
-
-        <div class="row items-center justify-between q-mt-md">
-          <router-link to="/forgot-password" class="text-caption">
-            Forgot Password?
-          </router-link>
-
-          <a
-            class="text-caption cursor-pointer"
-            @click.prevent="showRegister = true"
-          >
-            Create an account
-          </a>
-        </div>
       </div>
     </main>
 
@@ -380,6 +386,38 @@ onMounted(async () => {
 .login-field.q-field--focused :deep(.q-field__control:after) {
   border-color: var(--msu-maroon);
   border-width: 2px;
+}
+
+.login-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 24px;
+  font-size: 0.8125rem;
+}
+
+.login-register {
+  color: #5f6368;
+}
+
+.login-link {
+  color: var(--msu-maroon);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.login-link:hover,
+.login-link:focus-visible {
+  text-decoration: underline;
+}
+
+.login-submit {
+  height: 52px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 @media (max-width: 900px) {
