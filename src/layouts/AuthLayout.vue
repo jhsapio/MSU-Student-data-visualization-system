@@ -253,6 +253,12 @@ const year = new Date().getFullYear()
   font-size: 1rem;
 }
 
+/* The browser's password dots are tiny at body size, so enlarge them */
+.auth-field input[type='password'] {
+  font-size: 1.375rem;
+  letter-spacing: 0.12em;
+}
+
 .auth-field.q-field--focused .q-field__control:after {
   border-color: var(--msu-maroon);
   border-width: 2px;
