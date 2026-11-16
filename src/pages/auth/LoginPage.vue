@@ -38,7 +38,7 @@
         <q-banner
           v-if="emailChanged"
           dense
-          class="email-changed-banner q-mb-md"
+          class="login-banner email-changed-banner"
         >
           <template #avatar>
             <q-icon name="mark_email_read" color="positive" />
@@ -47,7 +47,11 @@
           address.
         </q-banner>
 
-        <q-banner v-if="deactivated" dense class="deactivated-banner q-mb-md">
+        <q-banner
+          v-if="deactivated"
+          dense
+          class="login-banner deactivated-banner"
+        >
           <template #avatar>
             <q-icon name="block" color="negative" />
           </template>
@@ -100,20 +104,23 @@
             </span>
           </div>
 
-          <div v-if="errorMessage" class="text-negative text-caption q-mb-sm">
-            {{ errorMessage }}
-            <q-btn
-              v-if="needsVerification"
-              flat
-              dense
-              no-caps
-              color="primary"
-              icon="forward_to_inbox"
-              label="Resend verification email"
-              class="q-mt-xs"
-              :loading="isResending"
-              @click="handleResend"
-            />
+          <div v-if="errorMessage" class="login-error" role="alert">
+            <q-icon name="error_outline" size="18px" class="login-error-icon" />
+            <div>
+              <div>{{ errorMessage }}</div>
+              <q-btn
+                v-if="needsVerification"
+                flat
+                dense
+                no-caps
+                color="primary"
+                icon="forward_to_inbox"
+                label="Resend verification email"
+                class="login-resend"
+                :loading="isResending"
+                @click="handleResend"
+              />
+            </div>
           </div>
 
           <q-btn
@@ -449,17 +456,49 @@ onMounted(async () => {
   }
 }
 
+.login-banner {
+  margin: -8px 0 24px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
 .email-changed-banner {
   border: 1px solid #cfe3d4;
-  border-radius: 10px;
   background: #f3faf5;
   color: #1f4d2b;
 }
 
 .deactivated-banner {
   border: 1px solid #f0cfcf;
-  border-radius: 10px;
   background: #fdf3f3;
   color: #7a1f1f;
+}
+
+.login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid #f0cfcf;
+  border-left: 3px solid #c10015;
+  border-radius: 8px;
+  background: #fdf3f3;
+  color: #8a1c1c;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.login-error-icon {
+  margin-top: 1px;
+  flex-shrink: 0;
+  color: #c10015;
+}
+
+.login-resend {
+  margin: 4px 0 0 -6px;
+  font-weight: 600;
 }
 </style>
