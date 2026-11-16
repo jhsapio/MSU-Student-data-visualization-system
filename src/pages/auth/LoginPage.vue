@@ -65,6 +65,9 @@
             v-model="email"
             for="login-email"
             type="email"
+            name="email"
+            autocomplete="username"
+            autofocus
             placeholder="name@msumain.edu.ph"
             outlined
             class="login-field q-mb-md"
@@ -75,6 +78,8 @@
             v-model="password"
             for="login-password"
             :type="showPassword ? 'text' : 'password'"
+            name="password"
+            autocomplete="current-password"
             outlined
             class="login-field q-mb-sm"
           >
@@ -82,7 +87,12 @@
               <q-icon
                 :name="showPassword ? 'visibility_off' : 'visibility'"
                 class="cursor-pointer"
+                role="button"
+                tabindex="0"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
                 @click="showPassword = !showPassword"
+                @keydown.enter.prevent="showPassword = !showPassword"
+                @keydown.space.prevent="showPassword = !showPassword"
               />
             </template>
           </q-input>
