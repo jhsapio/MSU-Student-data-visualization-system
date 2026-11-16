@@ -82,7 +82,6 @@ async function handleReset() {
 
 <template>
   <q-page class="forgot-page">
-
     <div class="forgot-container">
       <q-card class="forgot-card q-pa-lg">
         <q-card-section class="text-center">

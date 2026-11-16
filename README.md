@@ -58,13 +58,13 @@ This repository is a capstone project and is under active development.
 
 ## Roles and Access
 
-| Role | What they can do |
-| --- | --- |
-| **Admin** | Everything: dashboards, reports, records, uploads and approvals, deletion and access approvals, user accounts, and activity logs. Admins can't change their own role or deactivate themselves. |
-| **Registrar Staff** | Dashboards and reports, all student records, uploads (sent to an admin for approval), editing records, and requesting deletions. |
-| **Faculty** | Dashboards and reports, and the student records of their own college only. |
-| **Policy Maker** | Dashboards and charts, and reports built from the term summaries. Individual off sem students only after an admin approves their request. |
-| **ICTC** | Uploads as private drafts they lock in themselves, and the Records page (view only). No dashboards or reports. |
+| Role                | What they can do                                                                                                                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Admin**           | Everything: dashboards, reports, records, uploads and approvals, deletion and access approvals, user accounts, and activity logs. Admins can't change their own role or deactivate themselves. |
+| **Registrar Staff** | Dashboards and reports, all student records, uploads (sent to an admin for approval), editing records, and requesting deletions.                                                               |
+| **Faculty**         | Dashboards and reports, and the student records of their own college only.                                                                                                                     |
+| **Policy Maker**    | Dashboards and charts, and reports built from the term summaries. Individual off sem students only after an admin approves their request.                                                      |
+| **ICTC**            | Uploads as private drafts they lock in themselves, and the Records page (view only). No dashboards or reports.                                                                                 |
 
 The permissions are defined in one place, `src/data/permissions.js`, and enforced on the server by `firestore.rules`. Change the two together.
 
@@ -88,13 +88,13 @@ There is no custom server: the app talks to Firebase directly, and `firestore.ru
 
 ## Tech Stack
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | Quasar 2 (Vue 3, `<script setup>`), Vite, Pinia, Vue Router |
-| Charts | Chart.js with vue-chartjs, plus custom SVG (map, donuts) and CSS bars |
-| Backend | Firebase Authentication, Cloud Firestore, Firebase Hosting |
-| Files | SheetJS (xlsx) for Excel import and export; jsPDF with jspdf-autotable for PDF reports |
-| Tooling | pnpm, oxfmt (formatting), oxlint (linting) |
+| Layer    | Technology                                                                             |
+| -------- | -------------------------------------------------------------------------------------- |
+| Frontend | Quasar 2 (Vue 3, `<script setup>`), Vite, Pinia, Vue Router                            |
+| Charts   | Chart.js with vue-chartjs, plus custom SVG (map, donuts) and CSS bars                  |
+| Backend  | Firebase Authentication, Cloud Firestore, Firebase Hosting                             |
+| Files    | SheetJS (xlsx) for Excel import and export; jsPDF with jspdf-autotable for PDF reports |
+| Tooling  | pnpm, oxfmt (formatting), oxlint (linting)                                             |
 
 ## How the Data Works
 
@@ -102,11 +102,11 @@ There is no custom server: the app talks to Firebase directly, and `firestore.ru
 
 Upload Data accepts `.csv`, `.xlsx`, and `.xls` files up to 20 MB, one row per student per term. Before anything is saved, the importer trims spaces, standardizes sex, dates, year levels, school years, semesters, and academic labels, matches home addresses to official place codes (PSGC), and skips rows that are invalid, duplicated in the file, already stored, or previously deleted.
 
-| Who uploads | What happens |
-| --- | --- |
-| Admin | Imports the checked records right away. |
-| Registrar Staff | Submits the checked records as a request; an admin reviews it and imports or rejects it. |
-| ICTC | Saves the checked records as a private draft (which they can replace or delete), then locks it in to import it — no approval needed. |
+| Who uploads     | What happens                                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Admin           | Imports the checked records right away.                                                                                              |
+| Registrar Staff | Submits the checked records as a request; an admin reviews it and imports or rejects it.                                             |
+| ICTC            | Saves the checked records as a private draft (which they can replace or delete), then locks it in to import it — no approval needed. |
 
 Every import also updates that term's summary in the same transaction, so the dashboards always match the records.
 
@@ -128,18 +128,18 @@ A student enrolled in a term who is missing from the next semester's records is 
 
 ## Firestore Data
 
-| Collection | Holds |
-| --- | --- |
-| `users` | Each account's profile, role, status, and college (for Faculty) |
-| `students` | One record per student per term (document ID = term + student ID) |
-| `studentStats` | One summary of counts per term, read by the dashboards |
-| `deletedStudents` | Archive of records removed through an approved deletion |
-| `studentDeleteRequests` | Registrar Staff requests to delete a record |
-| `uploadRequests` (+ `chunks`) | Registrar Staff uploads waiting for an admin |
-| `uploadDrafts` (+ `chunks`) | ICTC uploads kept private until locked in |
-| `studentAccessRequests` | Policy Maker requests to see the off sem students |
-| `activityLogs` | The audit trail (append-only) |
-| `accountRequests` | Older-style sign-up requests, from before email verification |
+| Collection                    | Holds                                                             |
+| ----------------------------- | ----------------------------------------------------------------- |
+| `users`                       | Each account's profile, role, status, and college (for Faculty)   |
+| `students`                    | One record per student per term (document ID = term + student ID) |
+| `studentStats`                | One summary of counts per term, read by the dashboards            |
+| `deletedStudents`             | Archive of records removed through an approved deletion           |
+| `studentDeleteRequests`       | Registrar Staff requests to delete a record                       |
+| `uploadRequests` (+ `chunks`) | Registrar Staff uploads waiting for an admin                      |
+| `uploadDrafts` (+ `chunks`)   | ICTC uploads kept private until locked in                         |
+| `studentAccessRequests`       | Policy Maker requests to see the off sem students                 |
+| `activityLogs`                | The audit trail (append-only)                                     |
+| `accountRequests`             | Older-style sign-up requests, from before email verification      |
 
 ## Repository Layout
 
@@ -168,12 +168,12 @@ msu-sdvs-quasar/
 
 ## Prerequisites
 
-| Requirement | Version / note |
-| --- | --- |
-| Node.js | 22.12 or newer (24 recommended) |
-| pnpm | Any recent version |
-| Firebase CLI | Only to deploy: `npm install -g firebase-tools` |
-| Firebase project access | Needed to deploy the site or the rules |
+| Requirement             | Version / note                                  |
+| ----------------------- | ----------------------------------------------- |
+| Node.js                 | 22.12 or newer (24 recommended)                 |
+| pnpm                    | Any recent version                              |
+| Firebase CLI            | Only to deploy: `npm install -g firebase-tools` |
+| Firebase project access | Needed to deploy the site or the rules          |
 
 ## Getting Started
 
@@ -206,12 +206,12 @@ pnpm dev
 
 ## Available Scripts
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Starts the development server with hot reload |
-| `pnpm build` | Builds the production site into `dist/spa` |
-| `pnpm lint` | Formats (oxfmt) and fixes lint issues (oxlint) |
-| `pnpm lint:check` | Checks formatting and lint without changing files |
+| Command              | What it does                                                                                                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`           | Starts the development server with hot reload                                                                                                                    |
+| `pnpm build`         | Builds the production site into `dist/spa`                                                                                                                       |
+| `pnpm lint`          | Formats (oxfmt) and fixes lint issues (oxlint)                                                                                                                   |
+| `pnpm lint:check`    | Checks formatting and lint without changing files                                                                                                                |
 | `pnpm admin:cleanup` | Admin SDK script that removes rejected sign-ups; needs a service account key and runs as a dry run unless `--delete` is passed (see `scripts/README-CLEANUP.md`) |
 
 ## Deployment
@@ -228,17 +228,17 @@ firebase deploy --only firestore:rules   # the security rules
 
 ## Troubleshooting
 
-| Problem | What to do |
-| --- | --- |
-| "No student data has been uploaded yet" | Nothing is uploaded for any term yet. An admin uploads a file, or approves a Registrar Staff upload request. |
-| Login says the account is waiting for approval | An admin approves it on **Settings → Admin Panel → Pending Requests**. |
-| Login asks to verify the email | Open the link sent to the inbox, or click **Resend verification email**. |
-| Login says the account is deactivated | An admin can reactivate it on the **Users** page. |
-| A page shows another term than expected | Every page shares one term; change it with the term picker. |
-| Totals changed after "Recount off sem students" | Students missing from the next semester were moved to Off Sem, which is counted separately. |
-| Retention says the next semester is needed | Retention compares a term with the next one; upload the next semester first. |
-| "Missing or insufficient permissions" | The account's role can't open that data, or the latest `firestore.rules` haven't been deployed. |
-| `pnpm dev` fails after a pull | Run `pnpm install` again; dependencies may have changed. |
+| Problem                                         | What to do                                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| "No student data has been uploaded yet"         | Nothing is uploaded for any term yet. An admin uploads a file, or approves a Registrar Staff upload request. |
+| Login says the account is waiting for approval  | An admin approves it on **Settings → Admin Panel → Pending Requests**.                                       |
+| Login asks to verify the email                  | Open the link sent to the inbox, or click **Resend verification email**.                                     |
+| Login says the account is deactivated           | An admin can reactivate it on the **Users** page.                                                            |
+| A page shows another term than expected         | Every page shares one term; change it with the term picker.                                                  |
+| Totals changed after "Recount off sem students" | Students missing from the next semester were moved to Off Sem, which is counted separately.                  |
+| Retention says the next semester is needed      | Retention compares a term with the next one; upload the next semester first.                                 |
+| "Missing or insufficient permissions"           | The account's role can't open that data, or the latest `firestore.rules` haven't been deployed.              |
+| `pnpm dev` fails after a pull                   | Run `pnpm install` again; dependencies may have changed.                                                     |
 
 ## Known Limitations
 
