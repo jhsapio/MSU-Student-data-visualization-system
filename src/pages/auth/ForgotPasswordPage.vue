@@ -81,10 +81,9 @@ async function handleReset() {
 </script> -->
 
 <template>
-  <q-page class="forgot-page">
-
-    <div class="forgot-container">
-      <q-card class="forgot-card q-pa-lg">
+  <div>
+    <div>
+      <q-card flat class="forgot-card">
         <q-card-section class="text-center">
           <q-img
             src="/icons/capstone-logo.png"
@@ -136,7 +135,7 @@ async function handleReset() {
         </q-card-section>
       </q-card>
     </div>
-  </q-page>
+  </div>
 </template>
 
 <script setup>
@@ -168,35 +167,8 @@ async function handleReset() {
 </script>
 
 <style scoped>
-.forgot-page {
-  position: relative;
-  min-height: 100vh;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  background-image: url('/images/loginBg.jpg');
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-.forgot-container {
-  position: relative;
-  z-index: 1;
-
-  width: 100%;
-  max-width: 420px;
-
-  padding: 20px;
-}
-
 .forgot-card {
   width: 100%;
-
-  border-radius: 18px;
-
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  background: transparent;
 }
 </style>
