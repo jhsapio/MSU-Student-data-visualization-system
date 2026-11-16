@@ -78,8 +78,8 @@ export async function readStudentAndStats(transaction, term, studentId) {
 }
 
 // Takes `remove` out of a term's summary and adds `add` to it. A term with
-// no summary has nothing to adjust. Stopped students are taken from and
-// added to the summary's separate `stopped` counts (see adjustSummary()).
+// no summary has nothing to adjust. Stopped students are also taken from
+// and added to the summary's `stopped` counts (see adjustSummary()).
 export function adjustTermStats(transaction, stats, changes, user) {
   if (!stats.exists()) return
   const data = stats.data()
