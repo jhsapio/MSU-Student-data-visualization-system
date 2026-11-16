@@ -1,16 +1,4 @@
 <template>
-<<<<<<< HEAD
-  <q-page class="forgot-page">
-    <div class="forgot-container">
-      <q-card class="forgot-card q-pa-lg">
-        <q-card-section class="text-center">
-          <q-img
-            src="/icons/capstone-logo.png"
-            style="width: 90px; height: 90px"
-            fit="contain"
-            class="q-mx-auto q-mb-md"
-          />
-=======
   <div>
     <template v-if="!success">
       <h2 class="auth-title">Reset password</h2>
@@ -32,7 +20,6 @@
           outlined
           class="auth-field q-mb-lg"
         />
->>>>>>> 80815aa63693efbadd662402ae20a274b18dd672
 
         <div v-if="message" class="auth-alert auth-alert--error" role="alert">
           <q-icon name="error_outline" size="18px" color="negative" />
