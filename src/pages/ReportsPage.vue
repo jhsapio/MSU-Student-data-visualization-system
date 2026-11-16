@@ -271,7 +271,6 @@ import { GPA_FIELDS, getGpaDistribution } from '../data/gpaData'
 import { logActivity } from '../services/activityLogService.js'
 import {
   END_STATUSES,
-  OFF_SEM_STATUS,
   SEXES,
   createFilters,
   endStatusOf,
@@ -638,11 +637,9 @@ function countBy(students, value, order = []) {
 
 // The enrollment status part from the individual records
 async function recordStatus(snapshot, students) {
-  const [offSem, returned] = await Promise.all([
-    // Off sem students are left out of `students`; the same filters find them
-    queryStudents({ ...snapshot, status: OFF_SEM_STATUS }),
-    countExpectedToReturn(students, snapshot.term)
-  ])
+  // `students` includes those who went off sem after the term (`stopped`)
+  const offSem = students.filter(student => student.stopped === true).length
+  const expected = await countExpectedToReturn(students, snapshot.term)
   return {
     enrollmentStatus: countBy(students, student => student.enrollmentStatus),
     standing: countBy(students, student => student.standing, [
@@ -650,7 +647,8 @@ async function recordStatus(snapshot, students) {
       'Irregular'
     ]),
     endStatus: countBy(students, endStatusOf, END_STATUSES),
-    retention: returned === null ? null : { returned, offSem: offSem.length }
+    retention:
+      expected === null ? null : { returned: expected - offSem, offSem }
   }
 }
 

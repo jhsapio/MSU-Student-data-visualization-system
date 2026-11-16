@@ -118,10 +118,10 @@ function canStop(student, term, fiveYear) {
   return !(secondSemester && student.yearLevel >= finalYear)
 }
 
-// How many of a term's `students` (off sem ones left out) were expected back
-// the next semester: the same rule that marks the missing ones off sem, so
-// every off sem student is expected back too, and retention is
-// returned / (returned + off sem). null while the next term isn't uploaded.
+// How many of a term's `students` were expected back the next semester: the
+// same rule that marks the missing ones off sem, so every off sem student
+// is among them, and retention is (expected - off sem) / expected. null
+// while the next term isn't uploaded.
 export async function countExpectedToReturn(students, term) {
   const [counts, nextCounts] = await Promise.all([
     readCounts(term),
