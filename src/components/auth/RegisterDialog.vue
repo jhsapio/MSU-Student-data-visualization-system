@@ -2,14 +2,12 @@
   <!-- persistent: a click outside or Escape won't throw away the form -->
   <q-dialog v-model="dialog" persistent @before-show="reset" @hide="onHide">
     <q-card class="register-card">
-      <q-card-section class="row items-center justify-between no-wrap">
-        <div>
-          <div class="text-h5 text-weight-bold">Create Account</div>
-          <div class="text-grey-7">
-            Register for access. Accounts require admin approval.
-          </div>
+      <!-- No close button: only Cancel (or Back to login) closes the dialog -->
+      <q-card-section>
+        <div class="text-h5 text-weight-bold">Create Account</div>
+        <div class="text-grey-7">
+          Register for access. Accounts require admin approval.
         </div>
-        <q-btn flat round dense icon="close" aria-label="Close" v-close-popup />
       </q-card-section>
 
       <q-separator />
