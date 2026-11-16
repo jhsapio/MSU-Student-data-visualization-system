@@ -267,6 +267,11 @@ export function ageGroupsFromSummary(byAge = {}) {
 // one JSON text field, `counts`, next to a few plain fields (term labels,
 // `total`, who updated it). Older summaries stored every count as its own
 // field; readSummaryDoc() reads both.
+//
+// Summaries stored before off sem students were kept in their term's totals
+// left them out of the main counts; they lack `stoppedIncluded`, and
+// readSummaryDoc() adds their `stopped` counts back in. The next write of
+// the summary stores it in the current form.
 const STORED_META = [
   'term',
   'termLabel',
@@ -274,20 +279,29 @@ const STORED_META = [
   'semester',
   'total',
   'updatedAt',
-  'updatedByUid'
+  'updatedByUid',
+  'stoppedIncluded'
 ]
 
 // The counts of a stored summary document's data
 export function readSummaryDoc(data = {}) {
-  if (typeof data.counts === 'string') return JSON.parse(data.counts)
-  const counts = { ...data }
-  STORED_META.filter(key => key !== 'total').forEach(key => delete counts[key])
-  return counts
+  let counts
+  if (typeof data.counts === 'string') counts = JSON.parse(data.counts)
+  else {
+    counts = { ...data }
+    STORED_META.filter(key => key !== 'total').forEach(
+      key => delete counts[key]
+    )
+  }
+  if (data.stoppedIncluded === true || !counts.stopped) return counts
+  const { stopped, ...active } = counts
+  return { ...mergeSummaries(active, stopped), stopped }
 }
 
 // The document data that stores `counts` with its term's labels
 export const storedSummaryDoc = (counts, meta) => ({
   ...meta,
+  stoppedIncluded: true,
   total: counts.total ?? 0,
   counts: JSON.stringify(counts)
 })
