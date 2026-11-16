@@ -90,6 +90,7 @@
               dense
               v-model="form.password"
               name="register-password"
+              class="password-field"
               autocomplete="new-password"
               :type="showPassword ? 'text' : 'password'"
               label="Password *"
@@ -116,6 +117,7 @@
               dense
               v-model="confirmPassword"
               name="register-confirm-password"
+              class="password-field"
               autocomplete="new-password"
               :type="showConfirmPassword ? 'text' : 'password'"
               label="Confirm password *"
@@ -510,6 +512,12 @@ async function submit() {
   border: 1px solid #eaedf3;
   border-radius: 10px;
   background: #fcfafa;
+}
+
+/* The browser's password dots are tiny at body size, so enlarge them */
+.password-field :deep(input[type='password']) {
+  font-size: 1.25rem;
+  letter-spacing: 0.1em;
 }
 
 .phone-input {
