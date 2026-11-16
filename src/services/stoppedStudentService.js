@@ -10,10 +10,12 @@
 //   Graduate programs (Master's, Doctorates) have no final year: their
 //   students are stopped whenever they're missing.
 //
-// A stopped record keeps `stopped: true`, and its term's summary counts it
-// in `stopped` instead of the totals (see adjustSummary() in
-// src/utils/termSummary.js), so every dashboard and list leaves it out and
-// only the Off Sem Students page shows it.
+// The flag is kept on the record of the term the student was enrolled in:
+// a 1st-semester student missing from the 2nd semester has `stopped: true`
+// on their 1st-semester record. They still count in that term's totals (they
+// were enrolled), and its summary also counts them in `stopped` (see
+// adjustSummary() in src/utils/termSummary.js). The Off Sem Students page
+// lists them under the next term, the one they missed.
 //
 // The marks follow the records as they change, reading only what changed:
 // - an upload marks the previous term's students who aren't in it (the
