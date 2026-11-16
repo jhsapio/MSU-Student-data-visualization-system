@@ -1,5 +1,6 @@
 <template>
-  <q-dialog v-model="dialog" @before-show="reset" @hide="onHide">
+  <!-- persistent: a click outside or Escape won't throw away the form -->
+  <q-dialog v-model="dialog" persistent @before-show="reset" @hide="onHide">
     <q-card class="register-card">
       <q-card-section class="row items-center justify-between no-wrap">
         <div>
