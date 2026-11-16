@@ -1,120 +1,109 @@
 <template>
   <q-page class="login-page">
-    <div class="login-layout">
-      <div class="login-panel column">
-        <q-card class="login-card q-pa-lg">
-          <q-card-section class="text-center">
-            <q-img
-              src="/icons/capstone-logo.png"
-              style="width: 90px; height: 90px"
-              fit="contain"
-              class="q-mx-auto q-mb-md"
+    <aside class="login-brand" aria-hidden="true" />
+
+    <main class="login-form-panel">
+      <div class="login-form-wrap">
+        <div class="text-center q-mb-lg">
+          <q-img
+            src="/icons/capstone-logo.png"
+            style="width: 90px; height: 90px"
+            fit="contain"
+            class="q-mx-auto q-mb-md"
+          />
+
+          <div class="text-h6 text-weight-bold">MSU SDVS</div>
+          <div class="text-caption text-grey">
+            Student Data Visualization System
+          </div>
+        </div>
+
+        <q-banner
+          v-if="emailChanged"
+          dense
+          class="email-changed-banner q-mb-md"
+        >
+          <template #avatar>
+            <q-icon name="mark_email_read" color="positive" />
+          </template>
+          Your login email has been changed. Sign in with your new email
+          address.
+        </q-banner>
+
+        <q-banner v-if="deactivated" dense class="deactivated-banner q-mb-md">
+          <template #avatar>
+            <q-icon name="block" color="negative" />
+          </template>
+          Your account has been deactivated. Contact an administrator if you
+          think this is a mistake.
+        </q-banner>
+
+        <q-form @submit.prevent="handleLogin">
+          <q-input
+            v-model="email"
+            type="email"
+            label="Email"
+            outlined
+            dense
+            class="q-mb-sm"
+          />
+
+          <q-input
+            v-model="password"
+            :type="showPassword ? 'text' : 'password'"
+            label="Password"
+            outlined
+            dense
+            class="q-mb-sm"
+          >
+            <template #append>
+              <q-icon
+                :name="showPassword ? 'visibility_off' : 'visibility'"
+                class="cursor-pointer"
+                @click="showPassword = !showPassword"
+              />
+            </template>
+          </q-input>
+
+          <div v-if="errorMessage" class="text-negative text-caption q-mb-sm">
+            {{ errorMessage }}
+            <q-btn
+              v-if="needsVerification"
+              flat
+              dense
+              no-caps
+              color="primary"
+              icon="forward_to_inbox"
+              label="Resend verification email"
+              class="q-mt-xs"
+              :loading="isResending"
+              @click="handleResend"
             />
+          </div>
 
-            <div class="text-h6 text-weight-bold">MSU SDVS</div>
-            <div class="text-caption text-grey">
-              Student Data Visualization System
-            </div>
-          </q-card-section>
+          <q-btn
+            type="submit"
+            label="Login"
+            color="primary"
+            class="full-width"
+            :loading="isLoading"
+          />
+        </q-form>
 
-          <q-card-section>
-            <q-banner
-              v-if="emailChanged"
-              dense
-              class="email-changed-banner q-mb-md"
-            >
-              <template #avatar>
-                <q-icon name="mark_email_read" color="positive" />
-              </template>
-              Your login email has been changed. Sign in with your new email
-              address.
-            </q-banner>
+        <div class="row items-center justify-between q-mt-md">
+          <router-link to="/forgot-password" class="text-caption">
+            Forgot Password?
+          </router-link>
 
-            <q-banner
-              v-if="deactivated"
-              dense
-              class="deactivated-banner q-mb-md"
-            >
-              <template #avatar>
-                <q-icon name="block" color="negative" />
-              </template>
-              Your account has been deactivated. Contact an administrator if you
-              think this is a mistake.
-            </q-banner>
-
-            <q-form @submit.prevent="handleLogin">
-              <q-input
-                v-model="email"
-                type="email"
-                label="Email"
-                outlined
-                dense
-                class="q-mb-sm"
-              />
-
-              <q-input
-                v-model="password"
-                :type="showPassword ? 'text' : 'password'"
-                label="Password"
-                outlined
-                dense
-                class="q-mb-sm"
-              >
-                <template #append>
-                  <q-icon
-                    :name="showPassword ? 'visibility_off' : 'visibility'"
-                    class="cursor-pointer"
-                    @click="showPassword = !showPassword"
-                  />
-                </template>
-              </q-input>
-
-              <div
-                v-if="errorMessage"
-                class="text-negative text-caption q-mb-sm"
-              >
-                {{ errorMessage }}
-                <q-btn
-                  v-if="needsVerification"
-                  flat
-                  dense
-                  no-caps
-                  color="primary"
-                  icon="forward_to_inbox"
-                  label="Resend verification email"
-                  class="q-mt-xs"
-                  :loading="isResending"
-                  @click="handleResend"
-                />
-              </div>
-
-              <q-btn
-                type="submit"
-                label="Login"
-                color="primary"
-                class="full-width"
-                :loading="isLoading"
-              />
-            </q-form>
-          </q-card-section>
-
-          <q-card-section class="text-center q-pt-none">
-            <div class="row items-center justify-between">
-              <router-link to="/forgot-password" class="text-caption">
-                Forgot Password?
-              </router-link>
-
-              <a
-                class="text-caption cursor-pointer"
-                @click.prevent="showRegister = true"
-              >
-                Create an account
-              </a>
-            </div>
-          </q-card-section>
-        </q-card>
+          <a
+            class="text-caption cursor-pointer"
+            @click.prevent="showRegister = true"
+          >
+            Create an account
+          </a>
+        </div>
       </div>
-    </div>
+    </main>
 
     <RegisterDialog v-model="showRegister" />
   </q-page>
@@ -198,41 +187,57 @@ onMounted(async () => {
 
 <style scoped>
 .login-page {
-  position: relative;
-  min-height: 100vh;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  min-height: 100vh;
+  background: #fff;
+}
 
+.login-brand {
+  position: relative;
+  flex: 2 1 0;
+  overflow: hidden;
+  background-color: var(--msu-maroon);
   background-image: url('/images/loginBg.jpg');
-  background-size: 100% 100%;
+  background-size: cover;
   background-position: center;
-  background-repeat: no-repeat;
 }
 
-.login-layout {
-  position: relative;
-  z-index: 1;
+/* Maroon tint over the photo so the brand text stays readable */
+.login-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(112, 16, 16, 0.93) 0%,
+    rgba(84, 12, 12, 0.9) 100%
+  );
+}
 
-  width: 100%;
-  min-height: 100vh;
-
-  padding: 32px;
-
+.login-form-panel {
+  flex: 1 1 0;
+  min-width: 420px;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 48px;
+  background: #fff;
 }
 
-.login-panel {
+.login-form-wrap {
   width: 100%;
-  max-width: 400px;
+  max-width: 376px;
 }
 
-.login-card {
-  width: 100%;
-  border-radius: 18px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+@media (max-width: 900px) {
+  .login-brand {
+    display: none;
+  }
+
+  .login-form-panel {
+    min-width: 0;
+    padding: 32px 16px;
+  }
 }
 
 .email-changed-banner {
