@@ -32,6 +32,9 @@
           <span class="mobile-brand-name">MSU SDVS</span>
         </div>
 
+        <h2 class="signin-title">Sign in</h2>
+        <p class="signin-subtitle">Use your MSU SDVS account to continue.</p>
+
         <q-banner
           v-if="emailChanged"
           dense
@@ -53,22 +56,23 @@
         </q-banner>
 
         <q-form @submit.prevent="handleLogin">
+          <label for="login-email" class="field-label">Email</label>
           <q-input
             v-model="email"
+            for="login-email"
             type="email"
-            label="Email"
+            placeholder="name@msumain.edu.ph"
             outlined
-            dense
-            class="q-mb-sm"
+            class="login-field q-mb-md"
           />
 
+          <label for="login-password" class="field-label">Password</label>
           <q-input
             v-model="password"
+            for="login-password"
             :type="showPassword ? 'text' : 'password'"
-            label="Password"
             outlined
-            dense
-            class="q-mb-sm"
+            class="login-field q-mb-sm"
           >
             <template #append>
               <q-icon
@@ -336,6 +340,46 @@ onMounted(async () => {
 .login-form-wrap {
   width: 100%;
   max-width: 376px;
+}
+
+.signin-title {
+  margin: 0 0 8px;
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #1d1d1f;
+}
+
+.signin-subtitle {
+  margin: 0 0 32px;
+  font-size: 0.95rem;
+  color: #5f6368;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #2b2b2b;
+}
+
+.login-field :deep(.q-field__control) {
+  height: 52px;
+  border-radius: 8px;
+}
+
+.login-field :deep(.q-field__control:before) {
+  border-color: #d6d6d6;
+}
+
+.login-field :deep(.q-field__native) {
+  font-size: 1rem;
+}
+
+.login-field.q-field--focused :deep(.q-field__control:after) {
+  border-color: var(--msu-maroon);
+  border-width: 2px;
 }
 
 @media (max-width: 900px) {
