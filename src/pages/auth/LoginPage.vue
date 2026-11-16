@@ -1,7 +1,9 @@
 <template>
   <div>
     <h2 class="auth-title">Sign in</h2>
-    <p class="auth-subtitle">Use your MSU SDVS account to continue.</p>
+    <p class="auth-subtitle"
+      >Use your institutional email account to continue.</p
+    >
 
     <q-banner
       v-if="emailChanged"
