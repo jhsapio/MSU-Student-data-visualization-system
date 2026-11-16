@@ -1,21 +1,35 @@
 <template>
   <q-page class="login-page">
-    <aside class="login-brand" aria-hidden="true" />
+    <aside class="login-brand">
+      <div class="brand-mark">
+        <div class="brand-logo">
+          <img src="/icons/capstone-logo.png" alt="MSU SDVS logo" />
+        </div>
+        <span class="brand-name">MSU SDVS</span>
+      </div>
+
+      <div class="brand-hero">
+        <div class="brand-accent" />
+        <h1 class="brand-title">Student Data Visualization System</h1>
+        <p class="brand-tagline">
+          Student records turned into clear charts for planning and
+          decision-making.
+        </p>
+      </div>
+
+      <div class="brand-footer">
+        © {{ year }} Mindanao State University · For authorized personnel only
+      </div>
+    </aside>
 
     <main class="login-form-panel">
       <div class="login-form-wrap">
-        <div class="text-center q-mb-lg">
-          <q-img
-            src="/icons/capstone-logo.png"
-            style="width: 90px; height: 90px"
-            fit="contain"
-            class="q-mx-auto q-mb-md"
-          />
-
-          <div class="text-h6 text-weight-bold">MSU SDVS</div>
-          <div class="text-caption text-grey">
-            Student Data Visualization System
+        <!-- The brand panel is hidden on small screens, so show the mark here -->
+        <div class="mobile-brand">
+          <div class="brand-logo">
+            <img src="/icons/capstone-logo.png" alt="MSU SDVS logo" />
           </div>
+          <span class="mobile-brand-name">MSU SDVS</span>
         </div>
 
         <q-banner
@@ -136,6 +150,7 @@ const isResending = ref(false)
 const emailChanged = ref(route.query.emailChanged === '1')
 // Set when the router guard signed out an account that an admin deactivated
 const deactivated = ref(route.query.deactivated === '1')
+const year = new Date().getFullYear()
 
 async function handleLogin() {
   isLoading.value = true
@@ -195,7 +210,12 @@ onMounted(async () => {
 .login-brand {
   position: relative;
   flex: 2 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 56px 64px 56px;
   overflow: hidden;
+  color: #fff;
   background-color: var(--msu-maroon);
   background-image: url('/images/loginBg.jpg');
   background-size: cover;
@@ -212,6 +232,95 @@ onMounted(async () => {
     rgba(112, 16, 16, 0.93) 0%,
     rgba(84, 12, 12, 0.9) 100%
   );
+}
+
+.login-brand > * {
+  position: relative;
+  z-index: 1;
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-logo {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.brand-logo img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.brand-name {
+  color: #f2c94c;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.brand-hero {
+  max-width: 640px;
+}
+
+.brand-accent {
+  width: 64px;
+  height: 4px;
+  margin-bottom: 24px;
+  border-radius: 2px;
+  background: #f2c94c;
+}
+
+.brand-title {
+  margin: 0 0 20px;
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.brand-tagline {
+  margin: 0;
+  max-width: 560px;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.brand-footer {
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.mobile-brand {
+  display: none;
+}
+
+.mobile-brand-name {
+  color: var(--msu-maroon);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 1200px) {
+  .login-brand {
+    padding: 48px;
+  }
+
+  .brand-title {
+    font-size: 2.5rem;
+  }
 }
 
 .login-form-panel {
@@ -237,6 +346,24 @@ onMounted(async () => {
   .login-form-panel {
     min-width: 0;
     padding: 32px 16px;
+  }
+
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .mobile-brand .brand-logo {
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ecdcdc;
+  }
+
+  .mobile-brand .brand-logo img {
+    width: 32px;
+    height: 32px;
   }
 }
 
