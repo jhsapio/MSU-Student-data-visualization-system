@@ -476,9 +476,11 @@ export const STUDENT_STATUSES = [
     label: 'Graduated',
     matches: student => student.endStatus === 'Graduated'
   },
-  // Off sem: missing from the next semester (see stoppedStudentService.js).
-  // Left out of every other result; choosing it on Custom Search opens the
-  // Off Sem Students page, the only place that lists them.
+  // Off sem in the filtered term: enrolled the semester before but missing
+  // from this one (see stoppedStudentService.js). Matched on the previous
+  // term's records, which carry the flag (see studentsFor()). Choosing it on
+  // Custom Search opens the Off Sem Students page, the only place that
+  // lists them.
   {
     value: OFF_SEM_STATUS,
     label: 'Off Sem',
@@ -543,9 +545,16 @@ export const matchesFilters = (student, filters) =>
   (!filters.division || student.divisionCode === filters.division) &&
   (!filters.city || student.cityCode === filters.city)
 
-// Off sem students only match the Off Sem status filter
-const studentsFor = (termKey, filters) =>
-  getStudents(termKey, { includeStopped: filters.status === OFF_SEM_STATUS })
+// A term's off sem students are the previous term's records flagged
+// `stopped`: they were enrolled there and missed this term
+async function studentsFor(termKey, filters) {
+  if (filters.status !== OFF_SEM_STATUS) return getStudents(termKey)
+  if (!termKey) {
+    await loadTerms()
+    termKey = CURRENT_TERM
+  }
+  return termKey ? getStudents(previousTermKey(termKey)) : []
+}
 
 export async function queryStudents(filters) {
   const students = await studentsFor(filters.term, filters)

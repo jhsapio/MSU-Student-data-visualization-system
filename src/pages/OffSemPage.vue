@@ -9,9 +9,10 @@
     <div class="q-mb-md">
       <div class="text-h5 text-weight-bold">Off Sem Students</div>
       <div class="text-subtitle2 text-grey-7">
-        Students enrolled in a term who are missing from the next semester's
-        records, unless they graduated, are on LOA, or finished their program's
-        final year. They're left out of every other total.
+        Students enrolled the semester before who are missing from this
+        semester's records, unless they graduated, are on LOA, or finished their
+        program's final year. They still count in the semester they were
+        enrolled in.
       </div>
     </div>
 
@@ -39,24 +40,24 @@
       </div>
     </q-card>
 
-    <!-- Nobody in the newest term can be off sem yet -->
+    <!-- Off sem needs the semester before this one -->
     <q-banner
-      v-if="isNewestTerm"
+      v-if="!previousUploaded"
       rounded
       class="bg-blue-1 text-blue-10 q-mb-md"
     >
       <template #avatar>
         <q-icon name="info" />
       </template>
-      {{ termLabel }} is the newest uploaded term, so nobody in it counts as off
-      sem until the next semester's records are uploaded.
-      <template v-if="previousTerm" #action>
+      {{ previousLabel }} isn't uploaded, so nobody counts as off sem in
+      {{ termLabel }}.
+      <template v-if="newerTerm" #action>
         <q-btn
           flat
           no-caps
           color="blue-10"
-          :label="`Show ${previousTerm.label}`"
-          @click="setFilters({ ...filters, term: previousTerm.key })"
+          :label="`Show ${newerTerm.label}`"
+          @click="setFilters({ ...filters, term: newerTerm.key })"
         />
       </template>
     </q-banner>
@@ -68,10 +69,7 @@
       <div class="result-headline__text">
         <div class="result-headline__description">{{ description }}</div>
         <div class="result-headline__term">
-          {{ termLabel }}
-          <template v-if="nextTerm">
-            · missing from {{ nextTerm.label }}
-          </template>
+          {{ termLabel }} · enrolled in {{ previousLabel }}
         </div>
       </div>
     </q-card>
@@ -118,8 +116,7 @@
             <span class="dash-card__eyebrow">Share of all students</span>
             <div class="stat-tile__value">{{ percent(total, enrolled) }}</div>
             <div class="stat-tile__sub">
-              of {{ formatNumber(enrolled) }} enrolled this term, off sem ones
-              included
+              of {{ formatNumber(enrolled) }} enrolled in {{ previousLabel }}
             </div>
           </q-card>
         </div>
@@ -202,10 +199,12 @@
 </template>
 
 <script setup>
-// The off sem students of a term (see services/stoppedStudentService.js),
-// with Custom Search's filters. Not in the sidebar: choosing Status: Off
-// Sem on Custom Search opens this page with the same filters, and choosing
-// another status here goes back. The filters live in the URL without the
+// The off sem students of a term (see services/stoppedStudentService.js):
+// enrolled the semester before, missing from this one. Their records are
+// the previous term's, which they still count in. With Custom Search's
+// filters. Not in the sidebar: choosing Status: Off Sem on Custom Search
+// opens this page with the same filters, and choosing another status here
+// goes back. The filters live in the URL without the
 // status, which is always Off Sem here.
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -235,6 +234,7 @@ import {
   YEAR_LEVELS
 } from '../data/studentData'
 import { getSearchIndex } from '../data/psgc'
+import { previousTermKey } from '../services/stoppedStudentService.js'
 import { studentColumns } from '../data/studentColumns'
 import { exportStudentsCsv, searchRows } from '../data/studentExport'
 import { DEFAULT_TERM_SPAN, spanFromQuery } from '../utils/termSpan'
@@ -308,19 +308,33 @@ function clearFilters() {
 }
 
 // ---- Terms ----
-// TERMS is newest first. Off sem means missing from the next term, so
-// nobody in the newest term is off sem yet.
+// TERMS is newest first. Off sem in a term means enrolled in the semester
+// before it, so a term whose previous semester isn't uploaded has none.
+const termKey = computed(() => filters.value.term ?? TERMS[0]?.key ?? null)
 const termIndex = computed(() =>
-  TERMS.findIndex(term => term.key === (filters.value.term ?? TERMS[0]?.key))
+  TERMS.findIndex(term => term.key === termKey.value)
 )
 const termLabel = computed(() => TERMS[termIndex.value]?.label ?? '')
-const nextTerm = computed(() =>
+const previousKey = computed(() =>
+  termKey.value ? previousTermKey(termKey.value) : null
+)
+const previousUploaded = computed(
+  () => loading.value || TERMS.some(term => term.key === previousKey.value)
+)
+// "1st Sem 2025–2026", as an upload labels a term
+function termKeyLabel(key) {
+  if (!key) return 'the previous semester'
+  const [year, semester] = key.split('-').map(Number)
+  return `${semester === 1 ? '1st' : '2nd'} Sem ${year}–${year + 1}`
+}
+const previousLabel = computed(
+  () =>
+    TERMS.find(term => term.key === previousKey.value)?.label ??
+    termKeyLabel(previousKey.value)
+)
+const newerTerm = computed(() =>
   termIndex.value > 0 ? TERMS[termIndex.value - 1] : null
 )
-const previousTerm = computed(() =>
-  termIndex.value >= 0 ? (TERMS[termIndex.value + 1] ?? null) : null
-)
-const isNewestTerm = computed(() => termIndex.value === 0)
 
 // ---- Querying ----
 const results = ref([])
@@ -348,7 +362,7 @@ watch(
     try {
       const [matches, termStudents, place] = await Promise.all([
         queryStudents(current),
-        getStudents(current.term, { includeStopped: true }),
+        getStudents(previousTermKey(current.term ?? TERMS[0]?.key)),
         resolvePlaceName(current)
       ])
       if (queryId !== latestQuery) return
@@ -411,7 +425,7 @@ const description = computed(() => {
     sex?.toLowerCase(),
     yearLevel ? YEAR_LEVELS[yearLevel - 1].toLowerCase() : null,
     total.value === 1 ? 'student' : 'students',
-    'who went off sem after the term'
+    'who went off sem this term'
   ]
   if (ageMin != null && ageMax != null) {
     parts.push(
@@ -432,7 +446,8 @@ const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
 
 const tableSearch = ref('')
 
-const columns = studentColumns(() => filters.value.term)
+// The records are the previous term's
+const columns = studentColumns(() => previousKey.value)
 
 function exportCsv() {
   exportStudentsCsv(results.value, `off-sem-students-${filters.value.term}.csv`)
