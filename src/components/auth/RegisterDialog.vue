@@ -1,14 +1,13 @@
 <template>
-  <q-dialog v-model="dialog" @before-show="reset" @hide="onHide">
+  <!-- persistent: a click outside or Escape won't throw away the form -->
+  <q-dialog v-model="dialog" persistent @before-show="reset" @hide="onHide">
     <q-card class="register-card">
-      <q-card-section class="row items-center justify-between no-wrap">
-        <div>
-          <div class="text-h5 text-weight-bold">Create Account</div>
-          <div class="text-grey-7">
-            Register for access. Accounts require admin approval.
-          </div>
+      <!-- No close button: only Cancel (or Back to login) closes the dialog -->
+      <q-card-section>
+        <div class="text-h5 text-weight-bold">Create Account</div>
+        <div class="text-grey-7">
+          Register for access. Accounts require admin approval.
         </div>
-        <q-btn flat round dense icon="close" aria-label="Close" v-close-popup />
       </q-card-section>
 
       <q-separator />
@@ -91,12 +90,26 @@
               dense
               v-model="form.password"
               name="register-password"
+              class="password-field"
               autocomplete="new-password"
-              type="password"
+              :type="showPassword ? 'text' : 'password'"
               label="Password *"
               hint="At least 8 characters"
               :readonly="emailLocked"
-            />
+            >
+              <template #append>
+                <q-icon
+                  :name="showPassword ? 'visibility_off' : 'visibility'"
+                  class="cursor-pointer"
+                  role="button"
+                  tabindex="0"
+                  :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                  @click="showPassword = !showPassword"
+                  @keydown.enter.prevent="showPassword = !showPassword"
+                  @keydown.space.prevent="showPassword = !showPassword"
+                />
+              </template>
+            </q-input>
           </div>
           <div class="col-12 col-sm-6">
             <q-input
@@ -104,11 +117,33 @@
               dense
               v-model="confirmPassword"
               name="register-confirm-password"
+              class="password-field"
               autocomplete="new-password"
-              type="password"
+              :type="showConfirmPassword ? 'text' : 'password'"
               label="Confirm password *"
               :readonly="emailLocked"
-            />
+            >
+              <template #append>
+                <q-icon
+                  :name="showConfirmPassword ? 'visibility_off' : 'visibility'"
+                  class="cursor-pointer"
+                  role="button"
+                  tabindex="0"
+                  :aria-label="
+                    showConfirmPassword
+                      ? 'Hide confirm password'
+                      : 'Show confirm password'
+                  "
+                  @click="showConfirmPassword = !showConfirmPassword"
+                  @keydown.enter.prevent="
+                    showConfirmPassword = !showConfirmPassword
+                  "
+                  @keydown.space.prevent="
+                    showConfirmPassword = !showConfirmPassword
+                  "
+                />
+              </template>
+            </q-input>
           </div>
         </div>
 
@@ -274,6 +309,8 @@ const step = ref('form')
 const busy = ref(false)
 const checking = ref(false)
 const confirmPassword = ref('')
+const showPassword = ref(false)
+const showConfirmPassword = ref(false)
 const resendIn = ref(0)
 
 const emptyForm = () => ({
@@ -334,6 +371,8 @@ function reset() {
   stopTimers()
   Object.assign(form, emptyForm())
   confirmPassword.value = ''
+  showPassword.value = false
+  showConfirmPassword.value = false
   step.value = 'form'
   resendIn.value = 0
 }
@@ -473,6 +512,12 @@ async function submit() {
   border: 1px solid #eaedf3;
   border-radius: 10px;
   background: #fcfafa;
+}
+
+/* The browser's password dots are tiny at body size, so enlarge them */
+.password-field :deep(input[type='password']) {
+  font-size: 1.25rem;
+  letter-spacing: 0.1em;
 }
 
 .phone-input {

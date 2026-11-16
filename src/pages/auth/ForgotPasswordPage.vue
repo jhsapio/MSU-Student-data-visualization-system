@@ -1,142 +1,72 @@
-<!-- <template>
-  <q-page class="flex flex-center">
-    <q-card style="width: 400px" class="q-pa-md">
-      <q-card-section class="text-center">
-        <div class="text-h6">Reset Password</div>
-      </q-card-section>
-
-      <q-card-section v-if="!emailSent">
-        <q-form @submit.prevent="handleReset">
-          <q-input
-            v-model="email"
-            type="email"
-            label="Email"
-            outlined
-            dense
-            class="q-mb-sm"
-          />
-          <div v-if="errorMessage" class="text-negative text-caption q-mb-sm">
-            {{ errorMessage }}
-          </div>
-          <q-btn
-            type="submit"
-            label="Send Reset Link"
-            color="primary"
-            class="full-width q-mb-sm"
-            :loading="isLoading"
-          />
-          <q-btn flat label="Back to Login" class="full-width" to="/login" />
-        </q-form>
-      </q-card-section>
-
-      <q-card-section v-else class="text-center">
-        <q-icon name="check_circle" color="positive" size="50px" />
-        <div class="text-subtitle1 q-mt-sm">Reset link sent!</div>
-        <div class="text-caption text-grey q-mb-md">Check: {{ email }}</div>
-        <q-btn flat label="Back to Login" to="/login" />
-      </q-card-section>
-    </q-card>
-  </q-page>
-</template>
-
-<script setup>
-import { ref } from 'vue'
-import { resetPassword } from '../../services/authService.js'
-
-const email = ref('')
-const isLoading = ref(false)
-const errorMessage = ref('')
-const emailSent = ref(false)
-
-// async function handleReset() {
-//   isLoading.value = true
-//   errorMessage.value = ''
-//   const result = await resetPassword(email.value)
-//   if (result.success) {
-//     emailSent.value = true
-//   } else {
-//     errorMessage.value = result.message
-//   }
-//   isLoading.value = false
-// }
-
-async function handleReset() {
-  isLoading.value = true
-  errorMessage.value = ''
-
-  const result = await resetPassword(email.value)
-
-  console.log(result)
-
-  if (result.success) {
-    console.log('Password reset request accepted by Firebase.')
-    emailSent.value = true
-  } else {
-    console.log(result.message)
-    errorMessage.value = result.message
-  }
-
-  isLoading.value = false
-}
-</script> -->
-
 <template>
-  <q-page class="forgot-page">
+  <div>
+    <template v-if="!success">
+      <h2 class="auth-title">Reset password</h2>
+      <p class="auth-subtitle">
+        Enter your account email and we'll send you a link to set a new
+        password.
+      </p>
 
-    <div class="forgot-container">
-      <q-card class="forgot-card q-pa-lg">
-        <q-card-section class="text-center">
-          <q-img
-            src="/icons/capstone-logo.png"
-            style="width: 90px; height: 90px"
-            fit="contain"
-            class="q-mx-auto q-mb-md"
-          />
+      <q-form @submit.prevent="handleReset">
+        <label for="reset-email" class="auth-label">Email</label>
+        <q-input
+          v-model="email"
+          for="reset-email"
+          type="email"
+          name="email"
+          autocomplete="username"
+          autofocus
+          placeholder="name@msumain.edu.ph"
+          outlined
+          class="auth-field q-mb-lg"
+        />
 
-          <div class="text-h6 text-weight-bold"> Forgot Password? </div>
+        <div v-if="message" class="auth-alert auth-alert--error" role="alert">
+          <q-icon name="error_outline" size="18px" color="negative" />
+          <div>{{ message }}</div>
+        </div>
 
-          <div class="text-caption text-grey">
-            Enter your email and we will send you a password reset link.
-          </div>
-        </q-card-section>
+        <q-btn
+          type="submit"
+          label="Send reset link"
+          color="primary"
+          unelevated
+          no-caps
+          class="auth-submit full-width"
+          :loading="isLoading"
+        />
+      </q-form>
+    </template>
 
-        <q-card-section>
-          <q-form @submit.prevent="handleReset">
-            <q-input
-              v-model="email"
-              type="email"
-              label="Email"
-              outlined
-              dense
-              class="q-mb-md"
-            />
+    <template v-else>
+      <h2 class="auth-title">Check your email</h2>
+      <p class="auth-subtitle">
+        If an account uses <strong>{{ email.trim() }}</strong
+        >, a password reset link is on its way. Follow it to set a new password.
+      </p>
 
-            <div
-              v-if="message"
-              :class="success ? 'text-positive' : 'text-negative'"
-              class="text-caption q-mb-md"
-            >
-              {{ message }}
-            </div>
+      <div class="auth-alert auth-alert--success" role="status">
+        <q-icon name="mark_email_read" size="18px" color="positive" />
+        <div>Didn't get it? Check your spam folder or try again.</div>
+      </div>
 
-            <q-btn
-              type="submit"
-              label="Send Reset Link"
-              color="primary"
-              class="full-width"
-              :loading="isLoading"
-            />
-          </q-form>
-        </q-card-section>
+      <q-btn
+        label="Send another link"
+        color="primary"
+        outline
+        no-caps
+        class="auth-submit full-width"
+        @click="success = false"
+      />
+    </template>
 
-        <q-card-section class="text-center q-pt-none">
-          <router-link to="/login" class="text-caption">
-            Back to Login
-          </router-link>
-        </q-card-section>
-      </q-card>
+    <div class="back-row">
+      <router-link to="/login" class="auth-link">
+        <q-icon name="arrow_back" size="16px" />
+        Back to sign in
+      </router-link>
     </div>
-  </q-page>
+  </div>
 </template>
 
 <script setup>
@@ -145,8 +75,9 @@ import { resetPassword } from '../../services/authService.js'
 
 const email = ref('')
 const isLoading = ref(false)
-
+// Error text from the last attempt
 const message = ref('')
+// Set once Firebase accepts the reset request
 const success = ref(false)
 
 async function handleReset() {
@@ -157,9 +88,7 @@ async function handleReset() {
 
   if (result.success) {
     success.value = true
-    message.value = 'Password reset link sent. Please check your email.'
   } else {
-    success.value = false
     message.value = result.message
   }
 
@@ -168,35 +97,14 @@ async function handleReset() {
 </script>
 
 <style scoped>
-.forgot-page {
-  position: relative;
-  min-height: 100vh;
+.back-row {
+  margin-top: 24px;
+  font-size: 0.875rem;
+}
 
-  display: flex;
+.back-row .auth-link {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-
-  background-image: url('/images/loginBg.jpg');
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-.forgot-container {
-  position: relative;
-  z-index: 1;
-
-  width: 100%;
-  max-width: 420px;
-
-  padding: 20px;
-}
-
-.forgot-card {
-  width: 100%;
-
-  border-radius: 18px;
-
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  gap: 6px;
 }
 </style>
