@@ -27,10 +27,12 @@
 // Summaries for the same term are added together with mergeSummaries(), so
 // a second upload to a term adds to its counts.
 //
-// Students who stopped after the term (missing from the next semester; see
-// services/stoppedStudentService.js) are left out of every count above and
-// counted in `stopped` instead, which has the same shape. So the dashboards'
-// totals never include them; only Custom Search shows them, when asked.
+// Students who went off sem after the term (missing from the next semester;
+// see services/stoppedStudentService.js) were still enrolled in it, so they
+// are counted above like everyone else, and counted again in `stopped`,
+// which has the same shape: the term's off sem students, a part of its
+// totals. The Off Sem Students page shows them under the next term, the one
+// they missed.
 
 // GPA and CGPA ranges, 0.25 wide from 1.00 to 3.00 (as on the GPA page);
 // the last range includes 3.00
@@ -192,10 +194,10 @@ export function negateSummary(summary) {
   return summary
 }
 
-// Takes `remove` out of a summary and adds `add` to it. Each student is
-// counted in the main counts or, if `student.stopped`, in `stopped`, so the
-// same call handles an edit, a deletion, and a student starting or ending
-// a stop (removed with the old flag, added with the new one).
+// Takes `remove` out of a summary and adds `add` to it. Every student is
+// counted in the main counts and, if `student.stopped`, in `stopped` too, so
+// the same call handles an edit, a deletion, and a student starting or
+// ending a stop (removed with the old flag, added with the new one).
 export function adjustSummary(counts, { remove = [], add = [] }) {
   const change = (base, students, sign) => {
     if (!students.length) return base
@@ -204,12 +206,7 @@ export function adjustSummary(counts, { remove = [], add = [] }) {
   }
   const { stopped = {}, ...active } = counts
   const isStopped = student => student.stopped === true
-  const isActive = student => !isStopped(student)
-  const nextActive = change(
-    change(active, remove.filter(isActive), -1),
-    add.filter(isActive),
-    1
-  )
+  const nextActive = change(change(active, remove, -1), add, 1)
   const nextStopped = change(
     change(stopped, remove.filter(isStopped), -1),
     add.filter(isStopped),
@@ -220,9 +217,8 @@ export function adjustSummary(counts, { remove = [], add = [] }) {
     : nextActive
 }
 
-// Whether a summary counts any student, stopped ones included
-export const hasStudents = counts =>
-  (counts?.total ?? 0) + (counts?.stopped?.total ?? 0) > 0
+// Whether a summary counts any student
+export const hasStudents = counts => (counts?.total ?? 0) > 0
 
 // Average of a grades entry ({ sum, count }); null when nobody has one
 export const averageOf = grade =>
@@ -271,6 +267,11 @@ export function ageGroupsFromSummary(byAge = {}) {
 // one JSON text field, `counts`, next to a few plain fields (term labels,
 // `total`, who updated it). Older summaries stored every count as its own
 // field; readSummaryDoc() reads both.
+//
+// Summaries stored before off sem students were kept in their term's totals
+// left them out of the main counts; they lack `stoppedIncluded`, and
+// readSummaryDoc() adds their `stopped` counts back in. The next write of
+// the summary stores it in the current form.
 const STORED_META = [
   'term',
   'termLabel',
@@ -278,20 +279,29 @@ const STORED_META = [
   'semester',
   'total',
   'updatedAt',
-  'updatedByUid'
+  'updatedByUid',
+  'stoppedIncluded'
 ]
 
 // The counts of a stored summary document's data
 export function readSummaryDoc(data = {}) {
-  if (typeof data.counts === 'string') return JSON.parse(data.counts)
-  const counts = { ...data }
-  STORED_META.filter(key => key !== 'total').forEach(key => delete counts[key])
-  return counts
+  let counts
+  if (typeof data.counts === 'string') counts = JSON.parse(data.counts)
+  else {
+    counts = { ...data }
+    STORED_META.filter(key => key !== 'total').forEach(
+      key => delete counts[key]
+    )
+  }
+  if (data.stoppedIncluded === true || !counts.stopped) return counts
+  const { stopped, ...active } = counts
+  return { ...mergeSummaries(active, stopped), stopped }
 }
 
 // The document data that stores `counts` with its term's labels
 export const storedSummaryDoc = (counts, meta) => ({
   ...meta,
+  stoppedIncluded: true,
   total: counts.total ?? 0,
   counts: JSON.stringify(counts)
 })

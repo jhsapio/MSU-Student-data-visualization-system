@@ -9,11 +9,13 @@
     class="sidebarbackground"
   >
     <q-toolbar class="justify-center">
-      <q-img
-        src="/icons/capstone-logo.png"
-        style="width: 64px; height: 64px"
-        fit="contain"
-      />
+      <div class="sidebar-logo">
+        <q-img
+          src="/icons/capstone-logo.png"
+          style="width: 42px; height: 42px"
+          fit="contain"
+        />
+      </div>
     </q-toolbar>
 
     <q-separator />
@@ -190,6 +192,18 @@ async function handleSignOut() {
   height: 70px;
   display: flex;
   justify-content: center;
+}
+
+/* Same white tile as the logo on the login screen (AuthLayout.vue). */
+.sidebar-logo {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #fff;
+  flex-shrink: 0;
 }
 
 :deep(.sidebarbackground),

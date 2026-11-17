@@ -553,12 +553,13 @@
         </div>
         <div class="text-body2 text-grey-7">
           A student enrolled in a term who is missing from the next semester's
-          records is counted as off sem, unless they graduated, are on LOA, or
-          finished the 2nd semester of their program's final year. Off sem
-          students are left out of the totals and shown only on their own page
-          (Custom Search, Status: Off Sem). Each upload updates this on its own.
-          Recount after terms uploaded before this feature existed, or after an
-          upload that was interrupted. It reads every uploaded record once.
+          records is counted as off sem in that next semester, unless they
+          graduated, are on LOA, or finished the 2nd semester of their program's
+          final year. They still count in the semester they were enrolled in,
+          and are listed on their own page (Custom Search, Status: Off Sem).
+          Each upload updates this on its own. Recount after terms uploaded
+          before this feature existed, or after an upload that was interrupted.
+          It reads every uploaded record once.
         </div>
         <q-btn
           unelevated

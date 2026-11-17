@@ -658,6 +658,7 @@ import { studentStatus } from '../data/statusData'
 import { CORE_AGE_RANGE, getAgeStats } from '../data/ageData'
 import { GPA_RANGES } from '../data/gpaData'
 import { listTermSummaries } from '../services/studentStatsService'
+import { previousTermKey } from '../services/stoppedStudentService'
 import {
   ageGroupsFromSummary,
   averageOf,
@@ -837,6 +838,12 @@ const asOfLabel = computed(() => {
 // - graduated: graduated at the end of the previous term
 const countOf = (summary, path) =>
   path.reduce((value, key) => value?.[key], summary) ?? 0
+// - stopped (Off Sem): students enrolled in the semester before who are
+//   missing from this one; their records (and the `stopped` count) belong to
+//   that semester's summary, as on the Off Sem Students page
+const summaryFor = key => summaries.value.find(s => s.key === key) ?? null
+const offSemCount = term =>
+  term ? countOf(summaryFor(previousTermKey(term)), ['stopped', 'total']) : 0
 const statuses = computed(() => {
   const values = {
     enrolled: [current.value.total ?? 0, previous.value?.total ?? 0],
@@ -870,6 +877,18 @@ const statuses = computed(() => {
       goodDirection: -1,
       description:
         'Year level lower than the semesters attended imply (not on track to graduate on time)'
+    },
+    {
+      key: 'stopped',
+      label: 'Off Sem',
+      ...withChange([
+        offSemCount(selectedTerm.value),
+        offSemCount(previous.value?.key)
+      ]),
+      color: '#dc2626',
+      goodDirection: -1,
+      description:
+        'Enrolled last semester but missing from this one (not graduated or on LOA)'
     }
   ]
 })
@@ -1381,16 +1400,22 @@ async function downloadSummaryReport(cardName) {
 .status-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
+}
+
+/* Five rows: a smaller heading gap keeps the card level with its row */
+#card-status .stat-tile__head {
+  margin-bottom: 4px;
 }
 
 .status-item {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
   margin: 0 -6px;
-  padding: 2px 6px;
+  padding: 1px 6px;
   border-radius: 6px;
   color: var(--text-muted);
   cursor: pointer;
@@ -1411,14 +1436,16 @@ async function downloadSummaryReport(cardName) {
 }
 
 .status-item strong {
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
 }
 
 .status-item .delta-chip {
-  min-width: 52px;
+  min-width: 48px;
+  padding: 0 5px;
+  font-size: 0.65rem;
   justify-content: flex-end;
 }
 

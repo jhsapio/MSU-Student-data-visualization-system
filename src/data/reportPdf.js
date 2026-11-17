@@ -105,7 +105,13 @@ export async function downloadReportPdf(report, filename, { charts, logo }) {
 
   // ---- Document header ----
   const textX = logo ? MARGIN + 22 : MARGIN
-  if (logo) doc.addImage(logo, 'PNG', MARGIN, y, 18, 18)
+  if (logo) {
+    // Fit the logo in an 18 mm box without stretching it.
+    const scale = 18 / Math.max(logo.naturalWidth, logo.naturalHeight)
+    const w = logo.naturalWidth * scale
+    const h = logo.naturalHeight * scale
+    doc.addImage(logo, 'PNG', MARGIN + (18 - w) / 2, y + (18 - h) / 2, w, h)
+  }
   setText(12, 'bold')
   doc.text('Mindanao State University – Main Campus', textX, y + 4)
   setText(10)
