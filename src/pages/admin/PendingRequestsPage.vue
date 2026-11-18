@@ -123,6 +123,7 @@ import {
   rejectRegistration
 } from '../../services/userService.js'
 import { SELF_REGISTER_ROLES } from '../../data/registration.js'
+import { approvalEmailsEnabled } from '../../data/approvalEmail.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
 
 const $q = useQuasar()
@@ -131,6 +132,9 @@ const search = ref('')
 const loading = ref(false)
 // The request being approved/rejected right now
 const busyId = ref('')
+
+// Longest rejection reason the admin can type (it goes into the email)
+const REASON_MAX_LENGTH = 300
 
 // Admins can be made from the Users page; requests get the other roles
 const ROLE_OPTIONS = SELF_REGISTER_ROLES
@@ -187,19 +191,38 @@ async function loadRequests() {
   }
 }
 
+// The approval or rejection is already saved; this only reports what
+// happened to the email (approvalEmailService.js), so the admin can tell the
+// user another way when it couldn't be sent
+function notifyDone(request, done, email) {
+  if (email?.sent) {
+    $q.notify({
+      type: 'positive',
+      message: `${done} An email was sent to ${request.email}.`
+    })
+  } else if (!email || email.reason === 'off') {
+    $q.notify({ type: 'positive', message: done })
+  } else {
+    $q.notify({
+      type: 'warning',
+      timeout: 10000,
+      message: `${done} But the email to ${request.email} could not be sent (${email.reason}). Let them know another way.`
+    })
+  }
+}
+
 async function approveRequest(request) {
   busyId.value = request.id
   try {
-    if (request.source === 'legacy') {
-      await approveAccountRequest(request.id, {
-        ...request.legacyData,
-        role: request.role
-      })
-    } else {
-      await approveRegistration(request.id, request.role)
-    }
+    const result =
+      request.source === 'legacy'
+        ? await approveAccountRequest(request.id, {
+            ...request.legacyData,
+            role: request.role
+          })
+        : await approveRegistration(request.id, request.role)
     await loadRequests()
-    $q.notify({ type: 'positive', message: `${request.name} approved.` })
+    notifyDone(request, `${request.name} approved.`, result?.email)
   } catch (error) {
     $q.notify({
       type: 'negative',
@@ -213,20 +236,30 @@ async function approveRequest(request) {
 function rejectRequest(request) {
   $q.dialog({
     title: 'Reject request?',
-    message: `${request.name} (${request.email}) won't be able to log in.`,
+    message:
+      `${request.name} (${request.email}) won't be able to log in.` +
+      (approvalEmailsEnabled()
+        ? " They'll get an email saying the request was rejected, with your reason if you give one."
+        : ''),
+    prompt: {
+      model: '',
+      type: 'textarea',
+      label: 'Reason (optional)',
+      maxlength: REASON_MAX_LENGTH,
+      counter: true
+    },
     cancel: { flat: true, noCaps: true, label: 'Cancel' },
     ok: { color: 'negative', noCaps: true, label: 'Reject' },
     persistent: true
-  }).onOk(async () => {
+  }).onOk(async reason => {
     busyId.value = request.id
     try {
-      if (request.source === 'legacy') {
-        await rejectAccountRequest(request.id)
-      } else {
-        await rejectRegistration(request.id)
-      }
+      const result =
+        request.source === 'legacy'
+          ? await rejectAccountRequest(request.id, reason)
+          : await rejectRegistration(request.id, reason)
       await loadRequests()
-      $q.notify({ type: 'positive', message: 'Request rejected.' })
+      notifyDone(request, 'Request rejected.', result?.email)
     } catch (error) {
       $q.notify({
         type: 'negative',

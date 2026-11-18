@@ -23,6 +23,18 @@ import { auth, db, secondaryAuth, secondaryDb } from '../firebase/config.js'
 import { SELF_REGISTER_ROLES, isAllowedEmail } from '../data/registration.js'
 import { roleLabel as labelForRole } from '../data/permissions.js'
 import { logActivity } from './activityLogService.js'
+import {
+  sendAccountApprovedEmail,
+  sendAccountRejectedEmail
+} from './approvalEmailService.js'
+
+// How the approval or rejection email went, for the audit trail
+const emailNotice = result =>
+  result?.sent
+    ? 'Sent'
+    : result?.reason === 'off'
+      ? 'Not set up'
+      : `Not sent: ${result?.reason || 'unknown error'}`
 
 // Labels used in the audit trail (the logs store readable values)
 const roleLabel = role => labelForRole(role, 'User')
@@ -362,6 +374,12 @@ export async function approveAccountRequest(requestId, requestData) {
     await deleteDoc(doc(db, 'accountRequests', requestId))
     await signOut(secondaryAuth)
 
+    // The account is ready; tell the user (never fails the approval)
+    const email = await sendAccountApprovedEmail(
+      { ...requestData, email: normalizedEmail },
+      requestData.role || 'faculty'
+    )
+
     await logActivity({
       action: 'account.approve',
       description: `Approved ${roleLabel(requestData.role)} account for ${fullName(requestData)}`,
@@ -372,13 +390,15 @@ export async function approveAccountRequest(requestId, requestData) {
         email: normalizedEmail,
         role: requestData.role || 'faculty',
         college: requestData.college || '',
+        emailNotice: emailNotice(email),
         source: 'legacy request'
       }
     })
 
     return {
       success: true,
-      uid
+      uid,
+      email
     }
   } catch (error) {
     console.error('Approve account request failed:', error)
@@ -387,13 +407,16 @@ export async function approveAccountRequest(requestId, requestData) {
   }
 }
 
-export async function rejectAccountRequest(requestId) {
+export async function rejectAccountRequest(requestId, reason = '') {
   try {
     // Read first: the request doc is deleted below
     const snapshot = await getDoc(doc(db, 'accountRequests', requestId))
     const requestData = snapshot.data() || {}
 
     await deleteDoc(doc(db, 'accountRequests', requestId))
+
+    // Never fails the rejection
+    const email = await sendAccountRejectedEmail(requestData, reason)
 
     await logActivity({
       action: 'account.reject',
@@ -405,11 +428,13 @@ export async function rejectAccountRequest(requestId) {
         email: requestData.email || '',
         role: requestData.role || '',
         college: requestData.college || '',
+        reason: reason.trim(),
+        emailNotice: emailNotice(email),
         source: 'legacy request'
       }
     })
 
-    return { success: true }
+    return { success: true, email }
   } catch (error) {
     console.error('Reject account request failed:', error)
 
@@ -454,7 +479,8 @@ export async function listPendingRequests() {
   ].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
 }
 
-// Approves a self-registered user with the role the admin chose
+// Approves a self-registered user with the role the admin chose, then emails
+// them. Returns { email } with the email result (see approvalEmailService.js).
 export async function approveRegistration(uid, role) {
   const snapshot = await getDoc(doc(db, 'users', uid))
   const profile = snapshot.data() || {}
@@ -467,6 +493,9 @@ export async function approveRegistration(uid, role) {
     approvedAt: serverTimestamp()
   })
 
+  // Never fails the approval
+  const email = await sendAccountApprovedEmail(profile, role)
+
   await logActivity({
     action: 'account.approve',
     description: `Approved ${roleLabel(role)} account for ${fullName(profile)}`,
@@ -478,14 +507,18 @@ export async function approveRegistration(uid, role) {
       role,
       previousRole,
       college: profile.college || '',
+      emailNotice: emailNotice(email),
       source: 'registration'
     }
   })
+
+  return { email }
 }
 
-// Marks the request rejected. The user can't log in, and
-// scripts/cleanupRejectedUsers.js deletes the Firebase Auth account later.
-export async function rejectRegistration(uid) {
+// Marks the request rejected and emails the user, with the admin's reason if
+// one was given. The user can't log in, and scripts/cleanupRejectedUsers.js
+// deletes the Firebase Auth account later.
+export async function rejectRegistration(uid, reason = '') {
   const snapshot = await getDoc(doc(db, 'users', uid))
   const profile = snapshot.data() || {}
 
@@ -495,6 +528,9 @@ export async function rejectRegistration(uid) {
     rejected: true,
     rejectedAt: serverTimestamp()
   })
+
+  // Never fails the rejection
+  const email = await sendAccountRejectedEmail(profile, reason)
 
   await logActivity({
     action: 'account.reject',
@@ -506,7 +542,11 @@ export async function rejectRegistration(uid) {
       email: profile.email || '',
       role: profile.role || '',
       college: profile.college || '',
+      reason: reason.trim(),
+      emailNotice: emailNotice(email),
       source: 'registration'
     }
   })
+
+  return { email }
 }

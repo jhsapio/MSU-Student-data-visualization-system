@@ -248,7 +248,12 @@
           Your request has been sent to the administrator.
         </div>
         <ol class="next-steps text-left">
-          <li>Wait for an administrator to approve your account.</li>
+          <li v-if="emailsOn">
+            Wait for an administrator to review your request. We'll email
+            <b>{{ form.email.trim() }}</b> when your account is approved or
+            rejected, so you don't need to keep trying to log in.
+          </li>
+          <li v-else>Wait for an administrator to approve your account.</li>
           <li>Then log in with your email and password.</li>
         </ol>
       </q-card-section>
@@ -299,6 +304,7 @@ import {
   SELF_REGISTER_ROLES,
   isAllowedEmail
 } from '../../data/registration.js'
+import { approvalEmailsEnabled } from '../../data/approvalEmail.js'
 
 const dialog = defineModel()
 const emit = defineEmits(['requested'])
@@ -306,6 +312,9 @@ const $q = useQuasar()
 
 // 'form' → 'waiting' (link sent) → 'verified' → 'done'
 const step = ref('form')
+
+// Whether approval emails are set up (src/data/approvalEmail.js)
+const emailsOn = approvalEmailsEnabled()
 const busy = ref(false)
 const checking = ref(false)
 const confirmPassword = ref('')
