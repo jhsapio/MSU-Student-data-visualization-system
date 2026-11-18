@@ -47,3 +47,15 @@ export const sendAccountApprovedEmail = (person, role) =>
     college: collegeName(person.college),
     login_url: APPROVAL_EMAIL.loginUrl
   })
+
+// Template variables: {{to_email}}, {{to_name}}, {{role}} (the role they
+// asked for), {{reason}} (the admin's reason, or a default line)
+export const sendAccountRejectedEmail = (person, reason = '') =>
+  sendEmail(APPROVAL_EMAIL.rejectedTemplateId, {
+    to_email: person.email || '',
+    to_name: personName(person),
+    role: roleLabel(person.role),
+    reason:
+      reason.trim() ||
+      'No reason was given. Contact your system administrator for details.'
+  })
