@@ -191,19 +191,38 @@ async function loadRequests() {
   }
 }
 
+// The approval or rejection is already saved; this only reports what
+// happened to the email (approvalEmailService.js), so the admin can tell the
+// user another way when it couldn't be sent
+function notifyDone(request, done, email) {
+  if (email?.sent) {
+    $q.notify({
+      type: 'positive',
+      message: `${done} An email was sent to ${request.email}.`
+    })
+  } else if (!email || email.reason === 'off') {
+    $q.notify({ type: 'positive', message: done })
+  } else {
+    $q.notify({
+      type: 'warning',
+      timeout: 10000,
+      message: `${done} But the email to ${request.email} could not be sent (${email.reason}). Let them know another way.`
+    })
+  }
+}
+
 async function approveRequest(request) {
   busyId.value = request.id
   try {
-    if (request.source === 'legacy') {
-      await approveAccountRequest(request.id, {
-        ...request.legacyData,
-        role: request.role
-      })
-    } else {
-      await approveRegistration(request.id, request.role)
-    }
+    const result =
+      request.source === 'legacy'
+        ? await approveAccountRequest(request.id, {
+            ...request.legacyData,
+            role: request.role
+          })
+        : await approveRegistration(request.id, request.role)
     await loadRequests()
-    $q.notify({ type: 'positive', message: `${request.name} approved.` })
+    notifyDone(request, `${request.name} approved.`, result?.email)
   } catch (error) {
     $q.notify({
       type: 'negative',
@@ -235,13 +254,12 @@ function rejectRequest(request) {
   }).onOk(async reason => {
     busyId.value = request.id
     try {
-      if (request.source === 'legacy') {
-        await rejectAccountRequest(request.id, reason)
-      } else {
-        await rejectRegistration(request.id, reason)
-      }
+      const result =
+        request.source === 'legacy'
+          ? await rejectAccountRequest(request.id, reason)
+          : await rejectRegistration(request.id, reason)
       await loadRequests()
-      $q.notify({ type: 'positive', message: 'Request rejected.' })
+      notifyDone(request, 'Request rejected.', result?.email)
     } catch (error) {
       $q.notify({
         type: 'negative',
