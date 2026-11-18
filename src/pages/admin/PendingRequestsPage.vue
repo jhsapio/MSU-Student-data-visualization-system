@@ -123,6 +123,7 @@ import {
   rejectRegistration
 } from '../../services/userService.js'
 import { SELF_REGISTER_ROLES } from '../../data/registration.js'
+import { approvalEmailsEnabled } from '../../data/approvalEmail.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
 
 const $q = useQuasar()
@@ -131,6 +132,9 @@ const search = ref('')
 const loading = ref(false)
 // The request being approved/rejected right now
 const busyId = ref('')
+
+// Longest rejection reason the admin can type (it goes into the email)
+const REASON_MAX_LENGTH = 300
 
 // Admins can be made from the Users page; requests get the other roles
 const ROLE_OPTIONS = SELF_REGISTER_ROLES
@@ -213,17 +217,28 @@ async function approveRequest(request) {
 function rejectRequest(request) {
   $q.dialog({
     title: 'Reject request?',
-    message: `${request.name} (${request.email}) won't be able to log in.`,
+    message:
+      `${request.name} (${request.email}) won't be able to log in.` +
+      (approvalEmailsEnabled()
+        ? " They'll get an email saying the request was rejected, with your reason if you give one."
+        : ''),
+    prompt: {
+      model: '',
+      type: 'textarea',
+      label: 'Reason (optional)',
+      maxlength: REASON_MAX_LENGTH,
+      counter: true
+    },
     cancel: { flat: true, noCaps: true, label: 'Cancel' },
     ok: { color: 'negative', noCaps: true, label: 'Reject' },
     persistent: true
-  }).onOk(async () => {
+  }).onOk(async reason => {
     busyId.value = request.id
     try {
       if (request.source === 'legacy') {
-        await rejectAccountRequest(request.id)
+        await rejectAccountRequest(request.id, reason)
       } else {
-        await rejectRegistration(request.id)
+        await rejectRegistration(request.id, reason)
       }
       await loadRequests()
       $q.notify({ type: 'positive', message: 'Request rejected.' })

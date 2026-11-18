@@ -398,7 +398,7 @@ export async function approveAccountRequest(requestId, requestData) {
   }
 }
 
-export async function rejectAccountRequest(requestId) {
+export async function rejectAccountRequest(requestId, reason = '') {
   try {
     // Read first: the request doc is deleted below
     const snapshot = await getDoc(doc(db, 'accountRequests', requestId))
@@ -407,7 +407,7 @@ export async function rejectAccountRequest(requestId) {
     await deleteDoc(doc(db, 'accountRequests', requestId))
 
     // Never fails the rejection
-    const email = await sendAccountRejectedEmail(requestData)
+    const email = await sendAccountRejectedEmail(requestData, reason)
 
     await logActivity({
       action: 'account.reject',
@@ -419,6 +419,7 @@ export async function rejectAccountRequest(requestId) {
         email: requestData.email || '',
         role: requestData.role || '',
         college: requestData.college || '',
+        reason: reason.trim(),
         source: 'legacy request'
       }
     })
@@ -503,9 +504,10 @@ export async function approveRegistration(uid, role) {
   return { email }
 }
 
-// Marks the request rejected. The user can't log in, and
-// scripts/cleanupRejectedUsers.js deletes the Firebase Auth account later.
-export async function rejectRegistration(uid) {
+// Marks the request rejected and emails the user, with the admin's reason if
+// one was given. The user can't log in, and scripts/cleanupRejectedUsers.js
+// deletes the Firebase Auth account later.
+export async function rejectRegistration(uid, reason = '') {
   const snapshot = await getDoc(doc(db, 'users', uid))
   const profile = snapshot.data() || {}
 
@@ -517,7 +519,7 @@ export async function rejectRegistration(uid) {
   })
 
   // Never fails the rejection
-  const email = await sendAccountRejectedEmail(profile)
+  const email = await sendAccountRejectedEmail(profile, reason)
 
   await logActivity({
     action: 'account.reject',
@@ -529,6 +531,7 @@ export async function rejectRegistration(uid) {
       email: profile.email || '',
       role: profile.role || '',
       college: profile.college || '',
+      reason: reason.trim(),
       source: 'registration'
     }
   })
