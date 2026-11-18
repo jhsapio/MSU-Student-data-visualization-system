@@ -41,6 +41,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useAuthStore } from '../../stores/authStore.js'
+import { approvalEmailsEnabled } from '../../data/approvalEmail.js'
 
 const authStore = useAuthStore()
 
@@ -144,7 +145,9 @@ const topics = [
     permission: 'manageUsers',
     steps: [
       'Open Settings → Admin Panel. The bell at the top also shows how many requests are waiting.',
-      'Pending Requests: approve or reject new account requests.',
+      approvalEmailsEnabled()
+        ? 'Pending Requests: approve or reject new account requests. The person gets an email either way; when rejecting you can add a reason for the email. If an email fails, a warning tells you to let them know another way.'
+        : 'Pending Requests: approve or reject new account requests.',
       'Upload Requests: import or reject uploads from Registrar Staff.',
       'Deletion Requests: approve or reject record deletions from Registrar Staff.',
       "Access Requests: approve, reject, or revoke Policy Makers' access to off sem students.",
@@ -165,7 +168,9 @@ const topics = [
     question: 'How does a colleague get an account?',
     steps: [
       'They click "Create an account" on the login page and fill in the form.',
-      'An admin reviews the request. They can sign in once it is approved.'
+      approvalEmailsEnabled()
+        ? 'An admin reviews the request, and they get an email when it is approved or rejected. They can sign in once it is approved.'
+        : 'An admin reviews the request. They can sign in once it is approved.'
     ]
   }
 ]
