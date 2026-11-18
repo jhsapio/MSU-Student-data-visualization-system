@@ -28,6 +28,14 @@ import {
   sendAccountRejectedEmail
 } from './approvalEmailService.js'
 
+// How the approval or rejection email went, for the audit trail
+const emailNotice = result =>
+  result?.sent
+    ? 'Sent'
+    : result?.reason === 'off'
+      ? 'Not set up'
+      : `Not sent: ${result?.reason || 'unknown error'}`
+
 // Labels used in the audit trail (the logs store readable values)
 const roleLabel = role => labelForRole(role, 'User')
 const statusLabel = isActive => (isActive ? 'Active' : 'Inactive')
@@ -382,6 +390,7 @@ export async function approveAccountRequest(requestId, requestData) {
         email: normalizedEmail,
         role: requestData.role || 'faculty',
         college: requestData.college || '',
+        emailNotice: emailNotice(email),
         source: 'legacy request'
       }
     })
@@ -420,6 +429,7 @@ export async function rejectAccountRequest(requestId, reason = '') {
         role: requestData.role || '',
         college: requestData.college || '',
         reason: reason.trim(),
+        emailNotice: emailNotice(email),
         source: 'legacy request'
       }
     })
@@ -497,6 +507,7 @@ export async function approveRegistration(uid, role) {
       role,
       previousRole,
       college: profile.college || '',
+      emailNotice: emailNotice(email),
       source: 'registration'
     }
   })
@@ -532,6 +543,7 @@ export async function rejectRegistration(uid, reason = '') {
       role: profile.role || '',
       college: profile.college || '',
       reason: reason.trim(),
+      emailNotice: emailNotice(email),
       source: 'registration'
     }
   })
