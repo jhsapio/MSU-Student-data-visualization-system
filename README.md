@@ -38,6 +38,7 @@ This repository is a capstone project and is under active development.
 - [Pulling the Latest Changes](#pulling-the-latest-changes)
 - [Available Scripts](#available-scripts)
 - [Deployment](#deployment)
+- [Account Approval Emails](#account-approval-emails)
 - [Troubleshooting](#troubleshooting)
 - [Known Limitations](#known-limitations)
 - [Team](#team)
@@ -52,7 +53,7 @@ This repository is a capstone project and is under active development.
 - **Reports** — choose the students and the parts to include, then download Excel or PDF
 - **Upload Data** — CSV and Excel import with validation, cleaning, and duplicate checks; approvals for Registrar Staff uploads, and private drafts for ICTC
 - **Records** — each college's students per term; edit records, and delete them through admin approval
-- **Accounts** — self-registration with email verification and admin approval; admins manage roles and deactivate accounts
+- **Accounts** — self-registration with email verification and admin approval, with an email to the user when their request is approved or rejected; admins manage roles and deactivate accounts
 - **Activity logs, notifications, and settings** — an audit trail of important actions, a bell for pending requests, and profile, password, privacy, and help pages
 - **Motion** — cards, numbers, and charts animate as they come into view (turned off by the system's "reduce motion" setting)
 
@@ -226,19 +227,60 @@ firebase deploy --only firestore:rules   # the security rules
 - Deploy the rules whenever `firestore.rules` changes; the app expects the matching rules.
 - Never commit a service account key.
 
+## Account Approval Emails
+
+When an admin approves or rejects an account request on **Pending Requests**, the user gets an email, so they don't have to keep trying to log in. The emails are sent from the admin's browser with [EmailJS](https://www.emailjs.com/); there is no server, and they don't use any Firebase quota.
+
+- An email never blocks the approval. If it can't be sent, the approval still goes through and the admin sees a warning to tell the user another way.
+- The activity log entry records whether the email was sent (**Email Notice**).
+- When rejecting, the admin can add an optional reason that goes into the email.
+- Until the settings below are filled in, no email is sent and approvals work as before.
+
+### Setting it up
+
+1. Create a free account at [emailjs.com](https://www.emailjs.com/).
+2. **Email Services → Add New Service**, and connect the email account that should send the emails (e.g. a team Gmail).
+3. **Email Templates → Create New Template**, twice: one for approved accounts and one for rejected ones. In each template's settings, set **To Email** to `{{to_email}}`.
+4. Copy the service ID, the two template IDs, and the public key (**Account → General**) into `src/data/approvalEmail.js`.
+5. Build and deploy the site.
+
+To send from another email account later, reconnect the service in the EmailJS dashboard (no code change), or add a new service and change `serviceId`.
+
+### Template variables
+
+| Template | Variables                                                                         |
+| -------- | --------------------------------------------------------------------------------- |
+| Approved | `{{to_name}}`, `{{to_email}}`, `{{role}}`, `{{college}}`, `{{login_url}}`         |
+| Rejected | `{{to_name}}`, `{{to_email}}`, `{{role}}` (the role they asked for), `{{reason}}` |
+
+The subject and wording of each email are edited in the EmailJS dashboard, without changing the code. Suggested text:
+
+> **Approved** — Subject: Your MSU SDVS account has been approved
+>
+> Hi {{to_name}}, your account request has been approved. You can now log in as **{{role}}** at {{login_url}} with the email and password you registered.
+
+> **Rejected** — Subject: Your MSU SDVS account request
+>
+> Hi {{to_name}}, your request for a {{role}} account was not approved. Reason: {{reason}}
+
+### Limits
+
+The free EmailJS plan allows 200 emails a month and 2 templates (one each for approved and rejected). When the monthly limit is reached, emails stop until the next month and the admin sees the warning. The public key is meant to be in browser code; anyone who copies it can only send these two fixed templates.
+
 ## Troubleshooting
 
-| Problem                                         | What to do                                                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| "No student data has been uploaded yet"         | Nothing is uploaded for any term yet. An admin uploads a file, or approves a Registrar Staff upload request. |
-| Login says the account is waiting for approval  | An admin approves it on **Settings → Admin Panel → Pending Requests**.                                       |
-| Login asks to verify the email                  | Open the link sent to the inbox, or click **Resend verification email**.                                     |
-| Login says the account is deactivated           | An admin can reactivate it on the **Users** page.                                                            |
-| A page shows another term than expected         | Every page shares one term; change it with the term picker.                                                  |
-| Totals changed after "Recount off sem students" | Students missing from the next semester were moved to Off Sem, which is counted separately.                  |
-| Retention says the next semester is needed      | Retention compares a term with the next one; upload the next semester first.                                 |
-| "Missing or insufficient permissions"           | The account's role can't open that data, or the latest `firestore.rules` haven't been deployed.              |
-| `pnpm dev` fails after a pull                   | Run `pnpm install` again; dependencies may have changed.                                                     |
+| Problem                                         | What to do                                                                                                                                           |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "No student data has been uploaded yet"         | Nothing is uploaded for any term yet. An admin uploads a file, or approves a Registrar Staff upload request.                                         |
+| Login says the account is waiting for approval  | An admin approves it on **Settings → Admin Panel → Pending Requests**.                                                                               |
+| Login asks to verify the email                  | Open the link sent to the inbox, or click **Resend verification email**.                                                                             |
+| Login says the account is deactivated           | An admin can reactivate it on the **Users** page.                                                                                                    |
+| A page shows another term than expected         | Every page shares one term; change it with the term picker.                                                                                          |
+| Totals changed after "Recount off sem students" | Students missing from the next semester were moved to Off Sem, which is counted separately.                                                          |
+| Retention says the next semester is needed      | Retention compares a term with the next one; upload the next semester first.                                                                         |
+| A user didn't get the approval email            | Check their spam folder, and the warning or the **Email Notice** in the activity log. If EmailJS's monthly limit was reached, tell them another way. |
+| "Missing or insufficient permissions"           | The account's role can't open that data, or the latest `firestore.rules` haven't been deployed.                                                      |
+| `pnpm dev` fails after a pull                   | Run `pnpm install` again; dependencies may have changed.                                                                                             |
 
 ## Known Limitations
 
