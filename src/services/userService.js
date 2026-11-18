@@ -23,6 +23,7 @@ import { auth, db, secondaryAuth, secondaryDb } from '../firebase/config.js'
 import { SELF_REGISTER_ROLES, isAllowedEmail } from '../data/registration.js'
 import { roleLabel as labelForRole } from '../data/permissions.js'
 import { logActivity } from './activityLogService.js'
+import { sendAccountApprovedEmail } from './approvalEmailService.js'
 
 // Labels used in the audit trail (the logs store readable values)
 const roleLabel = role => labelForRole(role, 'User')
@@ -362,6 +363,12 @@ export async function approveAccountRequest(requestId, requestData) {
     await deleteDoc(doc(db, 'accountRequests', requestId))
     await signOut(secondaryAuth)
 
+    // The account is ready; tell the user (never fails the approval)
+    const email = await sendAccountApprovedEmail(
+      { ...requestData, email: normalizedEmail },
+      requestData.role || 'faculty'
+    )
+
     await logActivity({
       action: 'account.approve',
       description: `Approved ${roleLabel(requestData.role)} account for ${fullName(requestData)}`,
@@ -378,7 +385,8 @@ export async function approveAccountRequest(requestId, requestData) {
 
     return {
       success: true,
-      uid
+      uid,
+      email
     }
   } catch (error) {
     console.error('Approve account request failed:', error)
@@ -454,7 +462,8 @@ export async function listPendingRequests() {
   ].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
 }
 
-// Approves a self-registered user with the role the admin chose
+// Approves a self-registered user with the role the admin chose, then emails
+// them. Returns { email } with the email result (see approvalEmailService.js).
 export async function approveRegistration(uid, role) {
   const snapshot = await getDoc(doc(db, 'users', uid))
   const profile = snapshot.data() || {}
@@ -466,6 +475,9 @@ export async function approveRegistration(uid, role) {
     isActive: true,
     approvedAt: serverTimestamp()
   })
+
+  // Never fails the approval
+  const email = await sendAccountApprovedEmail(profile, role)
 
   await logActivity({
     action: 'account.approve',
@@ -481,6 +493,8 @@ export async function approveRegistration(uid, role) {
       source: 'registration'
     }
   })
+
+  return { email }
 }
 
 // Marks the request rejected. The user can't log in, and
