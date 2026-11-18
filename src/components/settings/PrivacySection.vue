@@ -67,6 +67,7 @@
 <script setup>
 import { useAuthStore } from '../../stores/authStore.js'
 import { PERMISSIONS, ROLES } from '../../data/permissions.js'
+import { approvalEmailsEnabled } from '../../data/approvalEmail.js'
 
 const authStore = useAuthStore()
 
@@ -122,7 +123,12 @@ const topics = [
     title: 'Why we collect it',
     points: [
       "To show student demographics and trends that support the university's planning and decisions.",
-      'Data is used only within MSU and is not shared with outside parties.'
+      'Student data is used only within MSU and is not shared with outside parties.',
+      ...(approvalEmailsEnabled()
+        ? [
+            "Account emails: when an admin approves or rejects an account request, the requester's name, email, requested role, and college (and the admin's reason, if given) are sent through EmailJS (emailjs.com) to deliver that one email. No student data is sent."
+          ]
+        : [])
     ]
   },
   {
