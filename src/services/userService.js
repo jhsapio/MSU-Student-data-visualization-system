@@ -23,7 +23,10 @@ import { auth, db, secondaryAuth, secondaryDb } from '../firebase/config.js'
 import { SELF_REGISTER_ROLES, isAllowedEmail } from '../data/registration.js'
 import { roleLabel as labelForRole } from '../data/permissions.js'
 import { logActivity } from './activityLogService.js'
-import { sendAccountApprovedEmail } from './approvalEmailService.js'
+import {
+  sendAccountApprovedEmail,
+  sendAccountRejectedEmail
+} from './approvalEmailService.js'
 
 // Labels used in the audit trail (the logs store readable values)
 const roleLabel = role => labelForRole(role, 'User')
@@ -403,6 +406,9 @@ export async function rejectAccountRequest(requestId) {
 
     await deleteDoc(doc(db, 'accountRequests', requestId))
 
+    // Never fails the rejection
+    const email = await sendAccountRejectedEmail(requestData)
+
     await logActivity({
       action: 'account.reject',
       description: `Rejected ${roleLabel(requestData.role)} request from ${fullName(requestData)}`,
@@ -417,7 +423,7 @@ export async function rejectAccountRequest(requestId) {
       }
     })
 
-    return { success: true }
+    return { success: true, email }
   } catch (error) {
     console.error('Reject account request failed:', error)
 
@@ -510,6 +516,9 @@ export async function rejectRegistration(uid) {
     rejectedAt: serverTimestamp()
   })
 
+  // Never fails the rejection
+  const email = await sendAccountRejectedEmail(profile)
+
   await logActivity({
     action: 'account.reject',
     description: `Rejected ${roleLabel(profile.role)} request from ${fullName(profile)}`,
@@ -523,4 +532,6 @@ export async function rejectRegistration(uid) {
       source: 'registration'
     }
   })
+
+  return { email }
 }
