@@ -10,6 +10,7 @@ import { doc, getDoc, updateDoc } from 'firebase/firestore'
 import { verificationLinkSettings } from './userService.js'
 import { logActivity } from './activityLogService.js'
 import { profileDisplayName } from '../utils/displayName.js'
+import { approvalEmailsEnabled } from '../data/approvalEmail.js'
 
 // An Error with a `code` the login page can react to
 const loginError = (code, message) =>
@@ -65,7 +66,9 @@ export async function loginUser(email, password) {
     if (userData.pendingApproval) {
       await logoutUser()
       throw new Error(
-        'Your account is waiting for admin approval. Please try again later.'
+        approvalEmailsEnabled()
+          ? "Your account is waiting for admin approval. You'll get an email when it's approved or rejected."
+          : 'Your account is waiting for admin approval. Please try again later.'
       )
     }
 
