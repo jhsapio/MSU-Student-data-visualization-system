@@ -11,10 +11,10 @@
 // The public key is meant to be in browser code, so it isn't a secret.
 // While any of them is empty, no email is sent and approvals work as before.
 export const APPROVAL_EMAIL = {
-  serviceId: '',
-  approvedTemplateId: '',
-  rejectedTemplateId: '',
-  publicKey: '',
+  serviceId: 'service_ajunfb8',
+  approvedTemplateId: 'template_xqyjhmb',
+  rejectedTemplateId: 'template_oxchch2',
+  publicKey: 'r7qyQgfs94q4YTF_Z',
   // The link the emails point to
   loginUrl: 'https://msu-sdvs.web.app'
 }
