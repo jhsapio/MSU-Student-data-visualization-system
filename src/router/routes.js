@@ -11,6 +11,17 @@ const routes = [
     ]
   },
   {
+    path: '/email-verified',
+    component: () => import('../layouts/AuthLayout.vue'),
+    children: [
+      {
+        path: '',
+        name: 'email-verified',
+        component: () => import('../pages/auth/EmailVerifiedPage.vue')
+      }
+    ]
+  },
+  {
     path: '/forgot-password',
     component: () => import('../layouts/AuthLayout.vue'),
     children: [

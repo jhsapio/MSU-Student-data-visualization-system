@@ -65,87 +65,22 @@
           </div>
         </q-slide-transition>
 
-        <div class="step-title q-mt-md">3. Email and password</div>
-        <div class="row q-col-gutter-md">
-          <div class="col-12">
-            <q-input
-              outlined
-              dense
-              v-model="form.email"
-              name="register-email"
-              autocomplete="off"
-              type="email"
-              label="Email *"
-              :hint="emailHint"
-              :readonly="emailLocked"
-            >
-              <template #prepend>
-                <q-icon name="mail" />
-              </template>
-            </q-input>
-          </div>
-          <div class="col-12 col-sm-6">
-            <q-input
-              outlined
-              dense
-              v-model="form.password"
-              name="register-password"
-              class="password-field"
-              autocomplete="new-password"
-              :type="showPassword ? 'text' : 'password'"
-              label="Password *"
-              hint="At least 8 characters"
-              :readonly="emailLocked"
-            >
-              <template #append>
-                <q-icon
-                  :name="showPassword ? 'visibility_off' : 'visibility'"
-                  class="cursor-pointer"
-                  role="button"
-                  tabindex="0"
-                  :aria-label="showPassword ? 'Hide password' : 'Show password'"
-                  @click="showPassword = !showPassword"
-                  @keydown.enter.prevent="showPassword = !showPassword"
-                  @keydown.space.prevent="showPassword = !showPassword"
-                />
-              </template>
-            </q-input>
-          </div>
-          <div class="col-12 col-sm-6">
-            <q-input
-              outlined
-              dense
-              v-model="confirmPassword"
-              name="register-confirm-password"
-              class="password-field"
-              autocomplete="new-password"
-              :type="showConfirmPassword ? 'text' : 'password'"
-              label="Confirm password *"
-              :readonly="emailLocked"
-            >
-              <template #append>
-                <q-icon
-                  :name="showConfirmPassword ? 'visibility_off' : 'visibility'"
-                  class="cursor-pointer"
-                  role="button"
-                  tabindex="0"
-                  :aria-label="
-                    showConfirmPassword
-                      ? 'Hide confirm password'
-                      : 'Show confirm password'
-                  "
-                  @click="showConfirmPassword = !showConfirmPassword"
-                  @keydown.enter.prevent="
-                    showConfirmPassword = !showConfirmPassword
-                  "
-                  @keydown.space.prevent="
-                    showConfirmPassword = !showConfirmPassword
-                  "
-                />
-              </template>
-            </q-input>
-          </div>
-        </div>
+        <div class="step-title q-mt-md">3. Email</div>
+        <q-input
+          outlined
+          dense
+          v-model="form.email"
+          name="register-email"
+          autocomplete="off"
+          type="email"
+          label="Email *"
+          :hint="emailHint"
+          :readonly="emailLocked"
+        >
+          <template #prepend>
+            <q-icon name="mail" />
+          </template>
+        </q-input>
 
         <!-- Email verification -->
         <div class="verify-box q-mt-md">
@@ -160,8 +95,8 @@
               @click="sendLink"
             />
             <div class="text-caption text-grey-7 q-mt-xs">
-              We'll email you a link. Click it to verify your email, then come
-              back here.
+              We'll email you a link. Click it, then come back to this tab to
+              choose your password and finish.
             </div>
           </template>
 
@@ -173,12 +108,26 @@
                   Waiting for you to verify {{ form.email.trim() }}
                 </div>
                 <div class="text-caption text-grey-7">
-                  Open the email we sent and click the link. This updates by
-                  itself. Check Spam if you can't find it.
+                  Click the link in the email, then come back here.
                 </div>
               </div>
             </div>
             <div class="row q-gutter-sm q-mt-sm">
+              <!-- Opens the inbox in a new tab, so this one stays open -->
+              <q-btn
+                v-if="mailbox"
+                unelevated
+                no-caps
+                dense
+                color="maroon"
+                icon="open_in_new"
+                :label="`Open ${mailbox.label}`"
+                type="a"
+                :href="mailbox.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="q-px-sm"
+              />
               <q-btn
                 outline
                 no-caps
@@ -215,9 +164,77 @@
           </div>
         </div>
 
+        <!-- The password is chosen once the email is verified -->
         <q-slide-transition>
           <div v-if="step === 'verified'">
-            <div class="step-title q-mt-lg">4. Phone number</div>
+            <div class="step-title q-mt-lg">4. Password</div>
+            <div class="row q-col-gutter-md">
+              <div class="col-12 col-sm-6">
+                <q-input
+                  outlined
+                  dense
+                  v-model="form.password"
+                  name="register-password"
+                  class="password-field"
+                  autocomplete="new-password"
+                  :type="showPassword ? 'text' : 'password'"
+                  label="Password *"
+                  hint="At least 8 characters"
+                >
+                  <template #append>
+                    <q-icon
+                      :name="showPassword ? 'visibility_off' : 'visibility'"
+                      class="cursor-pointer"
+                      role="button"
+                      tabindex="0"
+                      :aria-label="
+                        showPassword ? 'Hide password' : 'Show password'
+                      "
+                      @click="showPassword = !showPassword"
+                      @keydown.enter.prevent="showPassword = !showPassword"
+                      @keydown.space.prevent="showPassword = !showPassword"
+                    />
+                  </template>
+                </q-input>
+              </div>
+              <div class="col-12 col-sm-6">
+                <q-input
+                  outlined
+                  dense
+                  v-model="confirmPassword"
+                  name="register-confirm-password"
+                  class="password-field"
+                  autocomplete="new-password"
+                  :type="showConfirmPassword ? 'text' : 'password'"
+                  label="Confirm password *"
+                >
+                  <template #append>
+                    <q-icon
+                      :name="
+                        showConfirmPassword ? 'visibility_off' : 'visibility'
+                      "
+                      class="cursor-pointer"
+                      role="button"
+                      tabindex="0"
+                      :aria-label="
+                        showConfirmPassword
+                          ? 'Hide confirm password'
+                          : 'Show confirm password'
+                      "
+                      @click="showConfirmPassword = !showConfirmPassword"
+                      @keydown.enter.prevent="
+                        showConfirmPassword = !showConfirmPassword
+                      "
+                      @keydown.space.prevent="
+                        showConfirmPassword = !showConfirmPassword
+                      "
+                    />
+                  </template>
+                </q-input>
+              </div>
+            </div>
+
+            <div class="step-title q-mt-lg">5. Phone number</div>
             <q-input
               outlined
               dense
@@ -254,7 +271,7 @@
             rejected, so you don't need to keep trying to log in.
           </li>
           <li v-else>Wait for an administrator to approve your account.</li>
-          <li>Then log in with your email and password.</li>
+          <li>Then log in with your email and the password you chose.</li>
         </ol>
       </q-card-section>
 
@@ -305,6 +322,7 @@ import {
   isAllowedEmail
 } from '../../data/registration.js'
 import { approvalEmailsEnabled } from '../../data/approvalEmail.js'
+import { mailboxFor } from '../../utils/mailbox.js'
 
 const dialog = defineModel()
 const emit = defineEmits(['requested'])
@@ -335,7 +353,10 @@ const emptyForm = () => ({
 const form = reactive(emptyForm())
 
 const needsCollege = computed(() => ROLES_WITH_COLLEGE.includes(form.role))
-// The email and password can't change once the link is sent
+// The webmail inbox for the email, for the "Open Gmail" button (or null)
+const mailbox = computed(() => mailboxFor(form.email))
+
+// The email can't change once the link is sent
 const emailLocked = computed(() => step.value !== 'form')
 
 // A college only applies to roles that have one
@@ -346,7 +367,7 @@ watch(needsCollege, needed => {
 const emailHint = computed(() =>
   ALLOWED_EMAIL_DOMAINS.length
     ? `Use your institutional email (${ALLOWED_EMAIL_DOMAINS.join(', ')})`
-    : "We'll send a verification link to this email"
+    : "We'll send a verification link here, so check that it's spelled right"
 )
 
 const notifyError = message => $q.notify({ type: 'negative', message })
@@ -400,10 +421,6 @@ function emailProblem() {
   if (!isAllowedEmail(form.email)) {
     return `Please use your institutional email (${ALLOWED_EMAIL_DOMAINS.join(', ')}).`
   }
-  if (form.password.length < 8) {
-    return 'Password must be at least 8 characters.'
-  }
-  if (form.password !== confirmPassword.value) return 'Passwords do not match.'
   return ''
 }
 
@@ -413,7 +430,9 @@ async function sendLink() {
 
   busy.value = true
   try {
-    const { verified } = await startEmailVerification(form.email, form.password)
+    // The password is chosen after verification; a temporary one is used
+    // until then
+    const { verified } = await startEmailVerification(form.email)
     if (verified) {
       // Resumed a registration whose email was already verified
       step.value = 'verified'
@@ -472,6 +491,10 @@ function formProblem() {
   }
   if (!form.role) return 'Please choose your role.'
   if (needsCollege.value && !form.college) return 'Please choose your college.'
+  if (form.password.length < 8) {
+    return 'Password must be at least 8 characters.'
+  }
+  if (form.password !== confirmPassword.value) return 'Passwords do not match.'
   if (!/^09\d{9}$/.test(form.contact)) {
     return 'Phone number must be 11 digits and start with 09.'
   }

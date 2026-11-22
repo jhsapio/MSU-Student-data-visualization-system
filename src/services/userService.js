@@ -1,9 +1,12 @@
 import {
   createUserWithEmailAndPassword,
   deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   sendEmailVerification,
   signInWithEmailAndPassword,
-  signOut
+  signOut,
+  updatePassword
 } from 'firebase/auth'
 
 import {
@@ -48,9 +51,10 @@ const fullName = user =>
   user.email ||
   'this user'
 
-// Where the "Verify your email" link sends the user afterwards
-export const verificationLinkSettings = () => ({
-  url: `${window.location.origin}${window.location.pathname}#/login`,
+// Where the "Verify your email" link sends the user afterwards (the app
+// page at `path`, the login page by default)
+export const verificationLinkSettings = (path = '/login') => ({
+  url: `${window.location.origin}${window.location.pathname}#${path}`,
   handleCodeInApp: false
 })
 
@@ -68,9 +72,14 @@ const REGISTER_ERRORS = {
 const registerError = error =>
   new Error(REGISTER_ERRORS[error.code] || error.message)
 
+// A registration's link: Continue leads to a short "Email verified, go back
+// to the Create Account tab" page (EmailVerifiedPage.vue), not the login page
 async function sendVerificationLink(user) {
   try {
-    await sendEmailVerification(user, verificationLinkSettings())
+    await sendEmailVerification(
+      user,
+      verificationLinkSettings('/email-verified')
+    )
   } catch (error) {
     if (error.code === 'auth/too-many-requests') throw error
     // e.g. the redirect URL isn't authorized: send the plain link instead
@@ -82,33 +91,50 @@ async function sendVerificationLink(user) {
 // The email is verified BEFORE the account request is created:
 //   1. startEmailVerification(): creates the Firebase Auth account on the
 //      secondary app (no session starts on this device) and emails a
-//      verification link. No users/{uid} doc yet, so admins don't see it.
+//      verification link. Without a password it uses a random temporary one
+//      that the user replaces once verified. No users/{uid} doc yet, so
+//      admins don't see it.
 //   2. checkEmailVerified(): polled until the link has been clicked.
 //   3. completeRegistration(): creates the pending users/{uid} doc that
 //      admins approve. The password is never stored in Firestore.
 // cancelRegistration() cleans up when the form is closed early.
 
+// The password the registration's Auth account has right now (a temporary
+// one until the user chooses theirs). Kept in memory only, never stored.
+let registrationPassword = ''
+
+// A long random password nobody types; replaced before the account is used
+function temporaryPassword() {
+  const bytes = crypto.getRandomValues(new Uint8Array(24))
+  return `Tmp-${btoa(String.fromCharCode(...bytes))}`
+}
+
 // Step 1. Starting again with the same email and password resumes an
-// unfinished registration (e.g. after a page refresh).
-export async function startEmailVerification(email, password) {
+// unfinished registration (e.g. after a page refresh). Without a password a
+// temporary one is used, so there is nothing to resume with.
+export async function startEmailVerification(email, password = '') {
   const normalizedEmail = (email || '').trim().toLowerCase()
   if (!isAllowedEmail(normalizedEmail)) {
     throw new Error('Please use your institutional email address.')
   }
 
+  const accountPassword = password || temporaryPassword()
   let user
   try {
     user = (
       await createUserWithEmailAndPassword(
         secondaryAuth,
         normalizedEmail,
-        password
+        accountPassword
       )
     ).user
   } catch (error) {
-    if (error.code !== 'auth/email-already-in-use') throw registerError(error)
+    if (error.code !== 'auth/email-already-in-use' || !password) {
+      throw registerError(error)
+    }
     user = await resumeRegistration(normalizedEmail, password)
   }
+  registrationPassword = accountPassword
 
   if (user.emailVerified) return { verified: true }
   try {
@@ -158,7 +184,26 @@ export async function resendRegistrationEmail() {
   }
 }
 
-// Step 3. Creates the pending account request for an admin to approve
+// Gives the registration's account the password the user chose. Firebase
+// only changes a password soon after a sign-in, so if the user took a while
+// it signs in again with the current (temporary) password first.
+async function setRegistrationPassword(user, password) {
+  if (!password || password === registrationPassword) return
+  try {
+    await updatePassword(user, password)
+  } catch (error) {
+    if (error.code !== 'auth/requires-recent-login') throw error
+    await reauthenticateWithCredential(
+      user,
+      EmailAuthProvider.credential(user.email, registrationPassword)
+    )
+    await updatePassword(user, password)
+  }
+  registrationPassword = password
+}
+
+// Step 3. Sets the chosen password and creates the pending account request
+// for an admin to approve
 export async function completeRegistration(userData) {
   const user = secondaryAuth.currentUser
   if (!user || !(await checkEmailVerified())) {
@@ -166,6 +211,11 @@ export async function completeRegistration(userData) {
   }
   if (!SELF_REGISTER_ROLES.some(role => role.value === userData.role)) {
     throw new Error('Please choose a valid role.')
+  }
+  try {
+    await setRegistrationPassword(user, userData.password)
+  } catch (error) {
+    throw registerError(error)
   }
 
   try {
@@ -189,6 +239,7 @@ export async function completeRegistration(userData) {
     console.error('Registration failed:', error)
     throw registerError(error)
   }
+  registrationPassword = ''
   await signOut(secondaryAuth).catch(() => {})
   return { success: true, uid: user.uid }
 }
@@ -196,6 +247,7 @@ export async function completeRegistration(userData) {
 // The form was closed before finishing. An unverified account is deleted
 // (nothing is lost); a verified one is kept so it can be resumed.
 export async function cancelRegistration() {
+  registrationPassword = ''
   const user = secondaryAuth.currentUser
   if (!user) return
   if (!user.emailVerified) await deleteUser(user).catch(() => {})
