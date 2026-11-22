@@ -51,11 +51,10 @@ const fullName = user =>
   user.email ||
   'this user'
 
-// Where the "Verify your email" link sends the user afterwards: the login
-// page, with `query` added (e.g. '?verified=register' shows how to finish
-// a registration)
-export const verificationLinkSettings = (query = '') => ({
-  url: `${window.location.origin}${window.location.pathname}#/login${query}`,
+// Where the "Verify your email" link sends the user afterwards (the app
+// page at `path`, the login page by default)
+export const verificationLinkSettings = (path = '/login') => ({
+  url: `${window.location.origin}${window.location.pathname}#${path}`,
   handleCodeInApp: false
 })
 
@@ -73,13 +72,13 @@ const REGISTER_ERRORS = {
 const registerError = error =>
   new Error(REGISTER_ERRORS[error.code] || error.message)
 
-// A registration's link: Continue leads to the login page's "go back and
-// finish" note instead of a plain login page
+// A registration's link: Continue leads to a short "Email verified, go back
+// to the Create Account tab" page (EmailVerifiedPage.vue), not the login page
 async function sendVerificationLink(user) {
   try {
     await sendEmailVerification(
       user,
-      verificationLinkSettings('?verified=register')
+      verificationLinkSettings('/email-verified')
     )
   } catch (error) {
     if (error.code === 'auth/too-many-requests') throw error
