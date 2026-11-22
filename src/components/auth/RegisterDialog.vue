@@ -108,10 +108,7 @@
                   Waiting for you to verify {{ form.email.trim() }}
                 </div>
                 <div class="text-caption text-grey-7">
-                  Open the email we sent and click the link. Keep this tab open:
-                  it updates by itself, and you'll choose your password here.
-                  Check Spam if you can't find the email, or use Change email if
-                  the address is wrong.
+                  Click the link in the email, then come back here.
                 </div>
               </div>
             </div>
@@ -163,9 +160,7 @@
 
           <div v-else class="row items-center q-gutter-sm text-positive">
             <q-icon name="verified" size="24px" />
-            <span class="text-weight-medium">
-              Email verified. Choose your password below.
-            </span>
+            <span class="text-weight-medium">Email verified</span>
           </div>
         </div>
 
