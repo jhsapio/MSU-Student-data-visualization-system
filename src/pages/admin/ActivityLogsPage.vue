@@ -363,6 +363,27 @@
             </q-markup-table>
           </div>
 
+          <!-- An upload's automatic fixes, as on the Upload page -->
+          <div v-if="corrections">
+            <div class="details-label q-mb-xs">Automatic data cleaning</div>
+            <q-markup-table
+              v-if="corrections.length"
+              flat
+              dense
+              class="changes-table"
+            >
+              <tbody>
+                <tr v-for="row in corrections" :key="row.key">
+                  <td>{{ row.label }}</td>
+                  <td class="text-right text-weight-medium">
+                    {{ row.count.toLocaleString('en-US') }}
+                  </td>
+                </tr>
+              </tbody>
+            </q-markup-table>
+            <div v-else class="text-grey-7">No corrections needed</div>
+          </div>
+
           <q-expansion-item
             v-if="extraDetails.length"
             dense
@@ -378,7 +399,7 @@
           </q-expansion-item>
 
           <div
-            v-if="!changes.length && !extraDetails.length"
+            v-if="!changes.length && !extraDetails.length && !corrections"
             class="text-grey-7"
           >
             No extra details were recorded for this entry.
@@ -406,6 +427,7 @@ import {
 } from '../../services/activityLogService.js'
 import { initialsOf } from '../../utils/initials.js'
 import { ROLES } from '../../data/permissions.js'
+import { correctionRows } from '../../data/importCorrections.js'
 
 const $q = useQuasar()
 const route = useRoute()
@@ -581,13 +603,22 @@ const columns = [
 
 const changes = computed(() => selected.value?.details?.changes ?? [])
 
-// Everything in `details` that isn't the changes list (file names, counts,
+// An upload's automatic fixes as readable rows (only the ones that
+// happened), or null when the entry has none recorded
+const corrections = computed(() => {
+  const recorded = selected.value?.details?.corrections
+  return recorded && typeof recorded === 'object'
+    ? correctionRows(recorded)
+    : null
+})
+
+// Everything in `details` that isn't shown above (file names, counts,
 // filters, and so on), shown as plain key/value rows
 const extraDetails = computed(() => {
   const details = selected.value?.details
   if (!details || typeof details !== 'object') return []
   return Object.entries(details)
-    .filter(([key]) => key !== 'changes')
+    .filter(([key]) => key !== 'changes' && key !== 'corrections')
     .map(([key, value]) => ({
       label: key
         .replace(/([A-Z])/g, ' $1')
