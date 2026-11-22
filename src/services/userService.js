@@ -1,9 +1,12 @@
 import {
   createUserWithEmailAndPassword,
   deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   sendEmailVerification,
   signInWithEmailAndPassword,
-  signOut
+  signOut,
+  updatePassword
 } from 'firebase/auth'
 
 import {
@@ -90,6 +93,10 @@ async function sendVerificationLink(user) {
 //      admins approve. The password is never stored in Firestore.
 // cancelRegistration() cleans up when the form is closed early.
 
+// The password the registration's Auth account has right now (a temporary
+// one until the user chooses theirs). Kept in memory only, never stored.
+let registrationPassword = ''
+
 // A long random password nobody types; replaced before the account is used
 function temporaryPassword() {
   const bytes = crypto.getRandomValues(new Uint8Array(24))
@@ -121,6 +128,7 @@ export async function startEmailVerification(email, password = '') {
     }
     user = await resumeRegistration(normalizedEmail, password)
   }
+  registrationPassword = accountPassword
 
   if (user.emailVerified) return { verified: true }
   try {
@@ -170,7 +178,26 @@ export async function resendRegistrationEmail() {
   }
 }
 
-// Step 3. Creates the pending account request for an admin to approve
+// Gives the registration's account the password the user chose. Firebase
+// only changes a password soon after a sign-in, so if the user took a while
+// it signs in again with the current (temporary) password first.
+async function setRegistrationPassword(user, password) {
+  if (!password || password === registrationPassword) return
+  try {
+    await updatePassword(user, password)
+  } catch (error) {
+    if (error.code !== 'auth/requires-recent-login') throw error
+    await reauthenticateWithCredential(
+      user,
+      EmailAuthProvider.credential(user.email, registrationPassword)
+    )
+    await updatePassword(user, password)
+  }
+  registrationPassword = password
+}
+
+// Step 3. Sets the chosen password and creates the pending account request
+// for an admin to approve
 export async function completeRegistration(userData) {
   const user = secondaryAuth.currentUser
   if (!user || !(await checkEmailVerified())) {
@@ -178,6 +205,11 @@ export async function completeRegistration(userData) {
   }
   if (!SELF_REGISTER_ROLES.some(role => role.value === userData.role)) {
     throw new Error('Please choose a valid role.')
+  }
+  try {
+    await setRegistrationPassword(user, userData.password)
+  } catch (error) {
+    throw registerError(error)
   }
 
   try {
@@ -201,6 +233,7 @@ export async function completeRegistration(userData) {
     console.error('Registration failed:', error)
     throw registerError(error)
   }
+  registrationPassword = ''
   await signOut(secondaryAuth).catch(() => {})
   return { success: true, uid: user.uid }
 }
@@ -208,6 +241,7 @@ export async function completeRegistration(userData) {
 // The form was closed before finishing. An unverified account is deleted
 // (nothing is lost); a verified one is kept so it can be resumed.
 export async function cancelRegistration() {
+  registrationPassword = ''
   const user = secondaryAuth.currentUser
   if (!user) return
   if (!user.emailVerified) await deleteUser(user).catch(() => {})
