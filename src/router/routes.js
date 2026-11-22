@@ -105,7 +105,8 @@ const routes = [
         path: 'age-distribution',
         name: 'age-distribution',
         component: () => import('../pages/AgeDistributionPage.vue'),
-        meta: { permission: 'viewDashboards' }
+        // Not in the sidebar: opened from the dashboard's Age card
+        meta: { permission: 'viewDashboards', backTo: { name: 'dashboard' } }
       },
       {
         path: 'gpa',
