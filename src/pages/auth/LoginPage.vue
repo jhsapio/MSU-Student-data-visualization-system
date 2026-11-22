@@ -16,21 +16,6 @@
       Your login email has been changed. Sign in with your new email address.
     </q-banner>
 
-    <!-- After the verification link of a new registration -->
-    <q-banner
-      v-if="verifiedSignup"
-      dense
-      class="login-banner email-changed-banner"
-    >
-      <template #avatar>
-        <q-icon name="mark_email_read" color="positive" />
-      </template>
-      <b>Your email is verified, but you're not done yet.</b> Go back to the tab
-      where you were creating your account, choose your password, add your phone
-      number, and click <b>Create account</b>. You can close this tab. Verified
-      on your phone? Finish on the computer where you started.
-    </q-banner>
-
     <q-banner v-if="deactivated" dense class="login-banner deactivated-banner">
       <template #avatar>
         <q-icon name="block" color="negative" />
@@ -153,9 +138,6 @@ const needsVerification = ref(false)
 const isResending = ref(false)
 // Set when Firebase redirects back after an email change
 const emailChanged = ref(route.query.emailChanged === '1')
-// Set when the verification link of a new registration brings the user here
-// (userService.js); the registration is finished in the register dialog
-const verifiedSignup = ref(route.query.verified === 'register')
 // Set when the router guard signed out an account that an admin deactivated
 const deactivated = ref(route.query.deactivated === '1')
 
