@@ -5,9 +5,17 @@ const PROVIDERS = [
   {
     label: 'Gmail',
     domains: ['gmail.com', 'googlemail.com', 'msumain.edu.ph'],
-    // authuser opens the inbox of this address when several are signed in
-    url: email =>
-      `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(email)}`
+    // Google's account chooser opens Gmail as this address: it switches to
+    // it when it's signed in, and asks to sign in to it when it isn't
+    // (Gmail's own authuser link falls back to the default account instead).
+    // A "+tag" alias (name+test@…) isn't an account of its own, so it's
+    // dropped.
+    url: email => {
+      const account = email.replace(/\+[^@]*@/, '@')
+      return `https://accounts.google.com/AccountChooser?Email=${encodeURIComponent(
+        account
+      )}&continue=${encodeURIComponent('https://mail.google.com/mail/')}`
+    }
   },
   {
     label: 'Yahoo Mail',
