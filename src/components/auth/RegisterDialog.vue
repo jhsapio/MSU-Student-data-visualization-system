@@ -95,8 +95,8 @@
               @click="sendLink"
             />
             <div class="text-caption text-grey-7 q-mt-xs">
-              We'll email you a link. Click it to verify your email, then come
-              back here.
+              We'll email you a link. Click it, then come back to this tab to
+              choose your password and finish.
             </div>
           </template>
 
@@ -108,8 +108,10 @@
                   Waiting for you to verify {{ form.email.trim() }}
                 </div>
                 <div class="text-caption text-grey-7">
-                  Open the email we sent and click the link. This updates by
-                  itself. Check Spam if you can't find it.
+                  Open the email we sent and click the link. Keep this tab open:
+                  it updates by itself, and you'll choose your password here.
+                  Check Spam if you can't find the email, or use Change email if
+                  the address is wrong.
                 </div>
               </div>
             </div>
@@ -146,7 +148,9 @@
 
           <div v-else class="row items-center q-gutter-sm text-positive">
             <q-icon name="verified" size="24px" />
-            <span class="text-weight-medium">Email verified</span>
+            <span class="text-weight-medium">
+              Email verified. Choose your password below.
+            </span>
           </div>
         </div>
 
@@ -257,7 +261,7 @@
             rejected, so you don't need to keep trying to log in.
           </li>
           <li v-else>Wait for an administrator to approve your account.</li>
-          <li>Then log in with your email and password.</li>
+          <li>Then log in with your email and the password you chose.</li>
         </ol>
       </q-card-section>
 
@@ -349,7 +353,7 @@ watch(needsCollege, needed => {
 const emailHint = computed(() =>
   ALLOWED_EMAIL_DOMAINS.length
     ? `Use your institutional email (${ALLOWED_EMAIL_DOMAINS.join(', ')})`
-    : "We'll send a verification link to this email"
+    : "We'll send a verification link here, so check that it's spelled right"
 )
 
 const notifyError = message => $q.notify({ type: 'negative', message })
