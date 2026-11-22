@@ -51,9 +51,11 @@ const fullName = user =>
   user.email ||
   'this user'
 
-// Where the "Verify your email" link sends the user afterwards
-export const verificationLinkSettings = () => ({
-  url: `${window.location.origin}${window.location.pathname}#/login`,
+// Where the "Verify your email" link sends the user afterwards: the login
+// page, with `query` added (e.g. '?verified=register' shows how to finish
+// a registration)
+export const verificationLinkSettings = (query = '') => ({
+  url: `${window.location.origin}${window.location.pathname}#/login${query}`,
   handleCodeInApp: false
 })
 
@@ -71,9 +73,14 @@ const REGISTER_ERRORS = {
 const registerError = error =>
   new Error(REGISTER_ERRORS[error.code] || error.message)
 
+// A registration's link: Continue leads to the login page's "go back and
+// finish" note instead of a plain login page
 async function sendVerificationLink(user) {
   try {
-    await sendEmailVerification(user, verificationLinkSettings())
+    await sendEmailVerification(
+      user,
+      verificationLinkSettings('?verified=register')
+    )
   } catch (error) {
     if (error.code === 'auth/too-many-requests') throw error
     // e.g. the redirect URL isn't authorized: send the plain link instead
