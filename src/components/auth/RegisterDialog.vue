@@ -116,6 +116,21 @@
               </div>
             </div>
             <div class="row q-gutter-sm q-mt-sm">
+              <!-- Opens the inbox in a new tab, so this one stays open -->
+              <q-btn
+                v-if="mailbox"
+                unelevated
+                no-caps
+                dense
+                color="maroon"
+                icon="open_in_new"
+                :label="`Open ${mailbox.label}`"
+                type="a"
+                :href="mailbox.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="q-px-sm"
+              />
               <q-btn
                 outline
                 no-caps
@@ -312,6 +327,7 @@ import {
   isAllowedEmail
 } from '../../data/registration.js'
 import { approvalEmailsEnabled } from '../../data/approvalEmail.js'
+import { mailboxFor } from '../../utils/mailbox.js'
 
 const dialog = defineModel()
 const emit = defineEmits(['requested'])
@@ -342,6 +358,9 @@ const emptyForm = () => ({
 const form = reactive(emptyForm())
 
 const needsCollege = computed(() => ROLES_WITH_COLLEGE.includes(form.role))
+// The webmail inbox for the email, for the "Open Gmail" button (or null)
+const mailbox = computed(() => mailboxFor(form.email))
+
 // The email can't change once the link is sent
 const emailLocked = computed(() => step.value !== 'form')
 
