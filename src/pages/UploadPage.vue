@@ -607,6 +607,7 @@ import {
 } from '../services/uploadDraftService.js'
 import { recountStoppedStudents } from '../services/stoppedStudentService.js'
 import { clearStudentCache } from '../data/studentData.js'
+import { correctionRows } from '../data/importCorrections.js'
 
 const $q = useQuasar()
 const authStore = useAuthStore()
@@ -666,28 +667,8 @@ const uploadError = ref('')
 
 const formatNumber = number => Number(number || 0).toLocaleString('en-US')
 
-const correctionLabels = {
-  whitespace: 'Trimmed extra spaces',
-  sex: 'Standardized sex values',
-  birthdate: 'Standardized birthdate formats',
-  age: 'Calculated or corrected ages',
-  yearLevel: 'Standardized year levels',
-  schoolYear: 'Standardized school years',
-  semester: 'Standardized semester labels',
-  academicNames: 'Matched college, department, and program names',
-  addressNames: 'Matched location names',
-  graduationDate: 'Standardized graduation dates',
-  gpa: 'Standardized GPA and CGPA values'
-}
-
 const transformationRows = computed(() =>
-  Object.entries(result.value?.corrections || {})
-    .filter(([, count]) => count > 0)
-    .map(([key, count]) => ({
-      key,
-      label: correctionLabels[key],
-      count
-    }))
+  correctionRows(result.value?.corrections)
 )
 
 const visibleIssues = computed(() =>
