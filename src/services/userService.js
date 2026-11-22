@@ -82,31 +82,43 @@ async function sendVerificationLink(user) {
 // The email is verified BEFORE the account request is created:
 //   1. startEmailVerification(): creates the Firebase Auth account on the
 //      secondary app (no session starts on this device) and emails a
-//      verification link. No users/{uid} doc yet, so admins don't see it.
+//      verification link. Without a password it uses a random temporary one
+//      that the user replaces once verified. No users/{uid} doc yet, so
+//      admins don't see it.
 //   2. checkEmailVerified(): polled until the link has been clicked.
 //   3. completeRegistration(): creates the pending users/{uid} doc that
 //      admins approve. The password is never stored in Firestore.
 // cancelRegistration() cleans up when the form is closed early.
 
+// A long random password nobody types; replaced before the account is used
+function temporaryPassword() {
+  const bytes = crypto.getRandomValues(new Uint8Array(24))
+  return `Tmp-${btoa(String.fromCharCode(...bytes))}`
+}
+
 // Step 1. Starting again with the same email and password resumes an
-// unfinished registration (e.g. after a page refresh).
-export async function startEmailVerification(email, password) {
+// unfinished registration (e.g. after a page refresh). Without a password a
+// temporary one is used, so there is nothing to resume with.
+export async function startEmailVerification(email, password = '') {
   const normalizedEmail = (email || '').trim().toLowerCase()
   if (!isAllowedEmail(normalizedEmail)) {
     throw new Error('Please use your institutional email address.')
   }
 
+  const accountPassword = password || temporaryPassword()
   let user
   try {
     user = (
       await createUserWithEmailAndPassword(
         secondaryAuth,
         normalizedEmail,
-        password
+        accountPassword
       )
     ).user
   } catch (error) {
-    if (error.code !== 'auth/email-already-in-use') throw registerError(error)
+    if (error.code !== 'auth/email-already-in-use' || !password) {
+      throw registerError(error)
+    }
     user = await resumeRegistration(normalizedEmail, password)
   }
 
