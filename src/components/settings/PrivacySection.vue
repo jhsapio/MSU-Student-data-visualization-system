@@ -86,8 +86,8 @@
           <q-card-section class="q-pt-none text-body2 text-grey-8">
             Under RA 10173, students and staff have the right to be informed, to
             access their data, and to have inaccurate data corrected. For
-            questions or requests about your data, contact the system
-            administrator.
+            questions or requests about your data, contact the administrator at
+            <ContactAdmin subject="MSU SDVS data request" />
           </q-card-section>
         </q-card>
       </q-expansion-item>
@@ -99,6 +99,7 @@
 import { useAuthStore } from '../../stores/authStore.js'
 import { PERMISSIONS, ROLES } from '../../data/permissions.js'
 import { approvalEmailsEnabled } from '../../data/approvalEmail.js'
+import ContactAdmin from '../ContactAdmin.vue'
 
 const authStore = useAuthStore()
 

@@ -30,8 +30,10 @@
           Need more help?
         </div>
         <div class="text-body2 text-grey-7">
-          Contact the system administrator for account problems, access to more
-          pages, or anything not covered here.
+          Contact the administrator at
+          <ContactAdmin subject="MSU SDVS help" />
+          for account problems, access to more pages, or anything not covered
+          here.
         </div>
       </div>
     </div>
@@ -42,6 +44,7 @@
 import { computed } from 'vue'
 import { useAuthStore } from '../../stores/authStore.js'
 import { approvalEmailsEnabled } from '../../data/approvalEmail.js'
+import ContactAdmin from '../ContactAdmin.vue'
 
 const authStore = useAuthStore()
 

@@ -20,8 +20,9 @@
       <template #avatar>
         <q-icon name="block" color="negative" />
       </template>
-      Your account has been deactivated. Contact an administrator if you think
-      this is a mistake.
+      Your account has been deactivated. If you think this is a mistake, contact
+      the administrator at
+      <ContactAdmin subject="Deactivated MSU SDVS account" />
     </q-banner>
 
     <q-form @submit.prevent="handleLogin">
@@ -123,6 +124,7 @@ import {
   resendVerificationEmail
 } from '../../services/authService.js'
 import RegisterDialog from '../../components/auth/RegisterDialog.vue'
+import ContactAdmin from '../../components/ContactAdmin.vue'
 
 const route = useRoute()
 const router = useRouter()
