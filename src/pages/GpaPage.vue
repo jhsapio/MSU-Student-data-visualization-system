@@ -152,9 +152,9 @@
           </div>
         </div>
 
-        <!-- Programs: 15 rows a page (there are many); the other views show
-             every row. Sorting covers every row, and Export CSV downloads
-             them all. -->
+        <!-- Departments and programs: 15 rows a page when there are more;
+             the other views show every row. Sorting covers every row, and
+             Export CSV downloads them all. -->
         <q-table
           v-model:pagination="pagination"
           flat
@@ -480,6 +480,16 @@ const programNames = new Map(
     )
   )
 )
+// Department names by college/department slug, for the Department view
+const departmentNames = new Map(
+  colleges.flatMap(college =>
+    college.departments.map(department => [
+      `${college.label}/${getDepartmentSlug(department)}`,
+      { label: department.label, name: college.label }
+    ])
+  )
+)
+// The order here is the order of the grouping buttons
 const GROUPS = {
   college: {
     label: 'College',
@@ -491,6 +501,30 @@ const GROUPS = {
         count: counts.total,
         grades: counts.grades
       }))
+  },
+  department: {
+    label: 'Department',
+    rows: (_scope, summary) => {
+      const collegeEntries =
+        collegeFilter.value === null
+          ? Object.entries(summary?.colleges ?? {})
+          : [[collegeFilter.value, summary?.colleges?.[collegeFilter.value]]]
+      return collegeEntries.flatMap(([collegeLabel, college]) =>
+        Object.entries(college?.departments ?? {}).map(
+          ([departmentSlug, counts]) => {
+            const key = `${collegeLabel}/${departmentSlug}`
+            const names = departmentNames.get(key)
+            return {
+              key,
+              label: names?.label ?? departmentSlug,
+              name: names?.name ?? collegeLabel,
+              count: counts.total,
+              grades: counts.grades
+            }
+          }
+        )
+      )
+    }
   },
   program: {
     label: 'Program',
@@ -552,12 +586,12 @@ const groupOptions = computed(() =>
 )
 
 const groupBy = ref('college')
-// One college has a single row, so show its programs instead
+// One college has a single row, so show its departments instead
 watch(
   collegeFilter,
   college => {
     if (college !== null && groupBy.value === 'college') {
-      groupBy.value = 'program'
+      groupBy.value = 'department'
     }
   },
   { immediate: true }
@@ -579,11 +613,13 @@ const groupRows = computed(() =>
     .sort((a, b) => (a.gpa || 9) - (b.gpa || 9))
 )
 
-// ---- Table paging: programs only, 15 rows a page ----
+// ---- Table paging: departments and programs, 15 rows a page ----
 const ROWS_PER_PAGE = 15
-// Only the Program view has enough rows to need pages
+// Only the Department and Program views can have enough rows to need pages
 const paged = computed(
-  () => groupBy.value === 'program' && groupRows.value.length > ROWS_PER_PAGE
+  () =>
+    ['department', 'program'].includes(groupBy.value) &&
+    groupRows.value.length > ROWS_PER_PAGE
 )
 const pagination = ref({ rowsPerPage: 0, page: 1, sortBy: 'gpa' })
 
