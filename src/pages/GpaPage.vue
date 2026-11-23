@@ -152,7 +152,11 @@
           </div>
         </div>
 
+        <!-- Programs: 15 rows a page (there are many); the other views show
+             every row. Sorting covers every row, and Export CSV downloads
+             them all. -->
         <q-table
+          v-model:pagination="pagination"
           flat
           dense
           bordered
@@ -160,8 +164,8 @@
           :columns="columns"
           row-key="key"
           :loading="loading"
-          :pagination="{ rowsPerPage: 0, sortBy: 'gpa' }"
-          hide-pagination
+          :rows-per-page-options="[ROWS_PER_PAGE, 0]"
+          :hide-pagination="!paged"
           no-data-label="No students for this term"
           class="gpa-table"
         >
@@ -571,6 +575,28 @@ const groupRows = computed(() =>
       cgpa: averageOf(grades?.cgpa) ?? 0
     }))
     .sort((a, b) => (a.gpa || 9) - (b.gpa || 9))
+)
+
+// ---- Table paging: programs only, 15 rows a page ----
+const ROWS_PER_PAGE = 15
+// Only the Program view has enough rows to need pages
+const paged = computed(
+  () => groupBy.value === 'program' && groupRows.value.length > ROWS_PER_PAGE
+)
+const pagination = ref({ rowsPerPage: 0, page: 1, sortBy: 'gpa' })
+
+// Back to page 1, with the view's page size, when the rows change (another
+// grouping, college, or term)
+watch(
+  [groupBy, collegeFilter, termKey, paged],
+  () => {
+    pagination.value = {
+      ...pagination.value,
+      page: 1,
+      rowsPerPage: paged.value ? ROWS_PER_PAGE : 0
+    }
+  },
+  { immediate: true }
 )
 
 const columns = computed(() => [
