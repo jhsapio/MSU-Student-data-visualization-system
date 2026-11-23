@@ -119,8 +119,10 @@
               <strong>{{ pendingEmail }}.</strong>
             </div>
             <div class="text-caption q-mt-xs">
-              Didn't get it? Check your spam folder. If it still doesn't arrive,
-              the address may already belong to another account.
+              Didn't get it? Check your spam folder. If it still doesn't arrive
+              after a few minutes, the address is probably already used by
+              another account: ask the administrator at
+              <ContactAdmin subject="MSU SDVS login email change" />
             </div>
           </q-banner>
 
@@ -218,6 +220,7 @@ import { useAuthStore } from '../../stores/authStore.js'
 import { saveProfile } from '../../services/profileService.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
 import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
+import ContactAdmin from '../ContactAdmin.vue'
 import { roleLabel as labelForRole } from '../../data/permissions.js'
 import {
   CONTACT_ERROR,
