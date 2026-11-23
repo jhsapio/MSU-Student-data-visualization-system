@@ -34,6 +34,10 @@
         <q-card flat>
           <q-card-section class="q-pt-none">
             <q-markup-table flat bordered dense class="access-table">
+              <colgroup>
+                <col class="access-table__label-col" />
+                <col v-for="role in roles" :key="role.value" />
+              </colgroup>
               <thead>
                 <tr>
                   <th class="text-left">Access</th>
@@ -186,9 +190,28 @@ const topics = [
   margin-top: 2px;
 }
 
+/* Fits the card's width: the access text and the role names wrap instead
+   of making the table scroll sideways */
+.access-table :deep(table) {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.access-table__label-col {
+  width: 40%;
+}
+
 .access-table th,
 .access-table td {
   text-align: center;
+  white-space: normal;
+  word-break: break-word;
+  padding: 6px 4px;
+}
+
+.access-table th {
+  font-size: 0.75rem;
+  line-height: 1.2;
 }
 
 .access-table .text-left {
