@@ -133,7 +133,6 @@ const navItems = computed(() => {
       children: [
         { to: '/college-dashboard', icon: 'school', label: 'Colleges' },
         { to: '/address', icon: 'location_on', label: 'Home Address' },
-        { to: '/age-distribution', icon: 'cake', label: 'Age' },
         { to: '/gpa', icon: 'grading', label: 'Grades' },
         // Policy Makers see counts only there, no individual students
         { to: '/explore', icon: 'manage_search', label: 'Custom Search' }
