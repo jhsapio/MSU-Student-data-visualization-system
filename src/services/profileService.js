@@ -7,6 +7,7 @@ import {
   verifyBeforeUpdateEmail
 } from 'firebase/auth'
 import { doc, updateDoc } from 'firebase/firestore'
+import { ALLOWED_EMAIL_DOMAINS, isAllowedEmail } from '../data/registration.js'
 import {
   CONTACT_PATTERN,
   CONTACT_ERROR,
@@ -122,6 +123,13 @@ export async function saveProfile(form) {
     return {
       success: false,
       message: 'Enter your current password to change your email address.'
+    }
+  }
+  // A new login email must be an institutional one (data/registration.js)
+  if (emailChanged && !isAllowedEmail(email)) {
+    return {
+      success: false,
+      message: `Please use your institutional email (${ALLOWED_EMAIL_DOMAINS.join(', ')}).`
     }
   }
 

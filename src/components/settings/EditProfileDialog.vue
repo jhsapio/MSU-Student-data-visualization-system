@@ -93,7 +93,7 @@
             type="email"
             label="Login email *"
             autocomplete="email"
-            hint="We'll email a verification link. The change finishes only after you click it."
+            hint="Use your institutional email (msumain.edu.ph). We'll email a verification link; the change finishes only after you click it."
             :rules="[required, emailRule]"
           >
             <template #prepend>
