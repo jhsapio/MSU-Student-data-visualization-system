@@ -23,7 +23,7 @@
 
     <!-- Who can see what (from data/permissions.js) -->
     <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-sm">
-      Who can access what
+      Who can access
     </div>
     <q-markup-table flat bordered dense class="access-table">
       <thead>
