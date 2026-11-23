@@ -542,10 +542,12 @@ const GROUPS = {
       }))
   }
 }
-// Faculty can't compare colleges, so they get no College grouping
+// The College grouping only while every college is shown: one college is a
+// single row. So it's hidden once a college is picked, and always for
+// Faculty (their college is fixed).
 const groupOptions = computed(() =>
   Object.entries(GROUPS)
-    .filter(([value]) => !(collegeLocked.value && value === 'college'))
+    .filter(([value]) => !(collegeFilter.value !== null && value === 'college'))
     .map(([value, group]) => ({ label: group.label, value }))
 )
 
