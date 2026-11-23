@@ -1,66 +1,93 @@
 <template>
   <div>
-    <div class="text-body2 text-grey-7 q-mb-lg">
+    <div class="text-body2 text-grey-7 q-mb-md">
       How this system handles personal data, in line with the Data Privacy Act
-      of 2012 (RA 10173).
+      of 2012 (RA 10173). Click a topic to read it.
     </div>
 
-    <div v-for="item in topics" :key="item.title" class="privacy-topic">
-      <q-avatar size="42px" class="privacy-icon">
-        <q-icon :name="item.icon" size="21px" />
-      </q-avatar>
-      <div>
-        <div class="text-subtitle2 text-weight-bold text-grey-8">
-          {{ item.title }}
-        </div>
-        <ul class="privacy-list text-body2 text-grey-8">
-          <li v-for="point in item.points" :key="point">{{ point }}</li>
-        </ul>
-      </div>
-    </div>
+    <!-- Each topic opens on click, like the Help tab -->
+    <q-list bordered separator class="privacy-list-group">
+      <q-expansion-item
+        v-for="item in topics"
+        :key="item.title"
+        :icon="item.icon"
+        :label="item.title"
+        header-class="text-grey-9 text-weight-medium"
+        expand-icon-class="text-grey-6"
+      >
+        <q-card flat>
+          <q-card-section class="q-pt-none">
+            <ul class="privacy-list text-body2 text-grey-8">
+              <li v-for="point in item.points" :key="point">{{ point }}</li>
+            </ul>
+          </q-card-section>
+        </q-card>
+      </q-expansion-item>
 
-    <q-separator class="q-my-md" />
+      <!-- Who can see what (from data/permissions.js) -->
+      <q-expansion-item
+        icon="admin_panel_settings"
+        label="Who can access"
+        header-class="text-grey-9 text-weight-medium"
+        expand-icon-class="text-grey-6"
+      >
+        <q-card flat>
+          <q-card-section class="q-pt-none">
+            <q-markup-table flat bordered dense class="access-table">
+              <thead>
+                <tr>
+                  <th class="text-left">Access</th>
+                  <th v-for="role in roles" :key="role.value">
+                    {{ role.label }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in accessRows" :key="row.label">
+                  <td class="text-left">{{ row.label }}</td>
+                  <td
+                    v-for="role in roles"
+                    :key="role.value"
+                    :class="{ 'is-own-role': role.value === authStore.role }"
+                  >
+                    <q-icon
+                      :name="
+                        row.roles.includes(role.value)
+                          ? 'check_circle'
+                          : 'remove'
+                      "
+                      :color="
+                        row.roles.includes(role.value) ? 'positive' : 'grey-4'
+                      "
+                      size="18px"
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            </q-markup-table>
+            <div class="text-caption text-grey-6 q-mt-xs">
+              Your role's column is highlighted.
+            </div>
+          </q-card-section>
+        </q-card>
+      </q-expansion-item>
 
-    <!-- Who can see what (from data/permissions.js) -->
-    <div class="text-subtitle2 text-weight-bold text-grey-8 q-mb-sm">
-      Who can access
-    </div>
-    <q-markup-table flat bordered dense class="access-table">
-      <thead>
-        <tr>
-          <th class="text-left">Access</th>
-          <th v-for="role in roles" :key="role.value">{{ role.label }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in accessRows" :key="row.label">
-          <td class="text-left">{{ row.label }}</td>
-          <td
-            v-for="role in roles"
-            :key="role.value"
-            :class="{ 'is-own-role': role.value === authStore.role }"
-          >
-            <q-icon
-              :name="row.roles.includes(role.value) ? 'check_circle' : 'remove'"
-              :color="row.roles.includes(role.value) ? 'positive' : 'grey-4'"
-              size="18px"
-            />
-          </td>
-        </tr>
-      </tbody>
-    </q-markup-table>
-    <div class="text-caption text-grey-6 q-mt-xs">
-      Your role's column is highlighted.
-    </div>
-
-    <q-separator class="q-my-md" />
-
-    <div class="text-subtitle2 text-weight-bold text-grey-8">Your rights</div>
-    <div class="text-body2 text-grey-8 q-mt-xs">
-      Under RA 10173, students and staff have the right to be informed, to
-      access their data, and to have inaccurate data corrected. For questions or
-      requests about your data, contact the system administrator.
-    </div>
+      <q-expansion-item
+        icon="gavel"
+        label="Your rights"
+        header-class="text-grey-9 text-weight-medium"
+        expand-icon-class="text-grey-6"
+      >
+        <q-card flat>
+          <q-card-section class="q-pt-none text-body2 text-grey-8">
+            Under RA 10173, students and staff have the right to be informed, to
+            access their data, and to have inaccurate data corrected. For
+            questions or requests about your data, contact the system
+            administrator.
+          </q-card-section>
+        </q-card>
+      </q-expansion-item>
+    </q-list>
   </div>
 </template>
 
@@ -145,21 +172,13 @@ const topics = [
 </script>
 
 <style scoped>
-.privacy-topic {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.privacy-icon {
-  flex-shrink: 0;
-  background: #f6e7e7;
-  color: #800000;
+.privacy-list-group {
+  border-radius: 12px;
+  overflow: hidden;
 }
 
 .privacy-list {
-  margin: 4px 0 0;
+  margin: 0;
   padding-left: 18px;
 }
 
