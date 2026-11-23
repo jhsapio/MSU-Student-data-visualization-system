@@ -117,7 +117,7 @@ For each term the system keeps one summary document (`studentStats`) with every 
 
 ### Off sem students
 
-A student enrolled in a term who is missing from the next semester's records is counted as **off sem**, unless they graduated, are on leave (LOA), or finished the 2nd semester of their program's final year. Off sem students are counted separately from a term's totals and listed on the Off Sem Students page. Uploads update this automatically; **Recount off sem students** on the Upload page rechecks every term (for example after terms uploaded before this feature existed).
+A student enrolled in a term who is missing from the next semester's records is counted as **off sem**, unless they graduated, are on leave (LOA), or finished the 2nd semester of their program's final year. Off sem students are counted separately from a term's totals and listed on the Off Sem Students page. Every upload recounts this automatically for the terms it touches (each uploaded term and the one before it).
 
 ## Reports and Exports
 
@@ -277,7 +277,7 @@ The free EmailJS plan allows 200 emails a month and 2 templates (one each for ap
 | Login asks to verify the email                                                         | Open the link sent to the inbox, or click **Resend verification email**.                                                                                                      |
 | Login says the account is deactivated                                                  | An admin can reactivate it on the **Users** page.                                                                                                                             |
 | A page shows another term than expected                                                | Every page shares one term; change it with the term picker.                                                                                                                   |
-| Totals changed after "Recount off sem students"                                        | Students missing from the next semester were moved to Off Sem, which is counted separately.                                                                                   |
+| Off sem counts changed after an upload                                        | Students missing from the next semester were moved to Off Sem, which is counted separately.                                                                                   |
 | Retention says the next semester is needed                                             | Retention compares a term with the next one; upload the next semester first.                                                                                                  |
 | A user didn't get the approval email                                                   | Check their spam folder, and the warning or the **Email Notice** in the activity log. If EmailJS's monthly limit was reached, tell them another way.                          |
 | "Missing or insufficient permissions"                                                  | The account's role can't open that data, or the latest `firestore.rules` haven't been deployed.                                                                               |
