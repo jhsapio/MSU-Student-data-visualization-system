@@ -130,6 +130,8 @@ const navItems = computed(() => {
       icon: 'dashboard',
       label: 'Dashboard',
       permission: 'viewDashboards',
+      // Opened from a dashboard card ("View age details"), not the menu
+      alsoActiveOn: ['/age-distribution'],
       children: [
         { to: '/college-dashboard', icon: 'school', label: 'Colleges' },
         { to: '/address', icon: 'location_on', label: 'Home Address' },
@@ -168,10 +170,16 @@ const navItems = computed(() => {
     )
 })
 
-// True when the current page is the group's own page or one of its
-// sub-pages (including nested ones like /address/:region)
+// True when the current page is the group's own page, one of its sub-pages
+// (including nested ones like /address/:region), or a page it opens that
+// isn't in the menu (alsoActiveOn)
 function inGroup(item) {
-  return [item, ...item.children].some(
+  const links = [
+    item,
+    ...item.children,
+    ...(item.alsoActiveOn ?? []).map(to => ({ to }))
+  ]
+  return links.some(
     link => route.path === link.to || route.path.startsWith(`${link.to}/`)
   )
 }

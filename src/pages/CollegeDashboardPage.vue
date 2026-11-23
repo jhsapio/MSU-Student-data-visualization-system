@@ -208,6 +208,7 @@
               :color="college.color"
               :grown="ready(seen)"
               :aria-label="`${college.label} students by department`"
+              @select="department => goToDepartment(college, department)"
             />
           </div>
 
@@ -237,6 +238,7 @@ import {
   collegeStatsState as stats,
   getCollegeSlug,
   getCollegeYearLevels,
+  getDepartmentSlug,
   loadCollegeStats
 } from '../data/collegeStats'
 import {
@@ -357,10 +359,33 @@ function onEnter(event) {
   }
 }
 
+// Set while a department in a card's pie chart was clicked: that click then
+// reaches the card too, which would open the college's departments instead
+let pickedDepartment = false
+
 function goToDepartments(college) {
+  if (pickedDepartment) {
+    pickedDepartment = false
+    return
+  }
   router.push({
     name: 'college-departments',
     params: { college: getCollegeSlug(college) }
+  })
+}
+
+// A department picked in a card's pie chart (a slice or its legend row)
+function goToDepartment(college, department) {
+  // The card's click comes right after this, in the same event; a pick made
+  // with the keyboard has no card click, so the flag clears itself
+  pickedDepartment = true
+  setTimeout(() => (pickedDepartment = false))
+  router.push({
+    name: 'college-department',
+    params: {
+      college: getCollegeSlug(college),
+      department: getDepartmentSlug(department)
+    }
   })
 }
 

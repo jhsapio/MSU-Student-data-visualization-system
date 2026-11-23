@@ -25,11 +25,8 @@
         v-for="shape in REGION_SHAPES"
         :key="shape.code"
         :d="shape.d"
-        :class="[
-          'region-map__region',
-          `region-map__region--${shape.group}`,
-          { 'is-active': hovered === shape.code }
-        ]"
+        :class="['region-map__region', { 'is-active': hovered === shape.code }]"
+        :style="{ fill: regionFill(shape.code) }"
         tabindex="0"
         role="link"
         :aria-label="tooltipText(shape.code)"
@@ -78,6 +75,15 @@
     <div v-if="hoveredShape" class="region-map__tooltip" :style="tooltipStyle">
       <div class="text-weight-bold">{{ regionName(hoveredShape.code) }}</div>
       <div>{{ studentLabel(hoveredShape.code) }}</div>
+    </div>
+
+    <!-- What the shades mean -->
+    <div class="region-map__legend" aria-hidden="true">
+      <span class="region-map__legend-none" />
+      <span class="region-map__legend-text">None</span>
+      <span class="region-map__legend-text q-ml-sm">Fewer</span>
+      <span class="region-map__legend-scale" :style="legendStyle" />
+      <span class="region-map__legend-text">More</span>
     </div>
   </div>
 </template>
@@ -135,6 +141,34 @@ const studentLabel = code => {
 }
 const tooltipText = code => `${regionName(code)}: ${studentLabel(code)}`
 
+// ---- Shading: from orange (few students) to maroon (the most) ----
+// Regions with no students are gray. The shade follows the logarithm of the
+// count, since one region usually holds most students: on a straight scale
+// every other region would look the same orange.
+const NONE_COLOR = '#e4e4e4'
+const LIGHTEST = [255, 176, 80] // a few students (orange)
+const DARKEST = [128, 0, 0] // the most students (MSU maroon)
+
+const maxCount = computed(() =>
+  Math.max(0, ...REGION_SHAPES.map(shape => props.counts[shape.code] ?? 0))
+)
+
+const mix = t =>
+  `rgb(${LIGHTEST.map((from, i) => Math.round(from + (DARKEST[i] - from) * t)).join(', ')})`
+
+function regionFill(code) {
+  const count = props.counts[code] ?? 0
+  if (!count || !maxCount.value) return NONE_COLOR
+  const t =
+    maxCount.value === 1 ? 1 : Math.log(count) / Math.log(maxCount.value)
+  // Keeps the smallest regions a clear orange
+  return mix(0.12 + 0.88 * t)
+}
+
+const legendStyle = {
+  background: `linear-gradient(to right, ${mix(0.12)}, ${mix(1)})`
+}
+
 function open(code) {
   router.push({ name: 'address-provinces', params: { region: code } })
 }
@@ -155,7 +189,7 @@ function open(code) {
   overflow: visible;
 }
 
-/* Island group colors, as on the previous map image */
+/* Each region's shade is set from its student count (regionFill) */
 .region-map__region {
   stroke: #ffffff;
   stroke-width: 0.6;
@@ -164,20 +198,34 @@ function open(code) {
   transition: filter 0.15s ease;
 }
 
-.region-map__region--luzon {
-  fill: #0000ee;
-}
-
-.region-map__region--visayas {
-  fill: #ffc000;
-}
-
-.region-map__region--mindanao {
-  fill: #e60000;
-}
-
 .region-map__region.is-active {
-  filter: brightness(1.35);
+  filter: brightness(0.85);
+}
+
+.region-map__legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.region-map__legend-text {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.region-map__legend-none {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: #e4e4e4;
+}
+
+.region-map__legend-scale {
+  width: 90px;
+  height: 10px;
+  border-radius: 5px;
 }
 
 .region-map__hover {
