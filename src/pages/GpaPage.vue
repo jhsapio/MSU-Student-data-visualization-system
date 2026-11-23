@@ -128,7 +128,7 @@
               {{ filterSummary }} · click a column header to sort
             </div>
           </div>
-          <div class="col-12 col-md-auto row items-center q-gutter-sm">
+          <div class="col-12 col-md-auto row items-center table-actions">
             <q-btn-toggle
               v-model="groupBy"
               :options="groupOptions"
@@ -685,6 +685,12 @@ function exportCsv() {
 
 .group-toggle {
   border: 1px solid #d1d5db;
+}
+
+/* Room between the grouping toggle and Export CSV */
+.table-actions {
+  gap: 20px;
+  flex-wrap: wrap;
 }
 
 .gpa-table :deep(td) {
