@@ -19,10 +19,7 @@ import {
 import { clearStatsCache } from './studentStatsService.js'
 import { studentDocumentId } from './studentRecordService.js'
 import { DELETED_STUDENTS } from './studentDeletionService.js'
-import {
-  termsWithoutStudents,
-  updateStoppedAfterUpload
-} from './stoppedStudentService.js'
+import { recountAfterUpload } from './stoppedStudentService.js'
 import { clearStudentCache } from '../data/studentData.js'
 import {
   colleges,
@@ -852,11 +849,6 @@ export async function uploadStudentRecords(records, onProgress = () => {}) {
   if (!user)
     throw new Error('You need to sign in before importing student data.')
 
-  // Which terms get their first records here (see updateStoppedAfterUpload)
-  const emptyBefore = await termsWithoutStudents([
-    ...new Set(records.map(record => record.term))
-  ])
-
   let uploaded = 0
   try {
     for (let i = 0; i < records.length; i += BATCH_SIZE) {
@@ -871,11 +863,11 @@ export async function uploadStudentRecords(records, onProgress = () => {}) {
     throw error
   } finally {
     if (uploaded) {
-      // Students missing from the next semester, or back in it. A failure
-      // here leaves the records saved; Recount stopped students fixes it.
-      await updateStoppedAfterUpload(
-        records.slice(0, uploaded),
-        emptyBefore
+      // Recount the off sem students of the uploaded terms and the terms
+      // before them. A failure leaves the records saved; the next upload of
+      // these terms recounts them again.
+      await recountAfterUpload(
+        new Set(records.slice(0, uploaded).map(record => record.term))
       ).catch(error =>
         console.warn('Could not update the stopped students:', error)
       )

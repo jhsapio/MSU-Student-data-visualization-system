@@ -401,8 +401,8 @@ export async function updateStudent(
     actor
   })
   // Year level, program, or status decide whether a missing student counts
-  // as stopped. A failure leaves the edit saved; Recount stopped students on
-  // the Upload page fixes it.
+  // as stopped. A failure leaves the edit saved; the next upload of that term
+  // or the one after it recounts it.
   if (saved) {
     await updateStoppedAfterEdit({ ...currentStudent, ...edits }).catch(error =>
       console.warn('Could not update the stopped students:', error)

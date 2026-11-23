@@ -21,6 +21,8 @@
         <q-select
           v-model="collegeFilter"
           :options="collegeOptions"
+          :disable="collegeLocked"
+          :hint="collegeLocked ? 'Your college' : undefined"
           emit-value
           map-options
           dense
@@ -99,7 +101,7 @@
           <q-card-section>
             <div class="card-title">Average per Term</div>
             <div class="card-subtitle">
-              {{ collegeFilter ?? 'All colleges' }} · lower is better
+              {{ collegeName }} · lower is better
             </div>
             <div class="gpa-chart">
               <!-- Gets its terms once its card is in view, so the lines
@@ -195,6 +197,7 @@ import {
   getProgramSlug
 } from '../data/collegeData'
 import { GPA_FIELDS, GPA_RANGES } from '../data/gpaData'
+import { scopedCollege } from '../data/studentData'
 import { listTermSummaries } from '../services/studentStatsService'
 import { averageOf, estimateMedian } from '../utils/termSummary'
 import NoDataBanner from '../components/NoDataBanner.vue'
@@ -267,23 +270,50 @@ const termLabel = computed(
 )
 
 // ---- Filters ----
-const collegeFilter = ref(null)
-const collegeOptions = [
-  { label: 'All colleges', value: null },
-  ...colleges.map(college => ({ label: college.label, value: college.label }))
-]
+// Faculty only see their own college's grades (the college on their
+// profile, e.g. "CICS"; '' when none is set, which shows nothing), so their
+// filter is fixed to it. The summaries still hold every college, so this
+// hides the others in the app rather than securing them.
+const ownCollege = computed(() => scopedCollege())
+const collegeLocked = computed(() => ownCollege.value !== null)
+const pickedCollege = ref(null)
+// The selected college's label, or null for all colleges
+const collegeFilter = computed({
+  get: () => ownCollege.value ?? pickedCollege.value,
+  set: college => {
+    pickedCollege.value = college
+  }
+})
+const collegeName = computed(() =>
+  collegeFilter.value === null
+    ? 'All colleges'
+    : collegeFilter.value || 'No college assigned'
+)
+const collegeOptions = computed(() =>
+  collegeLocked.value
+    ? [{ label: collegeName.value, value: ownCollege.value }]
+    : [
+        { label: 'All colleges', value: null },
+        ...colleges.map(college => ({
+          label: college.label,
+          value: college.label
+        }))
+      ]
+)
 
 // The part of a term's summary the filters select: the whole term, or one
 // college
 const scopeOf = summary =>
-  collegeFilter.value ? summary?.colleges?.[collegeFilter.value] : summary
+  collegeFilter.value === null
+    ? summary
+    : summary?.colleges?.[collegeFilter.value]
 const scope = computed(
   () => scopeOf(summaries.value.find(s => s.key === termKey.value)) ?? {}
 )
 const studentCount = computed(() => scope.value.total ?? 0)
 
 const filterSummary = computed(() => {
-  const college = collegeFilter.value ? ` · ${collegeFilter.value}` : ''
+  const college = collegeFilter.value === null ? '' : ` · ${collegeName.value}`
   return `${termLabel.value}${college} · ${formatNumber(studentCount.value)} students`
 })
 
@@ -461,9 +491,10 @@ const GROUPS = {
   program: {
     label: 'Program',
     rows: (_scope, summary) => {
-      const collegeEntries = collegeFilter.value
-        ? [[collegeFilter.value, summary?.colleges?.[collegeFilter.value]]]
-        : Object.entries(summary?.colleges ?? {})
+      const collegeEntries =
+        collegeFilter.value === null
+          ? Object.entries(summary?.colleges ?? {})
+          : [[collegeFilter.value, summary?.colleges?.[collegeFilter.value]]]
       return collegeEntries.flatMap(([collegeLabel, college]) =>
         Object.entries(college?.departments ?? {}).flatMap(
           ([departmentSlug, department]) =>
@@ -507,16 +538,24 @@ const GROUPS = {
       }))
   }
 }
-const groupOptions = Object.entries(GROUPS).map(([value, group]) => ({
-  label: group.label,
-  value
-}))
+// Faculty can't compare colleges, so they get no College grouping
+const groupOptions = computed(() =>
+  Object.entries(GROUPS)
+    .filter(([value]) => !(collegeLocked.value && value === 'college'))
+    .map(([value, group]) => ({ label: group.label, value }))
+)
 
 const groupBy = ref('college')
 // One college has a single row, so show its programs instead
-watch(collegeFilter, college => {
-  if (college && groupBy.value === 'college') groupBy.value = 'program'
-})
+watch(
+  collegeFilter,
+  college => {
+    if (college !== null && groupBy.value === 'college') {
+      groupBy.value = 'program'
+    }
+  },
+  { immediate: true }
+)
 
 const groupLabel = computed(() => GROUPS[groupBy.value].label)
 // Best (lowest) average GPA first

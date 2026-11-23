@@ -540,44 +540,6 @@
         </div>
       </q-card-section>
     </q-card>
-
-    <!-- Admins: check every term for stopped students from scratch -->
-    <q-card
-      v-if="canRecount"
-      class="shadow-1 report-card border-radius-12 q-mt-md"
-    >
-      <q-card-section>
-        <div class="section-title">
-          <q-icon name="person_off" class="text-maroon" size="22px" />
-          <span>Off sem students</span>
-        </div>
-        <div class="text-body2 text-grey-7">
-          A student enrolled in a term who is missing from the next semester's
-          records is counted as off sem in that next semester, unless they
-          graduated, are on LOA, or finished the 2nd semester of their program's
-          final year. They still count in the semester they were enrolled in,
-          and are listed on their own page (Custom Search, Status: Off Sem).
-          Each upload updates this on its own. Recount after terms uploaded
-          before this feature existed, or after an upload that was interrupted.
-          It reads every uploaded record once.
-        </div>
-        <q-btn
-          unelevated
-          no-caps
-          color="maroon"
-          icon="refresh"
-          label="Recount off sem students"
-          class="q-mt-md"
-          :loading="recounting"
-          @click="recountStopped"
-        >
-          <template #loading>
-            <q-spinner class="q-mr-sm" />
-            {{ recountProgress }}
-          </template>
-        </q-btn>
-      </q-card-section>
-    </q-card>
   </q-page>
 </template>
 
@@ -605,8 +567,6 @@ import {
   replaceUploadDraft,
   saveUploadDraft
 } from '../services/uploadDraftService.js'
-import { recountStoppedStudents } from '../services/stoppedStudentService.js'
-import { clearStudentCache } from '../data/studentData.js'
 import { correctionRows } from '../data/importCorrections.js'
 
 const $q = useQuasar()
@@ -619,41 +579,10 @@ const draftMode = computed(() => authStore.can('lockInUploads'))
 const needsApproval = computed(
   () => !authStore.can('approveUploads') && !draftMode.value
 )
-const canRecount = computed(() => authStore.can('approveUploads'))
 const actor = () => ({
   name: authStore.user?.displayName,
   role: authStore.role
 })
-
-// ---- Recount stopped students (admins) ----
-const recounting = ref(false)
-const recountProgress = ref('')
-
-async function recountStopped() {
-  recounting.value = true
-  recountProgress.value = 'Checking terms…'
-  try {
-    const changed = await recountStoppedStudents((done, total) => {
-      recountProgress.value = `Checked ${done} of ${total} terms`
-    })
-    clearStudentCache()
-    $q.notify({
-      type: 'positive',
-      message: changed
-        ? `Updated ${changed} student record${changed === 1 ? '' : 's'}.`
-        : 'Every off sem student was already counted.'
-    })
-  } catch (error) {
-    console.error('Recounting stopped students failed:', error)
-    $q.notify({
-      type: 'negative',
-      message:
-        'Unable to finish the recount. Run it again; it continues where the records are.'
-    })
-  } finally {
-    recounting.value = false
-  }
-}
 
 const file = ref(null)
 const dragging = ref(false)

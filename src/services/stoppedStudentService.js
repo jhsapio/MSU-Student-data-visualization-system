@@ -17,16 +17,13 @@
 // adjustSummary() in src/utils/termSummary.js). The Off Sem Students page
 // lists them under the next term, the one they missed.
 //
-// The marks follow the records as they change, reading only what changed:
-// - an upload marks the previous term's students who aren't in it (the
-//   whole previous term only when these are the term's first records),
-//   unmarks those it brings back, and marks its own students that are
-//   missing from an already uploaded next term
+// The marks follow the records as they change:
+// - an upload rechecks from scratch the terms it touched: each uploaded term
+//   and the term before it (recountAfterUpload()), which also repairs those
+//   terms after an interrupted upload or a failed update
 // - a deletion can leave a previous-term student missing
 // - an edit can change whether a student qualifies (year level, program,
 //   end-of-semester status)
-// recountStoppedStudents() checks every term from scratch, for terms
-// uploaded before this existed or after an interrupted upload.
 import {
   collection,
   doc,
@@ -161,13 +158,6 @@ async function termStudents(term, constraints = []) {
   return snapshot.docs.map(record => ({ docId: record.id, ...record.data() }))
 }
 
-// Terms (among these) whose summary counts nobody yet. Read before an
-// upload, so the upload knows when it brought a term's first records.
-export async function termsWithoutStudents(terms) {
-  const counts = await Promise.all(terms.map(readCounts))
-  return new Set(terms.filter((_, i) => !hasStudents(counts[i])))
-}
-
 // ---- Writes ----
 function currentUser() {
   const user = auth.currentUser
@@ -235,70 +225,6 @@ const changedFlags = (students, shouldStop) =>
     .filter((flag, i) => flag.stopped !== (students[i].stopped === true))
 
 // ---- After a change ----
-// After an upload. `records` are what was saved ({ documentId, term,
-// studentId, data }); `emptyBefore` is termsWithoutStudents() from before
-// it.
-export async function updateStoppedAfterUpload(records, emptyBefore) {
-  const byTerm = new Map()
-  for (const record of records) {
-    if (!byTerm.has(record.term)) byTerm.set(record.term, [])
-    byTerm.get(record.term).push(record)
-  }
-
-  let changed = 0
-  for (const [term, saved] of byTerm) {
-    const previous = previousTermKey(term)
-    const next = nextTermKey(term)
-    const [previousCounts, counts, nextCounts] = await Promise.all([
-      readCounts(previous),
-      readCounts(term),
-      readCounts(next)
-    ])
-    const fiveYear = fiveYearPrograms([previousCounts, counts, nextCounts])
-    const ids = new Set(saved.map(record => record.studentId))
-
-    // The previous term's students
-    if (hasStudents(previousCounts)) {
-      let flags
-      if (emptyBefore.has(term)) {
-        // The term's first records: everyone in the previous term who isn't
-        // among them is now missing
-        flags = changedFlags(
-          await termStudents(previous),
-          student =>
-            !ids.has(student.studentId) && canStop(student, previous, fiveYear)
-        )
-      } else {
-        // Later records only bring students back
-        const found = await findStudents(
-          [...ids].map(id => studentDocumentId(previous, id))
-        )
-        flags = [...found]
-          .filter(([, student]) => student.stopped === true)
-          .map(([docId]) => ({ docId, stopped: false }))
-      }
-      changed += await applyFlags(previous, flags)
-    }
-
-    // This upload's students, when the next term is already uploaded
-    if (hasStudents(nextCounts)) {
-      const inNext = await findStudents(
-        [...ids].map(id => studentDocumentId(next, id))
-      )
-      const flags = saved
-        .filter(
-          record =>
-            !inNext.has(studentDocumentId(next, record.studentId)) &&
-            canStop(record.data, term, fiveYear)
-        )
-        .map(record => ({ docId: record.documentId, stopped: true }))
-      changed += await applyFlags(term, flags)
-    }
-  }
-  if (changed) clearStatsCache()
-  return changed
-}
-
 // After a record of `term` was deleted: the same student in the previous
 // term may now be missing. If the term has no records left, nobody in the
 // previous term can be counted as stopped any more.
@@ -352,17 +278,30 @@ export async function updateStoppedAfterEdit(student) {
   return changed
 }
 
-// Admin: checks every uploaded term from scratch. Reads each term's records
-// once. `onProgress(done, total)` counts terms. Returns how many records
+// After an upload of records of these terms: rechecks from scratch each
+// uploaded term (against its next term) and the term before it (against the
+// uploaded one). Reads those terms' records once. Returns how many records
 // changed.
-export async function recountStoppedStudents(onProgress = () => {}) {
-  const terms = (await getDocs(collection(db, STUDENT_STATS))).docs
+export function recountAfterUpload(uploadedTerms) {
+  const terms = new Set()
+  for (const term of uploadedTerms) {
+    terms.add(term)
+    terms.add(previousTermKey(term))
+  }
+  return recountStoppedStudents(terms)
+}
+
+// Checks the stopped marks of these terms' records from scratch (a term
+// with no summary is skipped). Returns how many records changed.
+async function recountStoppedStudents(only) {
+  const all = (await getDocs(collection(db, STUDENT_STATS))).docs
     .map(snapshot => ({
       term: snapshot.id,
       counts: readSummaryDoc(snapshot.data())
     }))
     .sort((a, b) => a.term.localeCompare(b.term, 'en', { numeric: true }))
-  const countsOf = new Map(terms.map(({ term, counts }) => [term, counts]))
+  const countsOf = new Map(all.map(({ term, counts }) => [term, counts]))
+  const terms = all.filter(({ term }) => only.has(term))
   const loaded = new Map()
   const studentsOf = term => {
     if (!loaded.has(term)) loaded.set(term, termStudents(term))
@@ -370,7 +309,7 @@ export async function recountStoppedStudents(onProgress = () => {}) {
   }
 
   let changed = 0
-  for (const [index, { term, counts }] of terms.entries()) {
+  for (const { term, counts } of terms) {
     const next = nextTermKey(term)
     const nextCounts = countsOf.get(next)
     let flags
@@ -394,8 +333,7 @@ export async function recountStoppedStudents(onProgress = () => {}) {
     }
     changed += await applyFlags(term, flags)
     loaded.delete(previousTermKey(term))
-    onProgress(index + 1, terms.length)
   }
-  clearStatsCache()
+  if (changed) clearStatsCache()
   return changed
 }

@@ -206,8 +206,8 @@ export async function requestStudentDeletion({
 }
 
 // The deleted student may now be missing from the term after their
-// previous-term record. A failure leaves the deletion done; Recount stopped
-// students on the Upload page fixes the count.
+// previous-term record. A failure leaves the deletion done; the next upload
+// of that term recounts it.
 const markPreviousTermStopped = (term, studentId) =>
   updateStoppedAfterDeletion(term, studentId).catch(error =>
     console.warn('Could not update the stopped students:', error)
