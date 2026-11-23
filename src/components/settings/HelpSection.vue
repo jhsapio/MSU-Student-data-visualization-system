@@ -170,7 +170,7 @@ const topics = [
     icon: 'person_add',
     question: 'How does a colleague get an account?',
     steps: [
-      'They click "Create an account" on the login page, enter their name, role, and email, and click "Send verification link".',
+      'They click "Create an account" on the login page, enter their name, role, and institutional email (msumain.edu.ph), and click "Send verification link".',
       'They open the email ("Open Gmail" does it in a new tab), click the link, and go back to the Create Account tab without closing it.',
       'Once the email is verified they choose a password, add a phone number, and click "Create account".',
       approvalEmailsEnabled()

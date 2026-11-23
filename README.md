@@ -53,7 +53,7 @@ This repository is a capstone project and is under active development.
 - **Reports** — choose the students and the parts to include, then download Excel or PDF
 - **Upload Data** — CSV and Excel import with validation, cleaning, and duplicate checks; approvals for Registrar Staff uploads, and private drafts for ICTC
 - **Records** — each college's students per term; edit records, and delete them through admin approval
-- **Accounts** — self-registration that verifies the email first (with an "Open Gmail" shortcut) and asks for the password after, then admin approval, with an email to the user when their request is approved or rejected; admins manage roles and deactivate accounts
+- **Accounts** — self-registration with an institutional email (msumain.edu.ph) that verifies the email first (with an "Open Gmail" shortcut) and asks for the password after, then admin approval, with an email to the user when their request is approved or rejected; admins manage roles and deactivate accounts
 - **Activity logs, notifications, and settings** — an audit trail of important actions, a bell for pending requests, and profile, password, privacy, and help pages
 - **Motion** — cards, numbers, and charts animate as they come into view (turned off by the system's "reduce motion" setting)
 
@@ -277,7 +277,7 @@ The free EmailJS plan allows 200 emails a month and 2 templates (one each for ap
 | Login asks to verify the email                                                         | Open the link sent to the inbox, or click **Resend verification email**.                                                                                                      |
 | Login says the account is deactivated                                                  | An admin can reactivate it on the **Users** page.                                                                                                                             |
 | A page shows another term than expected                                                | Every page shares one term; change it with the term picker.                                                                                                                   |
-| Off sem counts changed after an upload                                        | Students missing from the next semester were moved to Off Sem, which is counted separately.                                                                                   |
+| Off sem counts changed after an upload                                                 | Students missing from the next semester were moved to Off Sem, which is counted separately.                                                                                   |
 | Retention says the next semester is needed                                             | Retention compares a term with the next one; upload the next semester first.                                                                                                  |
 | A user didn't get the approval email                                                   | Check their spam folder, and the warning or the **Email Notice** in the activity log. If EmailJS's monthly limit was reached, tell them another way.                          |
 | "Missing or insufficient permissions"                                                  | The account's role can't open that data, or the latest `firestore.rules` haven't been deployed.                                                                               |
