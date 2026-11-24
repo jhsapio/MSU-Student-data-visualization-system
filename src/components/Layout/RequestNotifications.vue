@@ -1,8 +1,9 @@
 <template>
   <!-- Admins: requests waiting for review. While a request came in since
-       the bell was last opened, it shows how many are waiting in all.
-       Opening it clears the number; a dot stays while any request is still
-       waiting. -->
+       the bell was last opened, it shows how many are waiting in all and
+       keeps ringing (a ring, then 5 seconds still, again and again).
+       Opening it clears the number and stops the ringing; a dot stays while
+       any request is still waiting. -->
   <q-btn
     v-if="kinds.length"
     flat
@@ -10,6 +11,7 @@
     round
     :aria-label="ariaLabel"
     class="q-mr-sm"
+    :class="{ 'bell--ringing': ringing }"
   >
     <q-icon
       name="notifications"
@@ -121,6 +123,11 @@ const ariaLabel = computed(() =>
     : `Pending requests: ${total.value}`
 )
 
+// ---- Ring: repeats while there are requests the admin hasn't seen ----
+// The CSS animation is a 1-second ring followed by 5 seconds still, on a
+// loop; opening the bell marks everything seen, which stops it
+const ringing = computed(() => unseenCount.value > 0)
+
 // Watch again whenever the role or account changes (an admin can change a
 // role live)
 let stopWatching = () => {}
@@ -159,5 +166,40 @@ onUnmounted(() => stopWatching())
 /* Yellow while requests are waiting */
 .bell-icon--waiting {
   color: #e0a800;
+}
+
+/* One loop is 6 seconds: a 1-second ring, then 5 seconds still */
+.bell--ringing .bell-icon {
+  animation: bell-ring 6s ease-in-out infinite;
+  transform-origin: 50% 10%;
+}
+
+@keyframes bell-ring {
+  0%,
+  16.7%,
+  100% {
+    transform: rotate(0);
+  }
+  2.5% {
+    transform: rotate(18deg);
+  }
+  5% {
+    transform: rotate(-16deg);
+  }
+  7.5% {
+    transform: rotate(12deg);
+  }
+  10% {
+    transform: rotate(-8deg);
+  }
+  12.5% {
+    transform: rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell--ringing .bell-icon {
+    animation: none;
+  }
 }
 </style>
