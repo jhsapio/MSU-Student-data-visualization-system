@@ -79,7 +79,7 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
              'firstName', 'middleName', 'lastName', 'email', 'role',
-             'college', 'contact', 'isActive', 'pendingApproval',
+             'college', 'office', 'contact', 'isActive', 'pendingApproval',
              'emailVerified', 'createdAt'])
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.role in ['registrar', 'faculty', 'policy_maker',

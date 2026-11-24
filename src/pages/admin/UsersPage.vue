@@ -237,9 +237,9 @@
               {{ details.isActive ? 'Active' : 'Deactivated' }}
             </span>
           </div>
-          <div v-if="ROLES_WITH_COLLEGE.includes(details.role)">
-            <div class="details-label">College</div>
-            <div>{{ details.college || '—' }}</div>
+          <div>
+            <div class="details-label">College / Office</div>
+            <div>{{ unitLabel(details) }}</div>
           </div>
           <div>
             <div class="details-label">Contact number</div>
@@ -278,7 +278,8 @@
         <q-card-section>
           <div class="text-h6">Edit User</div>
           <div class="text-grey-7">
-            Update the role of this account, and the college for Faculty.
+            Update the role of this account, and the college for Faculty or the
+            office for Policy Makers.
           </div>
         </q-card-section>
 
@@ -299,6 +300,15 @@
             :options="COLLEGE_OPTIONS"
             label="College"
             hint="Faculty can only see students from this college."
+            emit-value
+            map-options
+            outlined
+          />
+          <q-select
+            v-if="editNeedsOffice"
+            v-model="editForm.office"
+            :options="POLICY_MAKER_OFFICES"
+            label="Office"
             emit-value
             map-options
             outlined
@@ -363,9 +373,18 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
-import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
+import {
+  ROLES_WITH_COLLEGE,
+  ROLES_WITH_OFFICE
+} from '../../data/registration.js'
 import { ROLES, roleLabel } from '../../data/permissions.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
+import {
+  POLICY_MAKER_OFFICES,
+  unitFields,
+  unitLabel,
+  unitProblem
+} from '../../data/offices.js'
 import { useAuthStore } from '../../stores/authStore.js'
 import { initialsOf } from '../../utils/initials.js'
 import { setUserActive, updateUserAccount } from '../../services/userService.js'
@@ -382,7 +401,7 @@ const showEditDialog = ref(false)
 const showActiveDialog = ref(false)
 const editingUser = ref(null)
 const activeChange = ref({ user: null, newValue: true })
-const editForm = ref({ role: '', college: '' })
+const editForm = ref({ role: '', college: '', office: '' })
 const showDetails = ref(false)
 const details = ref(null)
 
@@ -406,12 +425,14 @@ const emailColumn = {
   field: 'email',
   align: 'left'
 }
-const collegeColumn = {
-  name: 'college',
-  label: 'College',
-  field: row => row.college || '—',
+// Faculty's college or a Policy Maker's office (the other roles' office is
+// the same for everyone on their tab, so it isn't shown there)
+const unitColumn = computed(() => ({
+  name: 'unit',
+  label: ROLES_WITH_COLLEGE.includes(activeRole.value) ? 'College' : 'Office',
+  field: row => unitLabel(row),
   align: 'left'
-}
+}))
 // From the user document the page already reads, so it costs no extra read
 const lastLoginColumn = {
   name: 'lastLogin',
@@ -433,11 +454,12 @@ const actionsColumn = {
   align: 'center'
 }
 
-// College is only shown for roles that belong to one college (Faculty)
 const activeColumns = computed(() => [
   nameColumn,
   emailColumn,
-  ...(ROLES_WITH_COLLEGE.includes(activeRole.value) ? [collegeColumn] : []),
+  ...([...ROLES_WITH_COLLEGE, ...ROLES_WITH_OFFICE].includes(activeRole.value)
+    ? [unitColumn.value]
+    : []),
   lastLoginColumn,
   statusColumn,
   actionsColumn
@@ -547,6 +569,7 @@ async function loadUsers() {
           email: user.email || '',
           role: user.role || 'faculty',
           college: user.college || '',
+          office: user.office || '',
           isActive: !!user.isActive,
           lastLogin: user.lastLogin?.toDate?.() ?? null,
           createdAt: user.createdAt?.toDate?.() ?? null,
@@ -568,29 +591,35 @@ async function loadUsers() {
 const editNeedsCollege = computed(() =>
   ROLES_WITH_COLLEGE.includes(editForm.value.role)
 )
+// Policy Makers belong to an office (information only)
+const editNeedsOffice = computed(() =>
+  ROLES_WITH_OFFICE.includes(editForm.value.role)
+)
 
 function editUser(user) {
   if (isProtected(user)) return
   editingUser.value = user
   editForm.value = {
     role: user.role,
-    college: user.college || ''
+    college: user.college || '',
+    office: user.office || ''
   }
   showEditDialog.value = true
 }
 
 async function saveUserChanges() {
   if (!editingUser.value || isProtected(editingUser.value)) return
-  if (editNeedsCollege.value && !editForm.value.college) {
-    $q.notify({ type: 'negative', message: 'Choose the college.' })
+  const problem = unitProblem(editForm.value.role, editForm.value)
+  if (problem) {
+    $q.notify({ type: 'negative', message: problem })
     return
   }
 
   try {
     await updateUserAccount(editingUser.value.id, {
       role: editForm.value.role,
-      // Only Faculty have a college; other roles keep whatever is stored
-      ...(editNeedsCollege.value ? { college: editForm.value.college } : {})
+      // Faculty keep a college and Policy Makers an office; the rest neither
+      ...unitFields(editForm.value.role, editForm.value)
     })
 
     await loadUsers()

@@ -23,7 +23,12 @@ import {
 } from 'firebase/firestore'
 
 import { auth, db, secondaryAuth, secondaryDb } from '../firebase/config.js'
-import { SELF_REGISTER_ROLES, isAllowedEmail } from '../data/registration.js'
+import {
+  ROLES_WITH_COLLEGE,
+  SELF_REGISTER_ROLES,
+  isAllowedEmail
+} from '../data/registration.js'
+import { officeLabel, unitFields } from '../data/offices.js'
 import { roleLabel as labelForRole } from '../data/permissions.js'
 import { logActivity } from './activityLogService.js'
 import {
@@ -218,6 +223,10 @@ export async function completeRegistration(userData) {
     throw registerError(error)
   }
 
+  // The office is written only for roles that have one, so the other roles'
+  // requests don't depend on firestore.rules allowing the field
+  const { college, office } = unitFields(userData.role, userData)
+
   try {
     // Refresh the sign-in token so Firestore sees the verified email (the
     // security rules require it to create the request)
@@ -228,7 +237,8 @@ export async function completeRegistration(userData) {
       lastName: userData.lastName.trim(),
       email: user.email,
       role: userData.role,
-      college: userData.college || '',
+      college,
+      ...(office ? { office } : {}),
       contact: userData.contact || '',
       isActive: false,
       pendingApproval: true,
@@ -303,7 +313,8 @@ function assertNotSelf(uid) {
   }
 }
 
-// Updates role/status/college and records exactly what changed (old → new).
+// Updates role/status/college/office and records exactly what changed (old →
+// new).
 export async function updateUserAccount(uid, changes) {
   assertNotSelf(uid)
   const userRef = doc(db, 'users', uid)
@@ -314,7 +325,11 @@ export async function updateUserAccount(uid, changes) {
   // Only write fields that actually change
   const outgoing = {}
   for (const [field, value] of Object.entries(changes)) {
-    if (before[field] !== value) outgoing[field] = value
+    // A missing college or office counts as empty, so clearing it isn't a
+    // change
+    const current =
+      typeof value === 'string' ? (before[field] ?? '') : before[field]
+    if (current !== value) outgoing[field] = value
   }
   if (!Object.keys(outgoing).length) return { success: true, changed: false }
 
@@ -335,6 +350,14 @@ export async function updateUserAccount(uid, changes) {
       label: 'College',
       from: before.college || '—',
       to: outgoing.college || '—'
+    })
+  }
+  if ('office' in outgoing) {
+    changedFields.push({
+      field: 'office',
+      label: 'Office',
+      from: officeLabel(before.office) || '—',
+      to: officeLabel(outgoing.office) || '—'
     })
   }
   if ('isActive' in outgoing) {
@@ -397,7 +420,20 @@ export async function setUserActive(uid, isActive) {
   return { success: true, changed: true }
 }
 
+// Faculty see only their college's students, so they can't be approved
+// without one. A missing office (information only) can be set later.
+function assertHasCollege(role, { college }) {
+  if (ROLES_WITH_COLLEGE.includes(role) && !college) {
+    throw new Error(
+      'Faculty need a college. Approve with the role they asked for, then change it on the Users page.'
+    )
+  }
+}
+
 export async function approveAccountRequest(requestId, requestData) {
+  const role = requestData.role || 'faculty'
+  assertHasCollege(role, requestData)
+  const fields = unitFields(role, requestData)
   try {
     const normalizedEmail = (requestData.email || '').trim().toLowerCase()
 
@@ -415,9 +451,9 @@ export async function approveAccountRequest(requestId, requestData) {
       firstName: requestData.firstName,
       lastName: requestData.lastName,
       email: normalizedEmail,
-      college: requestData.college || '',
+      ...fields,
       contact: requestData.contact || '',
-      role: requestData.role || 'faculty',
+      role,
       isActive: true,
       pendingApproval: false,
       createdAt: serverTimestamp()
@@ -440,8 +476,9 @@ export async function approveAccountRequest(requestId, requestData) {
       targetLabel: fullName(requestData),
       details: {
         email: normalizedEmail,
-        role: requestData.role || 'faculty',
-        college: requestData.college || '',
+        role,
+        college: fields.college,
+        office: fields.office,
         emailNotice: emailNotice(email),
         source: 'legacy request'
       }
@@ -498,7 +535,8 @@ export async function rejectAccountRequest(requestId, reason = '') {
 // Self-registered users waiting for approval, plus any old-style requests
 // still in `accountRequests` (made before registration verified emails).
 // Each item: { id, source: 'registration' | 'legacy', firstName, middleName,
-//   lastName, email, role, college, contact, emailVerified, createdAt }
+//   lastName, email, role, college, office, contact, emailVerified,
+//   createdAt }
 export async function listPendingRequests() {
   const [pendingUsers, legacyRequests] = await Promise.all([
     getDocs(
@@ -517,6 +555,7 @@ export async function listPendingRequests() {
       email: data.email || '',
       role: data.role || 'faculty',
       college: data.college || '',
+      office: data.office || '',
       contact: data.contact || '',
       // Old requests were never verified
       emailVerified: source === 'registration' && data.emailVerified === true,
@@ -531,15 +570,19 @@ export async function listPendingRequests() {
   ].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
 }
 
-// Approves a self-registered user with the role the admin chose, then emails
-// them. Returns { email } with the email result (see approvalEmailService.js).
-export async function approveRegistration(uid, role) {
+// Approves a self-registered user with the role the admin chose (and the
+// college or office that goes with it, data/offices.js), then emails them.
+// Returns { email } with the email result (see approvalEmailService.js).
+export async function approveRegistration(uid, role, unit = {}) {
+  assertHasCollege(role, unit)
   const snapshot = await getDoc(doc(db, 'users', uid))
   const profile = snapshot.data() || {}
   const previousRole = profile.role || 'faculty'
+  const fields = unitFields(role, unit)
 
   await updateDoc(doc(db, 'users', uid), {
     role,
+    ...fields,
     pendingApproval: false,
     isActive: true,
     approvedAt: serverTimestamp()
@@ -558,7 +601,8 @@ export async function approveRegistration(uid, role) {
       email: profile.email || '',
       role,
       previousRole,
-      college: profile.college || '',
+      college: fields.college,
+      office: fields.office,
       emailNotice: emailNotice(email),
       source: 'registration'
     }
