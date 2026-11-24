@@ -11,7 +11,11 @@
     :aria-label="ariaLabel"
     class="q-mr-sm"
   >
-    <q-icon name="notifications" class="bell-icon text-grey-7" />
+    <q-icon
+      name="notifications"
+      class="bell-icon"
+      :class="total ? 'bell-icon--waiting' : 'text-grey-7'"
+    />
     <q-badge v-if="unseenCount" color="red" floating rounded>
       {{ total > 99 ? '99+' : total }}
     </q-badge>
@@ -150,5 +154,10 @@ onUnmounted(() => stopWatching())
   padding: 0;
   top: 4px;
   right: 4px;
+}
+
+/* Yellow while requests are waiting */
+.bell-icon--waiting {
+  color: #e0a800;
 }
 </style>
