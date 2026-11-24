@@ -14,7 +14,7 @@
             <div class="brand-accent" />
             <h1 class="brand-title">Student Data Visualization System</h1>
             <p class="brand-tagline">
-              Student records turned into clear charts for planning and
+              Student records turned into interactive dashboards, charts and graphs for better planning and
               decision-making.
             </p>
           </div>
