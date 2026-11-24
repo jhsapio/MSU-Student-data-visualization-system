@@ -39,11 +39,14 @@ export const useAuthStore = defineStore('auth', () => {
         // queries must follow an admin's change right away
         const isActive = data.isActive !== false
         const college = data.college || ''
+        // A Policy Maker's office (shown in Edit Profile)
+        const office = data.office || ''
         if (
           user.value.isActive !== isActive ||
-          user.value.college !== college
+          user.value.college !== college ||
+          user.value.office !== office
         ) {
-          user.value = { ...user.value, isActive, college }
+          user.value = { ...user.value, isActive, college, office }
         }
       },
       // Expected once the user signs out; the next sign-in starts a new one
@@ -68,6 +71,7 @@ export const useAuthStore = defineStore('auth', () => {
           lastName: data.lastName || '',
           contact: data.contact || '',
           college: data.college || '',
+          office: data.office || '',
           // Firestore Timestamps → Date; null when the account predates them
           createdAt: data.createdAt?.toDate?.() ?? null,
           // The sign-in before this one (lastLogin is updated just below)

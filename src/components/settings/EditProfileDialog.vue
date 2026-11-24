@@ -56,8 +56,9 @@
           </div>
 
           <div class="row q-col-gutter-md">
-            <div v-if="hasCollege" class="col-12 col-sm-6">
+            <div class="col-12 col-sm-6">
               <q-select
+                v-if="hasCollege"
                 v-model="form.college"
                 outlined
                 dense
@@ -68,8 +69,24 @@
                 label="College"
                 hint="Decides which students you can see. Ask an admin to change it."
               />
+              <!-- Comes with the role, or chosen by Policy Makers when they
+                   registered (data/offices.js) -->
+              <q-input
+                v-else
+                :model-value="officeText"
+                outlined
+                dense
+                readonly
+                label="Office"
+                :hint="
+                  hasOffice
+                    ? 'Ask an admin to change it.'
+                    : 'Comes with your role.'
+                "
+                class="role-field"
+              />
             </div>
-            <div class="col-12" :class="hasCollege ? 'col-sm-6' : ''">
+            <div class="col-12 col-sm-6">
               <q-input
                 :model-value="roleLabel"
                 outlined
@@ -219,7 +236,11 @@ import { useQuasar } from 'quasar'
 import { useAuthStore } from '../../stores/authStore.js'
 import { saveProfile } from '../../services/profileService.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
-import { ROLES_WITH_COLLEGE } from '../../data/registration.js'
+import {
+  ROLES_WITH_COLLEGE,
+  ROLES_WITH_OFFICE
+} from '../../data/registration.js'
+import { unitLabel } from '../../data/offices.js'
 import ContactAdmin from '../ContactAdmin.vue'
 import { roleLabel as labelForRole } from '../../data/permissions.js'
 import {
@@ -249,6 +270,10 @@ const form = reactive({
 
 const roleLabel = computed(() => labelForRole(authStore.role, '—'))
 const hasCollege = computed(() => ROLES_WITH_COLLEGE.includes(authStore.role))
+const hasOffice = computed(() => ROLES_WITH_OFFICE.includes(authStore.role))
+const officeText = computed(() =>
+  unitLabel({ role: authStore.role, office: authStore.user?.office })
+)
 
 const emailChanged = computed(
   () =>
