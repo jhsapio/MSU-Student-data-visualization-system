@@ -1,7 +1,7 @@
-// Admin approval for student-data uploads by Registrar Staff.
+// Admin approval for student-data uploads by Registrar Staff and ICTC.
 //
 // Admins import a file directly (UploadPage → studentImportService). Users
-// who can upload but not approve uploads (Registrar Staff) submit the
+// who can upload but not approve uploads (Registrar Staff, ICTC) submit the
 // checked records as a pending request instead; an admin approves it on
 // Admin → Upload Requests, which imports the records exactly like a direct
 // upload (students + studentStats in the same transactions), or rejects it.
@@ -83,7 +83,7 @@ function toRequest(snapshot) {
   }
 }
 
-// Registrar Staff: stores the checked records (`result` from
+// Registrar Staff and ICTC: stores the checked records (`result` from
 // excludeExistingStudents()) for an admin to approve. The chunks are written
 // first and the request last, so an admin never sees a half-saved upload.
 // onProgress(saved, total) follows the records as they are stored.

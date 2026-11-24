@@ -1,6 +1,6 @@
 // Checked upload records kept in Firestore before they are imported: the
-// `chunks` subcollection of an upload request (Registrar Staff, waiting for
-// an admin) or of an upload draft (ICTC, waiting to be locked in).
+// `chunks` subcollection of an upload request (Registrar Staff or ICTC,
+// waiting for an admin).
 //
 // {parent}/chunks/{0000, 0001, ...}: { requestedByUid, index, records },
 // `records` being JSON text of up to RECORDS_PER_CHUNK records as
@@ -55,7 +55,7 @@ export async function removeChunks(parentRef) {
   await Promise.all(snapshot.docs.map(chunk => deleteDoc(chunk.ref)))
 }
 
-// What the upload holds, stored on the request or draft doc so its list
+// What the upload holds, stored on the request doc so its list
 // can show it without reading the records
 export function uploadSummaryFields(result, fileName) {
   const records = result.records

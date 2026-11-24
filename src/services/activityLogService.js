@@ -128,6 +128,7 @@ export const ACTIVITY_ACTIONS = {
     category: 'Data Upload',
     icon: 'cancel'
   },
+  // ICTC upload drafts, since removed: kept so older log entries read well
   'upload.draft': {
     label: 'Upload saved as draft',
     category: 'Data Upload',

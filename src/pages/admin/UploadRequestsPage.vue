@@ -3,8 +3,8 @@
     <div class="q-mb-lg">
       <div class="text-h4 text-weight-bold">Upload Requests</div>
       <div class="text-grey-7">
-        Review student-data uploads from Registrar Staff. Approving imports the
-        records and updates the dashboards; rejecting discards them.
+        Review student-data uploads from Registrar Staff and ICTC. Approving
+        imports the records and updates the dashboards; rejecting discards them.
       </div>
     </div>
 

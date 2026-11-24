@@ -4,7 +4,7 @@
 // - Faculty and Policy Makers view dashboards and reports
 // - Policy Makers see totals only, not individual student records, except
 //   the off sem students on the Off Sem Students page once an admin approves a request
-// - ICTC upload student data (kept as their own draft until they lock it in)
+// - ICTC upload student data (with an admin's approval, like Registrar Staff)
 //   and view the records, but don't see any dashboard, chart, or report
 // Use authStore.can('<permission>') in pages, the sidebar, and the router.
 //
@@ -39,14 +39,10 @@ export const PERMISSIONS = {
   // Records page (students per college). Editing there takes
   // manageStudentRecords; ICTC only view.
   viewRecordsPage: ['admin', 'registrar', 'ictc'],
-  // Upload Data page. Admins import directly, ICTC keep the upload as a
-  // draft until they lock it in (lockInUploads), and the rest (Registrar
-  // Staff) submit it for an admin's approval.
+  // Upload Data page. Admins import directly; the rest (Registrar Staff,
+  // ICTC) submit the upload for an admin's approval.
   uploadData: ['admin', 'registrar', 'ictc'],
-  // Upload Data: save the checked records as a draft, replace or discard it,
-  // then lock it in, which imports it for good without an admin
-  lockInUploads: ['ictc'],
-  // Admin Panel: approve or reject uploads by Registrar Staff
+  // Admin Panel: approve or reject uploads by Registrar Staff and ICTC
   approveUploads: ['admin'],
   // Add and edit student records (Records page). Deleting one asks an admin
   // for approval first when the user is Registrar Staff.

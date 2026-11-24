@@ -115,7 +115,7 @@ const accessRows = [
   },
   {
     label:
-      'Upload student data (Registrar Staff: with admin approval; ICTC: final once locked in)',
+      'Upload student data (Registrar Staff and ICTC: with admin approval)',
     roles: PERMISSIONS.uploadData
   },
   { label: 'Approve uploads', roles: PERMISSIONS.approveUploads },
