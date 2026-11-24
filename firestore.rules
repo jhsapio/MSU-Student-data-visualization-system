@@ -23,8 +23,9 @@ rules_version = '2';
 //   Staff read it, and nobody changes or removes an entry.
 // - studentStats: one summary of counts per term, written on import, edit,
 //   and approved deletion, and read by every dashboard.
-// - studentAccessRequests: a Policy Maker asks to see the stopped students
-//   on the Off Sem Students page; an admin approves, rejects, or revokes.
+// - studentAccessRequests: a Policy Maker asks to see the student tables
+//   (Custom Search, Off Sem, Address lists); an admin approves, rejects, or
+//   revokes.
 // - Everything else is denied until a feature adds its own rules.
 //
 // Which roles appear in each hasRole([...]) mirrors src/data/permissions.js.
@@ -299,8 +300,9 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
-    // Requests by Policy Makers to see the stopped students (see
+    // Requests by Policy Makers to see the student tables (see
     // src/services/studentAccessService.js), one per user, keyed by uid.
+    // An approval lasts 24 hours from reviewedAt (ACCESS_HOURS there).
     // Never deleted, so the history of who had access stays.
     match /studentAccessRequests/{uid} {
       allow read: if isOwner(uid) || isAdmin();
@@ -317,12 +319,15 @@ service cloud.firestore {
         && request.resource.data.reason.size() <= 300
         && request.resource.data.requestedAt == request.time;
 
-      // The owner asks again after a rejection or revocation; an admin
-      // approves or rejects a pending request, or revokes an approved one
+      // The owner asks again after a rejection, a revocation, or once an
+      // approval has run out; an admin approves or rejects a pending
+      // request, or revokes an approved one
       allow update: if (
         isOwner(uid)
         && hasRole(['policy_maker'])
-        && resource.data.status in ['rejected', 'revoked']
+        && (resource.data.status in ['rejected', 'revoked']
+          || (resource.data.status == 'approved'
+            && request.time > resource.data.reviewedAt + duration.value(24, 'h')))
         && request.resource.data.status == 'pending'
         && request.resource.data.reason is string
         && request.resource.data.reason.size() <= 300

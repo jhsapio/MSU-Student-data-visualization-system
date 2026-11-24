@@ -1,17 +1,20 @@
-// Policy Makers see only counts. On the Off Sem Students page they can ask
-// to see the individual students behind the Off Sem counts; an admin
-// approves, rejects, or later revokes the request on the Access Requests
-// page.
+// Policy Makers see only counts. Where a student table would be (Custom
+// Search, Off Sem Students; StudentAccessCard.vue) they can ask to see the
+// individual students; an admin approves, rejects, or later revokes the
+// request on the Access Requests page. One approval unlocks every student
+// table, including the Address pages' lists (useStudentAccess.js).
 //
 // One document per user, studentAccessRequests/{uid}:
 // { uid, name, email, role, reason, status, requestedAt,
 //   reviewedByUid, reviewedByName, reviewedAt }
-// status: 'pending' → 'approved' | 'rejected'; 'approved' → 'revoked'. A
-// rejected or revoked user can ask again (back to 'pending').
+// status: 'pending' → 'approved' | 'rejected'; 'approved' → 'revoked'. An
+// approval lasts ACCESS_HOURS from reviewedAt, then reads as 'expired' (the
+// stored status stays 'approved'). A rejected, revoked, or expired user can
+// ask again (back to 'pending').
 //
 // An app-level gate: firestore.rules already lets Policy Makers read every
-// `students` record (Custom Search charts them), so OffSemAccessCard.vue
-// shows the list only once the request is approved.
+// `students` record (Custom Search charts them), so the pages show the
+// tables only once the request is approved.
 import {
   collection,
   doc,
@@ -29,8 +32,23 @@ const REQUESTS = 'studentAccessRequests'
 export const ACCESS_STATUS_LABELS = {
   pending: 'Pending',
   approved: 'Approved',
+  expired: 'Expired',
   rejected: 'Rejected',
   revoked: 'Revoked'
+}
+
+// How long an approval lasts (firestore.rules uses the same)
+export const ACCESS_HOURS = 24
+const ACCESS_MS = ACCESS_HOURS * 60 * 60 * 1000
+
+// When an approval made at `reviewedAt` ends
+export const accessEndsAt = reviewedAt =>
+  reviewedAt ? new Date(reviewedAt.getTime() + ACCESS_MS) : null
+
+// 'expired' for an approval past its end, otherwise the stored status
+function effectiveStatus(status, expiresAt, now = Date.now()) {
+  if (status !== 'approved') return status
+  return expiresAt && expiresAt.getTime() > now ? 'approved' : 'expired'
 }
 
 // Longest reason accepted (firestore.rules checks the same)
@@ -47,6 +65,10 @@ const actorName = (actor, user) =>
 
 const toRequest = snapshot => {
   const data = snapshot.data()
+  const storedStatus = data.status || 'pending'
+  const reviewedAt = data.reviewedAt?.toDate?.() ?? null
+  const expiresAt =
+    storedStatus === 'approved' ? accessEndsAt(reviewedAt) : null
   return {
     id: snapshot.id,
     uid: data.uid || snapshot.id,
@@ -54,10 +76,13 @@ const toRequest = snapshot => {
     email: data.email || '',
     role: data.role || '',
     reason: data.reason || '',
-    status: data.status || 'pending',
+    // 'expired' once an approval has run out; storedStatus is what's saved
+    status: effectiveStatus(storedStatus, expiresAt),
+    storedStatus,
     requestedAt: data.requestedAt?.toDate?.() ?? null,
     reviewedByName: data.reviewedByName || '',
-    reviewedAt: data.reviewedAt?.toDate?.() ?? null
+    reviewedAt,
+    expiresAt
   }
 }
 
@@ -68,7 +93,7 @@ export async function getMyAccessRequest() {
   return snapshot.exists() ? toRequest(snapshot) : null
 }
 
-// Policy Maker: ask (or ask again after a rejection or revocation).
+// Policy Maker: ask (or ask again after a rejection, revocation, or expiry).
 // `actor` ({ name, role }) is who the request and the log name.
 export async function requestStudentAccess({ reason = '', actor }) {
   const user = currentUser()
@@ -86,7 +111,7 @@ export async function requestStudentAccess({ reason = '', actor }) {
     requestedAt: serverTimestamp()
   }
   if (existing.exists()) {
-    const status = existing.data().status
+    const { status } = toRequest(existing)
     if (status === 'pending') {
       throw new Error('Your request is already waiting for an admin.')
     }
@@ -100,7 +125,7 @@ export async function requestStudentAccess({ reason = '', actor }) {
 
   await logActivity({
     action: 'access.request',
-    description: 'Asked to see the off sem students',
+    description: 'Asked to see the student records',
     targetType: 'student access',
     targetId: user.uid,
     targetLabel: fields.name,
@@ -135,7 +160,8 @@ export async function reviewAccessRequest(request, decision, actor = null) {
   const ref = doc(db, REQUESTS, request.id)
 
   const current = await getDoc(ref)
-  if (current.data()?.status !== review.from) {
+  // An expired approval can't be revoked (there's nothing left to take away)
+  if (!current.exists() || toRequest(current).status !== review.from) {
     throw new Error('This request has changed. Refresh and try again.')
   }
   await updateDoc(ref, {
@@ -147,7 +173,7 @@ export async function reviewAccessRequest(request, decision, actor = null) {
 
   await logActivity({
     action: review.action,
-    description: `${review.verb} ${request.name}'s access to the off sem students`,
+    description: `${review.verb} ${request.name}'s access to the student records${decision === 'approved' ? ` for ${ACCESS_HOURS} hours` : ''}`,
     targetType: 'student access',
     targetId: request.uid,
     targetLabel: request.name,
