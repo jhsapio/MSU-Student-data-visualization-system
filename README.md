@@ -59,13 +59,13 @@ This repository is a capstone project and is under active development.
 
 ## Roles and Access
 
-| Role                | What they can do                                                                                                                                                                               |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role                | What they can do                                                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Admin**           | Everything: dashboards, reports, records, uploads, deletion and access approvals, user accounts, and activity logs. Admins can't change their own role or deactivate themselves. |
-| **Registrar Staff** | Dashboards and reports, all student records, uploads, editing records, and requesting deletions.                                                                                               |
-| **Faculty**         | Dashboards and reports, and the student records of their own college only.                                                                                                                     |
-| **Policy Maker**    | Dashboards and charts, and reports built from the term summaries. Individual off sem students only after an admin approves their request.                                                      |
-| **ICTC**            | Uploads and the Records page (view only). No dashboards or reports.                                                                                                                            |
+| **Registrar Staff** | Dashboards and reports, all student records, uploads, editing records, and requesting deletions.                                                                                 |
+| **Faculty**         | Dashboards and reports, and the student records of their own college only.                                                                                                       |
+| **Policy Maker**    | Dashboards and charts, and reports built from the term summaries. The student tables (view only, no export) for 24 hours after an admin approves their request.                  |
+| **ICTC**            | Uploads and the Records page (view only). No dashboards or reports.                                                                                                              |
 
 The permissions are defined in one place, `src/data/permissions.js`, and enforced on the server by `firestore.rules`. Change the two together.
 
@@ -123,16 +123,16 @@ A student enrolled in a term who is missing from the next semester's records is 
 
 ## Firestore Data
 
-| Collection                    | Holds                                                             |
-| ----------------------------- | ----------------------------------------------------------------- |
-| `users`                       | Each account's profile, role, status, and college (for Faculty)   |
-| `students`                    | One record per student per term (document ID = term + student ID) |
-| `studentStats`                | One summary of counts per term, read by the dashboards            |
-| `deletedStudents`             | Archive of records removed through an approved deletion           |
-| `studentDeleteRequests`       | Registrar Staff requests to delete a record                       |
-| `studentAccessRequests`       | Policy Maker requests to see the off sem students                 |
-| `activityLogs`                | The audit trail (append-only)                                     |
-| `accountRequests`             | Older-style sign-up requests, from before email verification      |
+| Collection              | Holds                                                             |
+| ----------------------- | ----------------------------------------------------------------- |
+| `users`                 | Each account's profile, role, status, and college (for Faculty)   |
+| `students`              | One record per student per term (document ID = term + student ID) |
+| `studentStats`          | One summary of counts per term, read by the dashboards            |
+| `deletedStudents`       | Archive of records removed through an approved deletion           |
+| `studentDeleteRequests` | Registrar Staff requests to delete a record                       |
+| `studentAccessRequests` | Policy Maker requests to see the student tables                   |
+| `activityLogs`          | The audit trail (append-only)                                     |
+| `accountRequests`       | Older-style sign-up requests, from before email verification      |
 
 ## Repository Layout
 
@@ -263,7 +263,7 @@ The free EmailJS plan allows 200 emails a month and 2 templates (one each for ap
 
 | Problem                                                                                | What to do                                                                                                                                                                    |
 | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "No student data has been uploaded yet"                                                | Nothing is uploaded for any term yet. An Admin, Registrar Staff, or ICTC user uploads a file.                                                                  |
+| "No student data has been uploaded yet"                                                | Nothing is uploaded for any term yet. An Admin, Registrar Staff, or ICTC user uploads a file.                                                                                 |
 | Login says the account is waiting for approval                                         | An admin approves it on **Settings → Admin Panel → Pending Requests**.                                                                                                        |
 | Verified the email during registration, but the tab was closed before "Create account" | The account can't be finished or registered again. Delete it in the Firebase Console (**Authentication**) and register again; keep the Create Account tab open until the end. |
 | Login asks to verify the email                                                         | Open the link sent to the inbox, or click **Resend verification email**.                                                                                                      |

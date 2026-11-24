@@ -124,11 +124,11 @@ const accessRows = [
     roles: PERMISSIONS.approveStudentDeletions
   },
   {
-    label: 'Ask to see the students behind the Off Sem counts',
+    label: 'Ask to see the student tables (view only, no export)',
     roles: PERMISSIONS.requestStudentAccess
   },
   {
-    label: 'Approve access to off sem students',
+    label: 'Approve access to the student tables',
     roles: PERMISSIONS.approveStudentAccess
   },
   { label: 'Manage user accounts', roles: PERMISSIONS.manageUsers },
@@ -163,7 +163,7 @@ const topics = [
     title: 'How it is protected',
     points: [
       'Only approved, active accounts can sign in, and each role sees only what it needs.',
-      'Policy Makers see counts and charts. They see individual students only on the off sem list, and only after an admin approves their request.',
+      "Policy Makers see counts and charts. They see individual students in the tables only for 24 hours after an admin approves their request, and they can't export them.",
       'Your session ends when you close the browser tab.',
       'Record deletions by Registrar Staff need admin approval, and important actions are recorded in the activity logs.'
     ]

@@ -151,7 +151,7 @@ const topics = [
         ? 'Pending Requests: approve or reject new account requests. The person gets an email either way; when rejecting you can add a reason for the email. If an email fails, a warning tells you to let them know another way.'
         : 'Pending Requests: approve or reject new account requests.',
       'Deletion Requests: approve or reject record deletions from Registrar Staff.',
-      "Access Requests: approve, reject, or revoke Policy Makers' access to off sem students.",
+      "Access Requests: approve, reject, or revoke Policy Makers' access to the student tables (an approval lasts 24 hours).",
       'Users: edit, deactivate, or reactivate accounts. Activity Logs: see who did what.'
     ]
   },
