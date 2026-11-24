@@ -51,7 +51,7 @@ This repository is a capstone project and is under active development.
 - **Custom Search** — filter by term, college, department, program, sex, year level, status, age, and home address, with charts, a trend across terms, and a CSV export
 - **Off Sem students** — students enrolled in a term who are missing from the next semester, on their own page
 - **Reports** — choose the students and the parts to include, then download Excel or PDF
-- **Upload Data** — CSV and Excel import with validation, cleaning, and duplicate checks; approvals for Registrar Staff uploads, and private drafts for ICTC
+- **Upload Data** — CSV and Excel import with validation, cleaning, and duplicate checks; approvals for Registrar Staff and ICTC uploads
 - **Records** — each college's students per term; edit records, and delete them through admin approval
 - **Accounts** — self-registration with an institutional email (msumain.edu.ph) that verifies the email first (with an "Open Gmail" shortcut) and asks for the password after, then admin approval, with an email to the user when their request is approved or rejected; admins manage roles and deactivate accounts
 - **Activity logs, notifications, and settings** — an audit trail of important actions, a bell for pending requests, and profile, password, privacy, and help pages
@@ -65,7 +65,7 @@ This repository is a capstone project and is under active development.
 | **Registrar Staff** | Dashboards and reports, all student records, uploads (sent to an admin for approval), editing records, and requesting deletions.                                                               |
 | **Faculty**         | Dashboards and reports, and the student records of their own college only.                                                                                                                     |
 | **Policy Maker**    | Dashboards and charts, and reports built from the term summaries. Individual off sem students only after an admin approves their request.                                                      |
-| **ICTC**            | Uploads as private drafts they lock in themselves, and the Records page (view only). No dashboards or reports.                                                                                 |
+| **ICTC**            | Uploads (sent to an admin for approval) and the Records page (view only). No dashboards or reports.                                                                                            |
 
 The permissions are defined in one place, `src/data/permissions.js`, and enforced on the server by `firestore.rules`. Change the two together.
 
@@ -107,7 +107,7 @@ Upload Data accepts `.csv`, `.xlsx`, and `.xls` files up to 20 MB, one row per s
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Admin           | Imports the checked records right away.                                                                                              |
 | Registrar Staff | Submits the checked records as a request; an admin reviews it and imports or rejects it.                                             |
-| ICTC            | Saves the checked records as a private draft (which they can replace or delete), then locks it in to import it — no approval needed. |
+| ICTC            | Same as Registrar Staff: submits a request for an admin to approve.                                                                  |
 
 Every import also updates that term's summary in the same transaction, so the dashboards always match the records.
 
@@ -136,8 +136,7 @@ A student enrolled in a term who is missing from the next semester's records is 
 | `studentStats`                | One summary of counts per term, read by the dashboards            |
 | `deletedStudents`             | Archive of records removed through an approved deletion           |
 | `studentDeleteRequests`       | Registrar Staff requests to delete a record                       |
-| `uploadRequests` (+ `chunks`) | Registrar Staff uploads waiting for an admin                      |
-| `uploadDrafts` (+ `chunks`)   | ICTC uploads kept private until locked in                         |
+| `uploadRequests` (+ `chunks`) | Registrar Staff and ICTC uploads waiting for an admin             |
 | `studentAccessRequests`       | Policy Maker requests to see the off sem students                 |
 | `activityLogs`                | The audit trail (append-only)                                     |
 | `accountRequests`             | Older-style sign-up requests, from before email verification      |
