@@ -42,6 +42,7 @@
           </template>
         </q-input>
         <q-btn
+          v-if="canViewRecords"
           unelevated
           no-caps
           color="maroon"
@@ -104,6 +105,7 @@
 import { computed, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { scopedCollege } from '../../data/studentData'
+import { useStudentAccess } from '../../composables/useStudentAccess'
 import { getAddressTerm, getPlaceStudents } from '../../data/addressData'
 import {
   exportStudentsCsv,
@@ -114,6 +116,9 @@ import {
 
 // Faculty's college (their list is limited to it), or null for everyone else
 const ownCollege = computed(() => scopedCollege())
+
+// Policy Makers with approved access see the list but don't export it
+const { canViewRecords } = useStudentAccess({ load: false })
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
