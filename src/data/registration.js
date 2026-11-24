@@ -17,6 +17,10 @@ export const SELF_REGISTER_ROLES = ROLES.filter(role => role.value !== 'admin')
 // Roles that belong to a college (only these are asked for one)
 export const ROLES_WITH_COLLEGE = ['faculty']
 
+// Roles that choose their office (only these are asked for one; the offices
+// are in data/offices.js)
+export const ROLES_WITH_OFFICE = ['policy_maker']
+
 export function isAllowedEmail(email) {
   if (ALLOWED_EMAIL_DOMAINS.length === 0) return true
   const domain = String(email).trim().toLowerCase().split('@')[1] || ''
