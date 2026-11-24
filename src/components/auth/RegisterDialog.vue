@@ -64,6 +64,20 @@
             />
           </div>
         </q-slide-transition>
+        <q-slide-transition>
+          <div v-if="needsOffice" class="q-mb-md">
+            <q-select
+              outlined
+              dense
+              v-model="form.office"
+              :options="POLICY_MAKER_OFFICES"
+              emit-value
+              map-options
+              label="Office *"
+              hint="The office you belong to"
+            />
+          </div>
+        </q-slide-transition>
 
         <div class="step-title q-mt-md">3. Email</div>
         <q-input
@@ -315,9 +329,11 @@ import {
   startEmailVerification
 } from '../../services/userService.js'
 import { COLLEGE_OPTIONS } from '../../data/collegeData'
+import { POLICY_MAKER_OFFICES } from '../../data/offices.js'
 import {
   ALLOWED_EMAIL_DOMAINS,
   ROLES_WITH_COLLEGE,
+  ROLES_WITH_OFFICE,
   SELF_REGISTER_ROLES,
   isAllowedEmail
 } from '../../data/registration.js'
@@ -346,6 +362,7 @@ const emptyForm = () => ({
   middleName: '',
   role: '',
   college: '',
+  office: '',
   email: '',
   password: '',
   contact: ''
@@ -353,6 +370,7 @@ const emptyForm = () => ({
 const form = reactive(emptyForm())
 
 const needsCollege = computed(() => ROLES_WITH_COLLEGE.includes(form.role))
+const needsOffice = computed(() => ROLES_WITH_OFFICE.includes(form.role))
 // The webmail inbox for the email, for the "Open Gmail" button (or null)
 const mailbox = computed(() => mailboxFor(form.email))
 
@@ -362,6 +380,10 @@ const emailLocked = computed(() => step.value !== 'form')
 // A college only applies to roles that have one
 watch(needsCollege, needed => {
   if (!needed) form.college = ''
+})
+// Likewise an office, for Policy Makers
+watch(needsOffice, needed => {
+  if (!needed) form.office = ''
 })
 
 const emailHint = computed(() =>
@@ -491,6 +513,7 @@ function formProblem() {
   }
   if (!form.role) return 'Please choose your role.'
   if (needsCollege.value && !form.college) return 'Please choose your college.'
+  if (needsOffice.value && !form.office) return 'Please choose your office.'
   if (form.password.length < 8) {
     return 'Password must be at least 8 characters.'
   }
