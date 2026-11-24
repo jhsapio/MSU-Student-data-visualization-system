@@ -16,12 +16,9 @@ rules_version = '2';
 //   them; nobody can edit or delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
 //   and an admin approves or rejects it. Admins and Registrar Staff only.
-// - students: imported records. Admins add them (their own uploads, and
-//   Registrar Staff and ICTC uploads they approve); Admins and Registrar
-//   Staff edit them. A record is deleted only by an approved deletion, which moves it
+// - students: imported records. Admins, Registrar Staff, and ICTC add them
+//   by uploading; Admins and Registrar Staff edit them. A record is deleted only by an approved deletion, which moves it
 //   to deletedStudents in the same transaction.
-// - uploadRequests: Registrar Staff and ICTC uploads waiting for an admin,
-//   with the checked records in a `chunks` subcollection until it is reviewed.
 // - deletedStudents: the archive of deleted records; Admins and Registrar
 //   Staff read it, and nobody changes or removes an entry.
 // - studentStats: one summary of counts per term, written on import, edit,
@@ -184,9 +181,8 @@ service cloud.firestore {
               'barangayName', 'updatedByUid', 'updatedAt'];
     }
 
-    // Imported student records. Only active Admins add records (Registrar
-    // Staff and ICTC uploads go through uploadRequests, which an admin
-    // approves);
+    // Imported student records. Active Admins, Registrar Staff, and ICTC
+    // add records (Upload Data, no approval);
     // Admins and Registrar Staff edit them. An upload cannot replace an
     // existing record, and an edit changes only the fields above. Faculty may read the records of
     // their own college (the `college` on their profile, which only an admin
@@ -206,7 +202,7 @@ service cloud.firestore {
             && resource.data.collegeLabel
                == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.college);
 
-      allow create: if isAdmin()
+      allow create: if hasRole(['admin', 'registrar', 'ictc'])
         && request.resource.data.studentId is string
         && request.resource.data.term is string
         && request.resource.data.firstName is string
@@ -225,7 +221,7 @@ service cloud.firestore {
       // Marking a student stopped (missing from the next semester) or not,
       // done after an upload, edit, or deletion together with the term's
       // summary (see src/services/stoppedStudentService.js)
-      allow update: if hasRole(['admin', 'registrar'])
+      allow update: if hasRole(['admin', 'registrar', 'ictc'])
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['stopped'])
         && request.resource.data.stopped is bool;
@@ -285,10 +281,11 @@ service cloud.firestore {
       allow read: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker',
                               'ictc']);
 
-      // A new term's summary comes with its first upload (always an
-      // admin's); Registrar Staff edits adjust an existing one
-      allow create: if isAdmin() && validStats(term);
-      allow update: if hasRole(['admin', 'registrar'])
+      // A new term's summary comes with its first upload; later uploads
+      // and Registrar Staff edits adjust it
+      allow create: if hasRole(['admin', 'registrar', 'ictc'])
+        && validStats(term);
+      allow update: if hasRole(['admin', 'registrar', 'ictc'])
         && validStats(term);
 
       allow delete: if false;
@@ -350,59 +347,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Uploads by Registrar Staff and ICTC, waiting for an admin (see
-    // src/services/uploadRequestService.js). The records are checked in the
-    // uploader's browser and shown to the admin before approval; approving
-    // imports them as the admin. A request is never deleted; its chunks are
-    // removed once it is reviewed.
-    match /uploadRequests/{requestId} {
-      // Registrar Staff and ICTC see only their own (their query must
-      // filter on it)
-      allow read: if isAdmin()
-        || (hasRole(['registrar', 'ictc'])
-            && resource.data.requestedByUid == request.auth.uid);
-
-      // Written after its chunks, as a complete pending request
-      allow create: if hasRole(['registrar', 'ictc'])
-        && request.resource.data.keys().hasOnly([
-             'fileName', 'terms', 'termLabels', 'recordCount', 'chunkCount',
-             'sourceRows', 'duplicates', 'errors', 'warnings', 'corrections',
-             'issueCount', 'issuesPreview', 'status', 'requestedByUid',
-             'requestedByName', 'requestedByEmail', 'requestedAt'])
-        && request.resource.data.status == 'pending'
-        && request.resource.data.requestedByUid == request.auth.uid
-        && request.resource.data.requestedAt == request.time
-        && request.resource.data.recordCount is int
-        && request.resource.data.chunkCount is int;
-
-      // Approved or rejected once, by an admin
-      allow update: if isAdmin()
-        && resource.data.status == 'pending'
-        && request.resource.data.status in ['approved', 'rejected']
-        && request.resource.data.reviewedByUid == request.auth.uid
-        && request.resource.data.reviewedAt == request.time
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-             'status', 'reviewedByUid', 'reviewedByName', 'reviewedAt',
-             'importedCount', 'skippedCount']);
-
-      allow delete: if false;
-
-      match /chunks/{chunkId} {
-        allow read, delete: if isAdmin();
-
-        // Only before the request itself exists, so a submitted upload
-        // can't be changed afterwards
-        allow create: if hasRole(['registrar', 'ictc'])
-          && request.resource.data.keys().hasOnly([
-               'requestedByUid', 'index', 'records'])
-          && request.resource.data.requestedByUid == request.auth.uid
-          && request.resource.data.records is string
-          && !exists(/databases/$(database)/documents/uploadRequests/$(requestId));
-
-        allow update: if false;
-      }
-    }
-
     match /activityLogs/{logId} {
       allow read: if isAdmin();
 
@@ -426,8 +370,7 @@ service cloud.firestore {
              'student.create', 'student.update', 'student.delete',
              'student.delete.request', 'student.delete.approve',
              'student.delete.reject',
-             'upload.complete', 'upload.request', 'upload.approve',
-             'upload.reject', 'report.export',
+             'upload.complete', 'report.export',
              'access.request', 'access.approve', 'access.reject',
              'access.revoke'
            ]

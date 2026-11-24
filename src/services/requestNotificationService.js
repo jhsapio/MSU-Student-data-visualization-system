@@ -22,14 +22,6 @@ export const REQUEST_KINDS = [
     ]
   },
   {
-    key: 'uploads',
-    label: 'Upload requests',
-    icon: 'cloud_upload',
-    route: 'admin-upload-requests',
-    permission: 'approveUploads',
-    sources: () => [pending('uploadRequests')]
-  },
-  {
     key: 'deletions',
     label: 'Deletion requests',
     icon: 'delete_sweep',

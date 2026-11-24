@@ -113,12 +113,7 @@ const accessRows = [
     label: 'Individual student records (Faculty: own college only)',
     roles: PERMISSIONS.viewStudentRecords
   },
-  {
-    label:
-      'Upload student data (Registrar Staff and ICTC: with admin approval)',
-    roles: PERMISSIONS.uploadData
-  },
-  { label: 'Approve uploads', roles: PERMISSIONS.approveUploads },
+  { label: 'Upload student data', roles: PERMISSIONS.uploadData },
   {
     label:
       'Edit and delete student records (Registrar Staff: deletions need admin approval)',
