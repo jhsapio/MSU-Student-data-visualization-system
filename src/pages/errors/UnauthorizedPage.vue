@@ -6,7 +6,8 @@
       Your role doesn't have access to this page.
     </div>
     <div class="text-caption text-grey-6">
-      If you need access, contact your administrator.
+      If you need access, contact the administrator at
+      <ContactAdmin subject="MSU SDVS access request" />
     </div>
     <q-btn
       unelevated
@@ -23,6 +24,7 @@
 <script setup>
 import { useAuthStore } from '../../stores/authStore.js'
 import { homePath } from '../../data/permissions.js'
+import ContactAdmin from '../../components/ContactAdmin.vue'
 
 const authStore = useAuthStore()
 </script>

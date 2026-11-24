@@ -6,7 +6,17 @@ import {
   updateProfile,
   verifyBeforeUpdateEmail
 } from 'firebase/auth'
-import { doc, updateDoc } from 'firebase/firestore'
+import {
+  collection,
+  doc,
+  getDocs,
+  limit,
+  query,
+  updateDoc,
+  where
+} from 'firebase/firestore'
+import { ALLOWED_EMAIL_DOMAINS, isAllowedEmail } from '../data/registration.js'
+import { CONTACT_ADMIN } from '../data/contact.js'
 import {
   CONTACT_PATTERN,
   CONTACT_ERROR,
@@ -86,6 +96,22 @@ async function sendEmailChangeVerification(user, email) {
   }
 }
 
+// True when another account's profile already uses this email. Firebase
+// doesn't say when an email is taken (it just sends no link), so this looks
+// in the users collection. Only admins may read other users' profiles
+// (firestore.rules); for everyone else the lookup is refused and the answer
+// is "not known" (false), and the Edit Profile note covers that case.
+async function emailUsedByAnotherAccount(email, uid) {
+  try {
+    const snapshot = await getDocs(
+      query(collection(db, 'users'), where('email', '==', email), limit(2))
+    )
+    return snapshot.docs.some(profile => profile.id !== uid)
+  } catch {
+    return false
+  }
+}
+
 // Saves the signed-in user's own profile. The role is deliberately never
 // included in the update, and the Firestore rules also block changing it.
 export async function saveProfile(form) {
@@ -122,6 +148,19 @@ export async function saveProfile(form) {
     return {
       success: false,
       message: 'Enter your current password to change your email address.'
+    }
+  }
+  // A new login email must be an institutional one (data/registration.js)
+  if (emailChanged && !isAllowedEmail(email)) {
+    return {
+      success: false,
+      message: `Please use your institutional email (${ALLOWED_EMAIL_DOMAINS.join(', ')}).`
+    }
+  }
+  if (emailChanged && (await emailUsedByAnotherAccount(email, user.uid))) {
+    return {
+      success: false,
+      message: `That email is already used by another account. Use a different email, or ask the administrator to free it up. ${CONTACT_ADMIN}`
     }
   }
 

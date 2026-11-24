@@ -2,11 +2,13 @@
 
 import { ROLES } from './permissions.js'
 
-// Email domains allowed to register. Empty = any email (e.g. Gmail) is
-// allowed. To accept MSU institutional emails only, use:
-//   export const ALLOWED_EMAIL_DOMAINS = ['msumain.edu.ph']
-// A domain also covers its subdomains (msumain.edu.ph → s.msumain.edu.ph).
-export const ALLOWED_EMAIL_DOMAINS = []
+// Email domains allowed to register, or to switch a login email to (Edit
+// Profile). Only MSU institutional emails: a domain also covers its
+// subdomains, so msumain.edu.ph accepts staff (@msumain.edu.ph) and students
+// (@s.msumain.edu.ph). Empty = any email (e.g. Gmail) is allowed. Accounts
+// that already use another email keep working; this is checked only when an
+// email is entered.
+export const ALLOWED_EMAIL_DOMAINS = ['msumain.edu.ph']
 
 // Roles a user can request when registering. Admin accounts are created by
 // an admin, never through self-registration.

@@ -51,19 +51,24 @@ function pending(name) {
   return query(collection(db, name), where('status', '==', 'pending'))
 }
 
-// Calls onChange({ accounts, uploads, ... }) with the kinds `can` allows,
-// now and after every change. Returns a function that stops watching.
+// Calls onChange(counts, ids) with the kinds `can` allows, now and after
+// every change: counts is { accounts, uploads, ... }, and ids lists every
+// pending request as "kind/documentId" (the bell uses them to tell new
+// requests from ones already seen). Returns a function that stops watching.
 export function watchPendingRequests(can, onChange) {
   const kinds = REQUEST_KINDS.filter(kind => can(kind.permission))
-  // Latest size of each source, per kind
-  const sizes = Object.fromEntries(kinds.map(kind => [kind.key, []]))
+  // Latest document ids of each source, per kind
+  const sources = Object.fromEntries(kinds.map(kind => [kind.key, []]))
   const report = () =>
     onChange(
       Object.fromEntries(
-        Object.entries(sizes).map(([key, list]) => [
+        Object.entries(sources).map(([key, lists]) => [
           key,
-          list.reduce((sum, size) => sum + (size ?? 0), 0)
+          lists.reduce((sum, ids) => sum + (ids?.length ?? 0), 0)
         ])
+      ),
+      Object.entries(sources).flatMap(([key, lists]) =>
+        lists.flatMap(ids => (ids ?? []).map(id => `${key}/${id}`))
       )
     )
 
@@ -72,14 +77,14 @@ export function watchPendingRequests(can, onChange) {
       onSnapshot(
         source,
         snapshot => {
-          sizes[kind.key][index] = snapshot.size
+          sources[kind.key][index] = snapshot.docs.map(doc => doc.id)
           report()
         },
         // A kind whose rules aren't published yet counts as none, so the
         // other counts still show
         error => {
           console.warn(`Watching ${kind.key} requests failed:`, error)
-          sizes[kind.key][index] = 0
+          sources[kind.key][index] = []
           report()
         }
       )

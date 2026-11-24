@@ -11,6 +11,7 @@ import { verificationLinkSettings } from './userService.js'
 import { logActivity } from './activityLogService.js'
 import { profileDisplayName } from '../utils/displayName.js'
 import { approvalEmailsEnabled } from '../data/approvalEmail.js'
+import { CONTACT_ADMIN } from '../data/contact.js'
 
 // An Error with a `code` the login page can react to
 const loginError = (code, message) =>
@@ -35,7 +36,7 @@ export async function loginUser(email, password) {
 
     if (!userDoc.exists()) {
       await logoutUser()
-      throw new Error('Account not found. Contact your administrator.')
+      throw new Error(`Account not found. ${CONTACT_ADMIN}`)
     }
 
     const userData = userDoc.data()
@@ -58,9 +59,7 @@ export async function loginUser(email, password) {
 
     if (userData.rejected) {
       await logoutUser()
-      throw new Error(
-        'Your account request was not approved. Contact your administrator.'
-      )
+      throw new Error(`Your account request was not approved. ${CONTACT_ADMIN}`)
     }
 
     if (userData.pendingApproval) {
@@ -74,7 +73,7 @@ export async function loginUser(email, password) {
 
     if (!userData.isActive) {
       await logoutUser()
-      throw new Error('Account is deactivated. Contact your administrator.')
+      throw new Error(`Account is deactivated. ${CONTACT_ADMIN}`)
     }
 
     // Audit trail (never blocks the login: logActivity swallows errors)
