@@ -370,21 +370,6 @@
         </q-table>
       </q-card-section>
     </q-card>
-
-    <q-card class="shadow-1 report-card border-radius-12">
-      <q-card-section>
-        <div class="section-title">
-          <q-icon name="tune" class="text-maroon" size="22px" />
-          <span>Automatic checks</span>
-        </div>
-        <div class="text-body2 text-grey-7">
-          The importer trims extra spaces, standardizes sex, dates, year levels,
-          school years, semesters, academic labels, and recognized locations.
-          Invalid rows are skipped and listed above. Unmatched locations are
-          retained as text and flagged for review.
-        </div>
-      </q-card-section>
-    </q-card>
   </q-page>
 </template>
 
