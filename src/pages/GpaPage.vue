@@ -751,6 +751,11 @@ function exportCsv() {
   border: 1px solid #d1d5db;
 }
 
+/* A thin line between the grouping buttons */
+.group-toggle :deep(.q-btn + .q-btn) {
+  border-left: 1px solid #d1d5db;
+}
+
 /* Room between the grouping toggle and Export CSV */
 .table-actions {
   gap: 20px;

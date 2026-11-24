@@ -14,8 +14,8 @@
             <div class="brand-accent" />
             <h1 class="brand-title">Student Data Visualization System</h1>
             <p class="brand-tagline">
-              Student records turned into clear charts for planning and
-              decision-making.
+              Student records turned into interactive dashboards, charts and
+              graphs for better planning and decision-making.
             </p>
           </div>
 
@@ -64,12 +64,9 @@ const year = new Date().getFullYear()
   overflow: hidden;
   color: #fff;
   background-color: var(--msu-maroon);
-  background-image: url('/images/loginBg.jpg');
-  background-size: cover;
-  background-position: center;
 }
 
-/* Maroon tint over the photo so the brand text stays readable */
+/* A darker maroon toward the bottom right */
 .auth-brand::before {
   content: '';
   position: absolute;
