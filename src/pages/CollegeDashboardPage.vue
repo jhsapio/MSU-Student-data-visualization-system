@@ -21,87 +21,76 @@
         </div>
       </div>
 
-      <div class="college-header__tools">
-        <!-- Shared with the Dashboard and the other term pages -->
-        <TermSelect />
-
-        <form
-          class="college-search"
-          role="search"
-          @submit.prevent="applySearch"
-        >
-          <q-input
-            v-model="searchInput"
-            class="college-search__input"
-            outlined
-            dense
-            clearable
-            bg-color="white"
-            placeholder="Search colleges"
-            aria-label="Search colleges by name or acronym"
-            autocomplete="off"
-            @clear="clearSearch"
-            @focus="inputFocused = true"
-            @blur="inputFocused = false"
-            @update:model-value="onType"
-            @keydown.down.prevent="moveSuggestion(1)"
-            @keydown.up.prevent="moveSuggestion(-1)"
-            @keydown.enter="onEnter"
-            @keydown.esc="inputFocused = false"
-          >
-            <template #prepend>
-              <q-icon name="search" />
-            </template>
-
-            <q-menu
-              :model-value="showSuggestions"
-              no-parent-event
-              no-focus
-              no-refocus
-              fit
-              anchor="bottom left"
-              self="top left"
-              :offset="[0, 4]"
-            >
-              <q-list dense>
-                <q-item-label header class="q-py-xs">Suggestions</q-item-label>
-                <q-item
-                  v-for="(college, i) in suggestions"
-                  :key="college.label"
-                  clickable
-                  :active="i === activeSuggestion"
-                  active-class="bg-grey-3"
-                  @mousedown.prevent
-                  @click="pickSuggestion(college)"
-                >
-                  <q-item-section avatar style="min-width: 0">
-                    <span
-                      class="college-badge__dot"
-                      :style="{ background: college.color }"
-                    ></span>
-                  </q-item-section>
-                  <q-item-section>
-                    <q-item-label class="text-weight-bold">
-                      {{ college.label }}
-                    </q-item-label>
-                    <q-item-label caption lines="1">
-                      {{ college.name }}
-                    </q-item-label>
-                  </q-item-section>
-                </q-item>
-              </q-list>
-            </q-menu>
-          </q-input>
-          <q-btn
-            type="submit"
-            color="primary"
-            unelevated
-            no-caps
-            label="Search"
-          />
-        </form>
-      </div>
+      <!-- Shared with the Dashboard and the other term pages -->
+      <TermSelect />
     </div>
+
+    <!-- Full width under the title, like the Dashboard's search -->
+    <form class="college-search" role="search" @submit.prevent="applySearch">
+      <q-input
+        v-model="searchInput"
+        class="college-search__input"
+        outlined
+        dense
+        clearable
+        bg-color="white"
+        placeholder="Search colleges"
+        aria-label="Search colleges by name or acronym"
+        autocomplete="off"
+        @clear="clearSearch"
+        @focus="inputFocused = true"
+        @blur="inputFocused = false"
+        @update:model-value="onType"
+        @keydown.down.prevent="moveSuggestion(1)"
+        @keydown.up.prevent="moveSuggestion(-1)"
+        @keydown.enter="onEnter"
+        @keydown.esc="inputFocused = false"
+      >
+        <template #prepend>
+          <q-icon name="search" />
+        </template>
+
+        <q-menu
+          :model-value="showSuggestions"
+          no-parent-event
+          no-focus
+          no-refocus
+          fit
+          anchor="bottom left"
+          self="top left"
+          :offset="[0, 4]"
+        >
+          <q-list dense>
+            <q-item-label header class="q-py-xs">Suggestions</q-item-label>
+            <q-item
+              v-for="(college, i) in suggestions"
+              :key="college.label"
+              clickable
+              :active="i === activeSuggestion"
+              active-class="bg-grey-3"
+              @mousedown.prevent
+              @click="pickSuggestion(college)"
+            >
+              <q-item-section avatar style="min-width: 0">
+                <span
+                  class="college-badge__dot"
+                  :style="{ background: college.color }"
+                ></span>
+              </q-item-section>
+              <q-item-section>
+                <q-item-label class="text-weight-bold">
+                  {{ college.label }}
+                </q-item-label>
+                <q-item-label caption lines="1">
+                  {{ college.name }}
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
+        </q-menu>
+      </q-input>
+      <q-btn type="submit" color="primary" unelevated no-caps label="Search" />
+    </form>
 
     <div v-if="query && !filteredColleges.length" class="college-empty">
       <q-icon name="search_off" size="40px" color="grey-5" />
@@ -464,38 +453,27 @@ function downloadSummaryReport(collegeLabel) {
 </script>
 
 <style scoped>
+/* Title on the left, term picker on the right, lined up at the top (same
+   layout as the Dashboard) */
 .college-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px 24px;
+  margin-bottom: 20px;
 }
 
-/* The term picker and the search, side by side on the right */
-.college-header__tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
+/* The search, full width under the title */
 .college-search {
   display: flex;
-  gap: 8px;
-  width: 100%;
-  max-width: 380px;
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 .college-search__input {
   flex: 1;
-}
-
-/* On narrow screens the search wraps under the title at full width. */
-@media (max-width: 599px) {
-  .college-search {
-    max-width: none;
-  }
+  min-width: 0;
 }
 
 .college-empty {
