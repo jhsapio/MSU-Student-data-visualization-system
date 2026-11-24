@@ -53,6 +53,20 @@
           </q-td>
         </template>
 
+        <!-- What they chose when registering (read-only): Faculty a college,
+             Policy Makers an office; the other roles' office comes with the
+             role (data/offices.js). Changed later on the Users page. -->
+        <template #body-cell-unit="props">
+          <q-td :props="props">
+            <span :class="{ 'text-negative': unitMissing(props.row) }">
+              {{ unitLabel(props.row) }}
+            </span>
+            <q-tooltip v-if="unitMissing(props.row)" max-width="280px">
+              {{ unitMissingNote(props.row) }}
+            </q-tooltip>
+          </q-td>
+        </template>
+
         <template #body-cell-role="props">
           <q-td :props="props">
             <q-select
@@ -122,9 +136,13 @@ import {
   rejectAccountRequest,
   rejectRegistration
 } from '../../services/userService.js'
-import { SELF_REGISTER_ROLES } from '../../data/registration.js'
+import {
+  ROLES_WITH_COLLEGE,
+  ROLES_WITH_OFFICE,
+  SELF_REGISTER_ROLES
+} from '../../data/registration.js'
 import { approvalEmailsEnabled } from '../../data/approvalEmail.js'
-import { COLLEGE_OPTIONS } from '../../data/collegeData'
+import { unitLabel } from '../../data/offices.js'
 
 const $q = useQuasar()
 const requests = ref([])
@@ -139,19 +157,10 @@ const REASON_MAX_LENGTH = 300
 // Admins can be made from the Users page; requests get the other roles
 const ROLE_OPTIONS = SELF_REGISTER_ROLES
 
-const collegeLabel = code =>
-  COLLEGE_OPTIONS.find(option => option.value === code)?.label || code || '—'
-
 const columns = [
   { name: 'name', label: 'Name', field: 'name', align: 'left' },
   { name: 'email', label: 'Email', field: 'email', align: 'left' },
-  {
-    name: 'college',
-    label: 'College',
-    field: 'college',
-    format: collegeLabel,
-    align: 'left'
-  },
+  { name: 'unit', label: 'College / Office', field: 'unit', align: 'left' },
   { name: 'role', label: 'Role', field: 'role', align: 'left' },
   {
     name: 'emailVerified',
@@ -211,18 +220,49 @@ function notifyDone(request, done, email) {
   }
 }
 
+// The role needs a college or office the request doesn't have (registered
+// before offices were asked, or the admin changed the role)
+const unitMissing = request =>
+  (ROLES_WITH_COLLEGE.includes(request.role) && !request.college) ||
+  (ROLES_WITH_OFFICE.includes(request.role) && !request.office)
+
+const unitMissingNote = request =>
+  ROLES_WITH_COLLEGE.includes(request.role)
+    ? "This request has no college, and Faculty see only their college's students. Approve it with the role they asked for, then change it on the Users page."
+    : 'This request has no office. You can approve it and set the office on the Users page.'
+
 async function approveRequest(request) {
+  // Faculty without a college would see no students
+  if (ROLES_WITH_COLLEGE.includes(request.role) && !request.college) {
+    $q.notify({
+      type: 'negative',
+      message: unitMissingNote(request),
+      timeout: 8000
+    })
+    return
+  }
   busyId.value = request.id
   try {
     const result =
       request.source === 'legacy'
         ? await approveAccountRequest(request.id, {
             ...request.legacyData,
-            role: request.role
+            role: request.role,
+            college: request.college,
+            office: request.office
           })
-        : await approveRegistration(request.id, request.role)
+        : await approveRegistration(request.id, request.role, {
+            college: request.college,
+            office: request.office
+          })
     await loadRequests()
     notifyDone(request, `${request.name} approved.`, result?.email)
+    if (unitMissing(request)) {
+      $q.notify({
+        type: 'info',
+        message: `Set ${request.name}'s office on the Users page.`
+      })
+    }
   } catch (error) {
     $q.notify({
       type: 'negative',
