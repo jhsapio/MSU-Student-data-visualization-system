@@ -4,9 +4,10 @@
       <div>
         <div class="text-h4 text-weight-bold">Access Requests</div>
         <div class="text-grey-7">
-          Policy Makers see only the number of off sem students on the Off Sem
-          Students page. Approve a request to let them see who those students
-          are, and revoke it when they no longer need it.
+          Policy Makers see only counts and charts, not individual students.
+          Approving a request lets them see the student tables for
+          {{ ACCESS_HOURS }} hours; after that they have to ask again. You can
+          revoke it sooner.
         </div>
       </div>
     </div>
@@ -77,6 +78,18 @@
             >
               by {{ props.row.reviewedByName }}
             </div>
+            <div
+              v-if="props.row.status === 'approved' && props.row.expiresAt"
+              class="text-caption text-grey-7"
+            >
+              until {{ formatDateTime(props.row.expiresAt) }}
+            </div>
+            <div
+              v-else-if="props.row.status === 'expired' && props.row.expiresAt"
+              class="text-caption text-grey-7"
+            >
+              ended {{ formatDateTime(props.row.expiresAt) }}
+            </div>
           </q-td>
         </template>
 
@@ -128,6 +141,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from '../../stores/authStore.js'
 import {
+  ACCESS_HOURS,
   ACCESS_STATUS_LABELS,
   listAccessRequests,
   reviewAccessRequest
@@ -145,6 +159,7 @@ const status = ref('pending')
 const STATUS_OPTIONS = [
   { label: 'Pending', value: 'pending' },
   { label: 'Approved', value: 'approved' },
+  { label: 'Expired', value: 'expired' },
   { label: 'Rejected', value: 'rejected' },
   { label: 'Revoked', value: 'revoked' },
   { label: 'All', value: 'all' }
@@ -179,6 +194,7 @@ const statusColor = value =>
   ({
     pending: 'orange-8',
     approved: 'positive',
+    expired: 'grey-6',
     rejected: 'negative',
     revoked: 'grey-7'
   })[value] || 'grey-7'
@@ -209,7 +225,7 @@ const DIALOGS = {
   approved: {
     title: 'Approve access?',
     message: name =>
-      `${name} will see the names, ID numbers, and details of off sem students on the Off Sem Students page until you revoke it.`,
+      `${name} will see the names, ID numbers, and details of students on Custom Search, Off Sem Students, and the Address pages for ${ACCESS_HOURS} hours, or until you revoke it. They can't export them.`,
     label: 'Approve',
     color: 'positive',
     done: 'Access approved.'

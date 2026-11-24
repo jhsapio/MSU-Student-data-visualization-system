@@ -211,7 +211,7 @@ import { useRoute, useRouter } from 'vue-router'
 import StudentListDialog from '../../components/address/StudentListDialog.vue'
 import { storeToRefs } from 'pinia'
 import TermSelect from '../../components/TermSelect.vue'
-import { useAuthStore } from '../../stores/authStore'
+import { useStudentAccess } from '../../composables/useStudentAccess'
 import { useTermStore } from '../../stores/termStore'
 import { getRegion, getRegionChildren } from '../../data/addressData.js'
 import AnimatedNumber from '../../components/AnimatedNumber.vue'
@@ -224,10 +224,10 @@ const route = useRoute()
 const page = ref(null)
 const { entering } = useEntrance(page)
 const router = useRouter()
-const authStore = useAuthStore()
 
 // ---- Student list (individual records are hidden from policy makers) ----
-const canViewStudents = computed(() => authStore.can('viewStudentRecords'))
+// Policy Makers see the lists once an admin approves their access request
+const { canSeeStudents: canViewStudents } = useStudentAccess()
 const studentsOpen = ref(false)
 const studentsPlace = ref(null)
 const studentsFilters = ref({})

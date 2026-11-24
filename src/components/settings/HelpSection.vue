@@ -117,8 +117,7 @@ const topics = [
       'Open Upload Data from the sidebar.',
       'Drag in a .csv, .xlsx, or .xls file (up to 20 MB), or click "Choose a file".',
       'Review the summary: invalid rows, duplicates, and records already stored are skipped.',
-      'Admins click "Import" to save the new records. Registrar Staff click "Submit for approval"; the records are saved once an admin approves the upload, and the page lists your uploads and their status.',
-      'ICTC click "Save as draft". Only you see a draft: use "Replace file" to swap in a corrected file, or "Delete" to discard it. Click "Lock in" when it is right; the records are then imported for good and can no longer be changed.'
+      'Click "Import" to save the new records.'
     ]
   },
   {
@@ -151,9 +150,8 @@ const topics = [
       approvalEmailsEnabled()
         ? 'Pending Requests: approve or reject new account requests. The person gets an email either way; when rejecting you can add a reason for the email. If an email fails, a warning tells you to let them know another way.'
         : 'Pending Requests: approve or reject new account requests.',
-      'Upload Requests: import or reject uploads from Registrar Staff.',
       'Deletion Requests: approve or reject record deletions from Registrar Staff.',
-      "Access Requests: approve, reject, or revoke Policy Makers' access to off sem students.",
+      "Access Requests: approve, reject, or revoke Policy Makers' access to the student tables (an approval lasts 24 hours).",
       'Users: edit, deactivate, or reactivate accounts. Activity Logs: see who did what.'
     ]
   },

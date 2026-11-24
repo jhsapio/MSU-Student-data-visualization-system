@@ -16,20 +16,16 @@ rules_version = '2';
 //   them; nobody can edit or delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
 //   and an admin approves or rejects it. Admins and Registrar Staff only.
-// - students: imported records. Admins add them (their own uploads, and
-//   Registrar Staff uploads they approve), and ICTC when they lock in an
-//   upload draft; Admins and Registrar Staff edit them. A record is deleted only by an approved deletion, which moves it
+// - students: imported records. Admins, Registrar Staff, and ICTC add them
+//   by uploading; Admins and Registrar Staff edit them. A record is deleted only by an approved deletion, which moves it
 //   to deletedStudents in the same transaction.
-// - uploadRequests: Registrar Staff uploads waiting for an admin, with the
-//   checked records in a `chunks` subcollection until it is reviewed.
-// - uploadDrafts: ICTC uploads kept private to the uploader until they lock
-//   them in, with the records in a `chunks` subcollection until then.
 // - deletedStudents: the archive of deleted records; Admins and Registrar
 //   Staff read it, and nobody changes or removes an entry.
 // - studentStats: one summary of counts per term, written on import, edit,
 //   and approved deletion, and read by every dashboard.
-// - studentAccessRequests: a Policy Maker asks to see the stopped students
-//   on the Off Sem Students page; an admin approves, rejects, or revokes.
+// - studentAccessRequests: a Policy Maker asks to see the student tables
+//   (Custom Search, Off Sem, Address lists); an admin approves, rejects, or
+//   revokes.
 // - Everything else is denied until a feature adds its own rules.
 //
 // Which roles appear in each hasRole([...]) mirrors src/data/permissions.js.
@@ -186,8 +182,8 @@ service cloud.firestore {
               'barangayName', 'updatedByUid', 'updatedAt'];
     }
 
-    // Imported student records. Only active Admins add records (Registrar
-    // Staff uploads go through uploadRequests, which an admin approves);
+    // Imported student records. Active Admins, Registrar Staff, and ICTC
+    // add records (Upload Data, no approval);
     // Admins and Registrar Staff edit them. An upload cannot replace an
     // existing record, and an edit changes only the fields above. Faculty may read the records of
     // their own college (the `college` on their profile, which only an admin
@@ -207,14 +203,7 @@ service cloud.firestore {
             && resource.data.collegeLabel
                == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.college);
 
-      // Admins, or ICTC while locking in one of their own drafts (see
-      // src/services/uploadDraftService.js), so ICTC can't import otherwise
-      allow create: if (
-          isAdmin()
-          || (hasRole(['ictc'])
-              && request.resource.data.uploadDraftId is string
-              && lockingDraftOf(request.resource.data.uploadDraftId))
-        )
+      allow create: if hasRole(['admin', 'registrar', 'ictc'])
         && request.resource.data.studentId is string
         && request.resource.data.term is string
         && request.resource.data.firstName is string
@@ -242,13 +231,6 @@ service cloud.firestore {
       // approved request covers this record
       allow delete: if isAdmin()
         && existsAfter(/databases/$(database)/documents/deletedStudents/$(studentRecordId));
-    }
-
-    // An upload draft of the signed-in user that is being locked in
-    function lockingDraftOf(draftId) {
-      let draft = get(/databases/$(database)/documents/uploadDrafts/$(draftId));
-      return draft.data.requestedByUid == request.auth.uid
-        && draft.data.status == 'locking';
     }
 
     // Archive of deleted student records (same document ID as in
@@ -300,9 +282,10 @@ service cloud.firestore {
       allow read: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker',
                               'ictc']);
 
-      // A new term's summary comes with its first upload (an admin's, or an
-      // ICTC lock-in); Registrar Staff edits adjust an existing one
-      allow create: if hasRole(['admin', 'ictc']) && validStats(term);
+      // A new term's summary comes with its first upload; later uploads
+      // and Registrar Staff edits adjust it
+      allow create: if hasRole(['admin', 'registrar', 'ictc'])
+        && validStats(term);
       allow update: if hasRole(['admin', 'registrar', 'ictc'])
         && validStats(term);
 
@@ -317,8 +300,9 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
-    // Requests by Policy Makers to see the stopped students (see
+    // Requests by Policy Makers to see the student tables (see
     // src/services/studentAccessService.js), one per user, keyed by uid.
+    // An approval lasts 24 hours from reviewedAt (ACCESS_HOURS there).
     // Never deleted, so the history of who had access stays.
     match /studentAccessRequests/{uid} {
       allow read: if isOwner(uid) || isAdmin();
@@ -335,12 +319,15 @@ service cloud.firestore {
         && request.resource.data.reason.size() <= 300
         && request.resource.data.requestedAt == request.time;
 
-      // The owner asks again after a rejection or revocation; an admin
-      // approves or rejects a pending request, or revokes an approved one
+      // The owner asks again after a rejection, a revocation, or once an
+      // approval has run out; an admin approves or rejects a pending
+      // request, or revokes an approved one
       allow update: if (
         isOwner(uid)
         && hasRole(['policy_maker'])
-        && resource.data.status in ['rejected', 'revoked']
+        && (resource.data.status in ['rejected', 'revoked']
+          || (resource.data.status == 'approved'
+            && request.time > resource.data.reviewedAt + duration.value(24, 'h')))
         && request.resource.data.status == 'pending'
         && request.resource.data.reason is string
         && request.resource.data.reason.size() <= 300
@@ -363,128 +350,6 @@ service cloud.firestore {
       );
 
       allow delete: if false;
-    }
-
-    // Uploads by Registrar Staff, waiting for an admin (see
-    // src/services/uploadRequestService.js). The records are checked in the
-    // uploader's browser and shown to the admin before approval; approving
-    // imports them as the admin. A request is never deleted; its chunks are
-    // removed once it is reviewed.
-    match /uploadRequests/{requestId} {
-      // Registrar Staff see only their own (their query must filter on it)
-      allow read: if isAdmin()
-        || (hasRole(['registrar'])
-            && resource.data.requestedByUid == request.auth.uid);
-
-      // Written after its chunks, as a complete pending request
-      allow create: if hasRole(['registrar'])
-        && request.resource.data.keys().hasOnly([
-             'fileName', 'terms', 'termLabels', 'recordCount', 'chunkCount',
-             'sourceRows', 'duplicates', 'errors', 'warnings', 'corrections',
-             'issueCount', 'issuesPreview', 'status', 'requestedByUid',
-             'requestedByName', 'requestedByEmail', 'requestedAt'])
-        && request.resource.data.status == 'pending'
-        && request.resource.data.requestedByUid == request.auth.uid
-        && request.resource.data.requestedAt == request.time
-        && request.resource.data.recordCount is int
-        && request.resource.data.chunkCount is int;
-
-      // Approved or rejected once, by an admin
-      allow update: if isAdmin()
-        && resource.data.status == 'pending'
-        && request.resource.data.status in ['approved', 'rejected']
-        && request.resource.data.reviewedByUid == request.auth.uid
-        && request.resource.data.reviewedAt == request.time
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-             'status', 'reviewedByUid', 'reviewedByName', 'reviewedAt',
-             'importedCount', 'skippedCount']);
-
-      allow delete: if false;
-
-      match /chunks/{chunkId} {
-        allow read, delete: if isAdmin();
-
-        // Only before the request itself exists, so a submitted upload
-        // can't be changed afterwards
-        allow create: if hasRole(['registrar'])
-          && request.resource.data.keys().hasOnly([
-               'requestedByUid', 'index', 'records'])
-          && request.resource.data.requestedByUid == request.auth.uid
-          && request.resource.data.records is string
-          && !exists(/databases/$(database)/documents/uploadRequests/$(requestId));
-
-        allow update: if false;
-      }
-    }
-
-    // ICTC uploads (see src/services/uploadDraftService.js). Only the
-    // uploader sees a draft, admins included. While it is a `draft` they may
-    // replace (a new draft, then delete the old one) or delete it; locking in
-    // moves it to `locking` (records are being imported, see students above)
-    // and then `locked`, after which nothing changes and it is never deleted.
-    function ownDraft() {
-      return hasRole(['ictc'])
-        && resource.data.requestedByUid == request.auth.uid;
-    }
-
-    match /uploadDrafts/{draftId} {
-      // Their query must filter on requestedByUid
-      allow read: if ownDraft();
-
-      // Written after its chunks, as a complete draft
-      allow create: if hasRole(['ictc'])
-        && request.resource.data.keys().hasOnly([
-             'fileName', 'terms', 'termLabels', 'recordCount', 'chunkCount',
-             'sourceRows', 'duplicates', 'errors', 'warnings', 'corrections',
-             'issueCount', 'issuesPreview', 'status', 'requestedByUid',
-             'requestedByName', 'requestedByEmail', 'requestedAt'])
-        && request.resource.data.status == 'draft'
-        && request.resource.data.requestedByUid == request.auth.uid
-        && request.resource.data.requestedAt == request.time
-        && request.resource.data.recordCount is int
-        && request.resource.data.chunkCount is int;
-
-      // draft → locking → locked, with the import counts along the way
-      allow update: if ownDraft()
-        && (
-          (resource.data.status == 'draft'
-            && request.resource.data.status == 'locking'
-            && request.resource.data.lockStartedAt == request.time
-            && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['status', 'lockStartedAt']))
-          || (resource.data.status == 'locking'
-            && request.resource.data.status == 'locking'
-            && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['importedCount']))
-          || (resource.data.status == 'locking'
-            && request.resource.data.status == 'locked'
-            && request.resource.data.lockedAt == request.time
-            && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['status', 'lockedAt', 'importedCount',
-                           'skippedCount']))
-        );
-
-      // Only a draft that hasn't started locking in
-      allow delete: if ownDraft() && resource.data.status == 'draft';
-
-      match /chunks/{chunkId} {
-        // Checked on the draft, not the chunk, so listing them needs no
-        // filter. Chunks are removed before their draft.
-        allow read, delete: if hasRole(['ictc'])
-          && get(/databases/$(database)/documents/uploadDrafts/$(draftId))
-               .data.requestedByUid == request.auth.uid;
-
-        // Only before the draft itself exists, so a saved draft's records
-        // can't be swapped (replacing makes a new draft)
-        allow create: if hasRole(['ictc'])
-          && request.resource.data.keys().hasOnly([
-               'requestedByUid', 'index', 'records'])
-          && request.resource.data.requestedByUid == request.auth.uid
-          && request.resource.data.records is string
-          && !exists(/databases/$(database)/documents/uploadDrafts/$(draftId));
-
-        allow update: if false;
-      }
     }
 
     match /activityLogs/{logId} {
@@ -510,9 +375,7 @@ service cloud.firestore {
              'student.create', 'student.update', 'student.delete',
              'student.delete.request', 'student.delete.approve',
              'student.delete.reject',
-             'upload.complete', 'upload.request', 'upload.approve',
-             'upload.reject', 'upload.draft', 'upload.replace',
-             'upload.discard', 'upload.lock', 'report.export',
+             'upload.complete', 'report.export',
              'access.request', 'access.approve', 'access.reject',
              'access.revoke'
            ]

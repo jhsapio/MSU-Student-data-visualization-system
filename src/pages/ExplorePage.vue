@@ -115,62 +115,58 @@
         </div>
       </div>
 
-      <!-- Student list -->
-      <q-card class="dash-card q-mt-md">
-        <template v-if="canViewRecords">
-          <div class="dash-card__header row items-center justify-between">
-            <div>
-              <div class="dash-card__title">Students</div>
-              <div class="dash-card__subtitle">
-                {{ formatNumber(total) }} matching records
-              </div>
-            </div>
-            <div class="row items-center q-gutter-sm">
-              <q-input
-                v-model="tableSearch"
-                dense
-                outlined
-                clearable
-                placeholder="Search name or ID"
-                class="table-search"
-              >
-                <template #prepend>
-                  <q-icon name="search" />
-                </template>
-              </q-input>
-              <q-btn
-                unelevated
-                no-caps
-                color="maroon"
-                icon="download"
-                label="Export CSV"
-                @click="exportCsv"
-              />
+      <!-- Student list: Policy Makers only once an admin approves -->
+      <q-card v-if="canSeeStudents" class="dash-card q-mt-md">
+        <div class="dash-card__header row items-center justify-between">
+          <div>
+            <div class="dash-card__title">Students</div>
+            <div class="dash-card__subtitle">
+              {{ formatNumber(total) }} matching records
+              <span v-if="accessEndsAt">
+                · your access ends {{ formatAccessEnd(accessEndsAt) }}
+              </span>
             </div>
           </div>
-
-          <q-table
-            :rows="results"
-            :columns="columns"
-            row-key="id"
-            :filter="tableSearch"
-            :filter-method="searchRows"
-            :pagination="{ rowsPerPage: 15 }"
-            :rows-per-page-options="[15, 30, 50, 100]"
-            flat
-            dense
-            class="students-table"
-          />
-        </template>
-
-        <div v-else class="text-center text-grey-7 q-pa-lg">
-          <q-icon name="lock" size="28px" class="q-mb-sm" />
-          <div>
-            Individual student records aren't available for your role. The
-            counts and charts above are.
+          <div class="row items-center q-gutter-sm">
+            <q-input
+              v-model="tableSearch"
+              dense
+              outlined
+              clearable
+              placeholder="Search name or ID"
+              class="table-search"
+            >
+              <template #prepend>
+                <q-icon name="search" />
+              </template>
+            </q-input>
+            <q-btn
+              v-if="canViewRecords"
+              unelevated
+              no-caps
+              color="maroon"
+              icon="download"
+              label="Export CSV"
+              @click="exportCsv"
+            />
           </div>
         </div>
+
+        <q-table
+          :rows="results"
+          :columns="columns"
+          row-key="id"
+          :filter="tableSearch"
+          :filter-method="searchRows"
+          :pagination="{ rowsPerPage: 15 }"
+          :rows-per-page-options="[15, 30, 50, 100]"
+          flat
+          dense
+          class="students-table"
+        />
       </q-card>
+
+      <StudentAccessCard v-else class="q-mt-md" />
     </template>
   </q-page>
 </template>
@@ -181,7 +177,8 @@ import { useRoute, useRouter } from 'vue-router'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import BreakdownCard from '../components/explore/BreakdownCard.vue'
 import TermTrendCard from '../components/explore/TermTrendCard.vue'
-import { useAuthStore } from '../stores/authStore'
+import StudentAccessCard from '../components/explore/StudentAccessCard.vue'
+import { useStudentAccess } from '../composables/useStudentAccess'
 import { useTermStore } from '../stores/termStore'
 import {
   colleges,
@@ -210,7 +207,6 @@ import { DEFAULT_TERM_SPAN, spanFromQuery } from '../utils/termSpan'
 
 const route = useRoute()
 const router = useRouter()
-const authStore = useAuthStore()
 
 const formatNumber = n => n.toLocaleString('en-US')
 const percent = (part, whole) =>
@@ -382,8 +378,11 @@ const description = computed(() => {
 })
 
 // ---- Student table ----
-// Names and IDs are personal data; policy makers only see aggregates
-const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
+// Names and IDs are personal data: Policy Makers see the table only once an
+// admin approves their request (StudentAccessCard), and never export it
+const { canViewRecords, canSeeStudents, accessEndsAt } = useStudentAccess()
+const formatAccessEnd = date =>
+  date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 const tableSearch = ref('')
 

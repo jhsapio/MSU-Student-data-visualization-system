@@ -210,7 +210,7 @@ import { storeToRefs } from 'pinia'
 import StudentListDialog from '../components/address/StudentListDialog.vue'
 import NoDataBanner from '../components/NoDataBanner.vue'
 import TermSelect from '../components/TermSelect.vue'
-import { useAuthStore } from '../stores/authStore'
+import { useStudentAccess } from '../composables/useStudentAccess'
 import { useTermStore } from '../stores/termStore'
 import { getLatestTermSummary } from '../services/studentStatsService'
 import {
@@ -224,7 +224,6 @@ import AnimatedNumber from '../components/AnimatedNumber.vue'
 import { useEntrance } from '../composables/useEntrance'
 
 const router = useRouter()
-const authStore = useAuthStore()
 
 // Whether any term has been uploaded (the counts come from its summary)
 const hasData = ref(false)
@@ -242,7 +241,8 @@ getLatestTermSummary()
   })
 
 // ---- Student list (individual records are hidden from policy makers) ----
-const canViewStudents = computed(() => authStore.can('viewStudentRecords'))
+// Policy Makers see the lists once an admin approves their access request
+const { canSeeStudents: canViewStudents } = useStudentAccess()
 const studentsOpen = ref(false)
 const studentsPlace = ref(null)
 const studentsFilters = ref({})

@@ -46,7 +46,6 @@ import { db } from '../../firebase/config.js'
 import { listPendingRequests } from '../../services/userService.js'
 import { countActivityLogs } from '../../services/activityLogService.js'
 import { listDeletionRequests } from '../../services/studentDeletionService.js'
-import { listUploadRequests } from '../../services/uploadRequestService.js'
 import { listAccessRequests } from '../../services/studentAccessService.js'
 
 const router = useRouter()
@@ -56,7 +55,6 @@ const totalUsers = ref(0)
 const pendingCount = ref(0)
 const logsCount = ref(0)
 const deletionCount = ref(0)
-const uploadCount = ref(0)
 const accessCount = ref(0)
 
 // Each card is shown only to roles that can open its page
@@ -86,16 +84,6 @@ const allCards = computed(() => [
     permission: 'manageUsers'
   },
   {
-    label: 'Upload Requests',
-    count: uploadCount.value,
-    caption: 'Registrar Staff uploads waiting for approval.',
-    action: 'Review uploads',
-    icon: 'cloud_upload',
-    iconClass: 'icon--uploads',
-    route: 'admin-upload-requests',
-    permission: 'approveUploads'
-  },
-  {
     label: 'Deletion Requests',
     count: deletionCount.value,
     caption: 'Student records waiting for deletion approval.',
@@ -108,7 +96,7 @@ const allCards = computed(() => [
   {
     label: 'Access Requests',
     count: accessCount.value,
-    caption: 'Policy Makers asking to see off sem students.',
+    caption: 'Policy Makers asking to see student records.',
     action: 'Review access',
     icon: 'key',
     iconClass: 'icon--access',
@@ -133,7 +121,6 @@ async function loadCounts() {
       usersSnapshot,
       pendingRequests,
       deletionRequests,
-      uploadRequests,
       accessRequests,
       logCount
     ] = await Promise.all([
@@ -141,7 +128,6 @@ async function loadCounts() {
       listPendingRequests(),
       // Counts must still load if these rules aren't published yet
       listDeletionRequests({ status: 'pending' }).catch(() => []),
-      listUploadRequests().catch(() => []),
       listAccessRequests().catch(() => []),
       countActivityLogs()
     ])
@@ -152,9 +138,6 @@ async function loadCounts() {
     }).length
     pendingCount.value = pendingRequests.length
     deletionCount.value = deletionRequests.length
-    uploadCount.value = uploadRequests.filter(
-      request => request.status === 'pending'
-    ).length
     accessCount.value = accessRequests.filter(
       request => request.status === 'pending'
     ).length
@@ -205,11 +188,6 @@ onMounted(loadCounts)
 .icon--logs {
   background: #e7f6ec;
   color: #1e7b3c;
-}
-
-.icon--uploads {
-  background: #e8f0fe;
-  color: #1a56db;
 }
 
 .icon--access {

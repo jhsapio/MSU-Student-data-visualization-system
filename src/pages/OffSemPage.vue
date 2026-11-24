@@ -146,12 +146,15 @@
       </div>
 
       <!-- Student list -->
-      <q-card v-if="canViewRecords" class="dash-card q-mt-md">
+      <q-card v-if="canSeeStudents" class="dash-card q-mt-md">
         <div class="dash-card__header row items-center justify-between">
           <div>
             <div class="dash-card__title">Students</div>
             <div class="dash-card__subtitle">
               {{ formatNumber(total) }} matching records
+              <span v-if="accessEndsAt">
+                · your access ends {{ formatAccessEnd(accessEndsAt) }}
+              </span>
             </div>
           </div>
           <div class="row items-center q-gutter-sm">
@@ -168,6 +171,7 @@
               </template>
             </q-input>
             <q-btn
+              v-if="canViewRecords"
               unelevated
               no-caps
               color="maroon"
@@ -193,7 +197,7 @@
       </q-card>
 
       <!-- Policy Makers: the list only once an admin approves -->
-      <OffSemAccessCard v-else :students="results" class="q-mt-md" />
+      <StudentAccessCard v-else class="q-mt-md" />
     </template>
   </q-page>
 </template>
@@ -211,8 +215,8 @@ import { useRoute, useRouter } from 'vue-router'
 import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import BreakdownCard from '../components/explore/BreakdownCard.vue'
 import TermTrendCard from '../components/explore/TermTrendCard.vue'
-import OffSemAccessCard from '../components/explore/OffSemAccessCard.vue'
-import { useAuthStore } from '../stores/authStore'
+import StudentAccessCard from '../components/explore/StudentAccessCard.vue'
+import { useStudentAccess } from '../composables/useStudentAccess'
 import { useTermStore } from '../stores/termStore'
 import {
   colleges,
@@ -241,7 +245,6 @@ import { DEFAULT_TERM_SPAN, spanFromQuery } from '../utils/termSpan'
 
 const route = useRoute()
 const router = useRouter()
-const authStore = useAuthStore()
 
 const formatNumber = n => n.toLocaleString('en-US')
 const percent = (part, whole) =>
@@ -441,8 +444,11 @@ const description = computed(() => {
 })
 
 // ---- Student table ----
-// Names and IDs are personal data: Policy Makers get OffSemAccessCard
-const canViewRecords = computed(() => authStore.can('viewStudentRecords'))
+// Names and IDs are personal data: Policy Makers see the table only once an
+// admin approves their request (StudentAccessCard), and never export it
+const { canViewRecords, canSeeStudents, accessEndsAt } = useStudentAccess()
+const formatAccessEnd = date =>
+  date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 const tableSearch = ref('')
 

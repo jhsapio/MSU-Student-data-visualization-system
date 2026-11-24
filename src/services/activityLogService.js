@@ -113,6 +113,8 @@ export const ACTIVITY_ACTIONS = {
     category: 'Data Upload',
     icon: 'cloud_upload'
   },
+  // Upload approvals and ICTC drafts, since removed: kept so older log
+  // entries read well
   'upload.request': {
     label: 'Upload submitted for approval',
     category: 'Data Upload',

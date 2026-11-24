@@ -2,9 +2,10 @@
 // cases (Fig 3.11–3.15), Table 3.1, and Hierarchical Features:
 // - Registrar Staff upload and manage student data, but don't manage users
 // - Faculty and Policy Makers view dashboards and reports
-// - Policy Makers see totals only, not individual student records, except
-//   the off sem students on the Off Sem Students page once an admin approves a request
-// - ICTC upload student data (kept as their own draft until they lock it in)
+// - Policy Makers see totals only, not individual student records, until an
+//   admin approves their access request: then for 24 hours they see the student tables
+//   (Custom Search, Off Sem Students, Address lists), without export
+// - ICTC upload student data
 //   and view the records, but don't see any dashboard, chart, or report
 // Use authStore.can('<permission>') in pages, the sidebar, and the router.
 //
@@ -39,15 +40,8 @@ export const PERMISSIONS = {
   // Records page (students per college). Editing there takes
   // manageStudentRecords; ICTC only view.
   viewRecordsPage: ['admin', 'registrar', 'ictc'],
-  // Upload Data page. Admins import directly, ICTC keep the upload as a
-  // draft until they lock it in (lockInUploads), and the rest (Registrar
-  // Staff) submit it for an admin's approval.
+  // Upload Data page: import student records, no approval needed
   uploadData: ['admin', 'registrar', 'ictc'],
-  // Upload Data: save the checked records as a draft, replace or discard it,
-  // then lock it in, which imports it for good without an admin
-  lockInUploads: ['ictc'],
-  // Admin Panel: approve or reject uploads by Registrar Staff
-  approveUploads: ['admin'],
   // Add and edit student records (Records page). Deleting one asks an admin
   // for approval first when the user is Registrar Staff.
   manageStudentRecords: ['admin', 'registrar'],
@@ -57,8 +51,7 @@ export const PERMISSIONS = {
   manageUsers: ['admin'],
   // Admin Panel: activity logs
   viewActivityLogs: ['admin'],
-  // Ask an admin to see the individual students behind the Off Sem counts
-  // on the Off Sem Students page (the only records a Policy Maker can be given)
+  // Ask an admin to see the student tables (view only; see useStudentAccess)
   requestStudentAccess: ['policy_maker'],
   // Admin Panel: approve, reject, or revoke those requests
   approveStudentAccess: ['admin']
@@ -67,7 +60,6 @@ export const PERMISSIONS = {
 // Settings → Admin Panel is shown to anyone holding at least one of these
 export const ADMIN_PANEL_PERMISSIONS = [
   'manageUsers',
-  'approveUploads',
   'approveStudentDeletions',
   'approveStudentAccess',
   'viewActivityLogs'
