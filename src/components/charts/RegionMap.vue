@@ -141,32 +141,47 @@ const studentLabel = code => {
 }
 const tooltipText = code => `${regionName(code)}: ${studentLabel(code)}`
 
-// ---- Shading: from orange (few students) to maroon (the most) ----
+// ---- Shading: light red (few students) → red → blood red (the most) ----
 // Regions with no students are gray. The shade follows the logarithm of the
 // count, since one region usually holds most students: on a straight scale
-// every other region would look the same orange.
+// every other region would look the same light red. Three stops keep the
+// middle a vivid red instead of a muddy blend of the two ends.
 const NONE_COLOR = '#e4e4e4'
-const LIGHTEST = [255, 176, 80] // a few students (orange)
-const DARKEST = [128, 0, 0] // the most students (MSU maroon)
+const STOPS = [
+  [255, 228, 228], // the fewest students (very pale red)
+  [255, 190, 190], // pale red
+  [255, 140, 140], // light red
+  [250, 80, 80], // salmon red
+  [229, 20, 20], // red
+  [185, 0, 0], // crimson
+  [140, 0, 0], // deep red
+  [95, 0, 0] // the most students (blood red)
+]
 
 const maxCount = computed(() =>
   Math.max(0, ...REGION_SHAPES.map(shape => props.counts[shape.code] ?? 0))
 )
 
-const mix = t =>
-  `rgb(${LIGHTEST.map((from, i) => Math.round(from + (DARKEST[i] - from) * t)).join(', ')})`
+function mix(t) {
+  const scaled = Math.min(Math.max(t, 0), 1) * (STOPS.length - 1)
+  const i = Math.min(Math.floor(scaled), STOPS.length - 2)
+  const local = scaled - i
+  const rgb = STOPS[i].map((from, c) =>
+    Math.round(from + (STOPS[i + 1][c] - from) * local)
+  )
+  return `rgb(${rgb.join(', ')})`
+}
 
 function regionFill(code) {
   const count = props.counts[code] ?? 0
   if (!count || !maxCount.value) return NONE_COLOR
   const t =
     maxCount.value === 1 ? 1 : Math.log(count) / Math.log(maxCount.value)
-  // Keeps the smallest regions a clear orange
-  return mix(0.12 + 0.88 * t)
+  return mix(t)
 }
 
 const legendStyle = {
-  background: `linear-gradient(to right, ${mix(0.12)}, ${mix(1)})`
+  background: `linear-gradient(to right, ${STOPS.map(rgb => `rgb(${rgb.join(', ')})`).join(', ')})`
 }
 
 function open(code) {
