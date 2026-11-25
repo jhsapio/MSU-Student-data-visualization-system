@@ -47,6 +47,8 @@ export const PERMISSIONS = {
   manageStudentRecords: ['admin', 'registrar'],
   // Admin Panel: student deletion requests
   approveStudentDeletions: ['admin'],
+  // Admin Panel: the uploaded semesters, and deleting a whole semester
+  manageSemesters: ['admin'],
   // Admin Panel: users and pending account requests
   manageUsers: ['admin'],
   // Admin Panel: activity logs
@@ -61,6 +63,7 @@ export const PERMISSIONS = {
 export const ADMIN_PANEL_PERMISSIONS = [
   'manageUsers',
   'approveStudentDeletions',
+  'manageSemesters',
   'approveStudentAccess',
   'viewActivityLogs'
 ]

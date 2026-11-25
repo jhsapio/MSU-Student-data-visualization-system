@@ -23,6 +23,9 @@ rules_version = '2';
 //   Staff read it, and nobody changes or removes an entry.
 // - studentStats: one summary of counts per term, written on import, edit,
 //   and approved deletion, and read by every dashboard.
+// - semesterDeletions: an admin deleting a whole semester for good (see
+//   src/services/semesterService.js). While its marker says 'in_progress',
+//   admins may delete that term's students and summary.
 // - studentAccessRequests: a Policy Maker asks to see the student tables
 //   (Custom Search, Off Sem, Address lists); an admin approves, rejects, or
 //   revokes.
@@ -193,6 +196,14 @@ service cloud.firestore {
     // removes a record, and only while archiving it in deletedStudents (see
     // below).
 
+    // An admin is deleting this whole term (semesterDeletions/{term})
+    function semesterBeingDeleted(term) {
+      let marker = /databases/$(database)/documents/semesterDeletions/$(term);
+      return term is string
+        && exists(marker)
+        && get(marker).data.status == 'in_progress';
+    }
+
     match /students/{studentRecordId} {
       // Policy Makers read every record so Custom Search can chart them;
       // the app never shows them the student table or the CSV export (see
@@ -228,9 +239,13 @@ service cloud.firestore {
         && request.resource.data.stopped is bool;
 
       // Only together with its archive copy, whose own rule checks that an
-      // approved request covers this record
+      // approved request covers this record, or while an admin deletes the
+      // record's whole semester. The semester check comes first: it reads
+      // one document for the whole batch, so a big batch stays under the
+      // rules' limit on document reads.
       allow delete: if isAdmin()
-        && existsAfter(/databases/$(database)/documents/deletedStudents/$(studentRecordId));
+        && (semesterBeingDeleted(resource.data.term)
+          || existsAfter(/databases/$(database)/documents/deletedStudents/$(studentRecordId)));
     }
 
     // Archive of deleted student records (same document ID as in
@@ -273,11 +288,23 @@ service cloud.firestore {
       allow delete, update: if false;
     }
 
+    // One marker per deleted term: 'in_progress' while its records are
+    // deleted, then 'done'. Kept afterwards; the activity log has who did it.
+    match /semesterDeletions/{term} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.term == term
+        && request.resource.data.status in ['in_progress', 'done']
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // One summary per term (see src/utils/termSummary.js): the counts every
     // dashboard reads, so a page reads one document instead of every
     // student. Written by the same roles that import and edit students, in
     // the same transaction as the change it counts (an upload, an edit, or
-    // an approved deletion). Never deleted from the app.
+    // an approved deletion). Deleted only with its whole semester.
     match /studentStats/{term} {
       allow read: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker',
                               'ictc']);
@@ -289,7 +316,7 @@ service cloud.firestore {
       allow update: if hasRole(['admin', 'registrar', 'ictc'])
         && validStats(term);
 
-      allow delete: if false;
+      allow delete: if isAdmin() && semesterBeingDeleted(term);
     }
 
     function validStats(term) {

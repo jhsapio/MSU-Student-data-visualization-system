@@ -93,6 +93,11 @@ export const ACTIVITY_ACTIONS = {
     category: 'Student Records',
     icon: 'person_remove_alt'
   },
+  'semester.delete': {
+    label: 'Semester deleted',
+    category: 'Student Records',
+    icon: 'event_busy'
+  },
   'student.delete.request': {
     label: 'Deletion requested',
     category: 'Student Records',
