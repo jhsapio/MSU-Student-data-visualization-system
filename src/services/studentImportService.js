@@ -76,6 +76,21 @@ const HEADER_ALIASES = {
   cgpa: ['cgpa', 'gwa', 'cumulative gpa', 'cumulative gwa']
 }
 
+// Columns every file must have (plus a birthdate or an age column); the
+// Upload page lists them in its file guide
+export const REQUIRED_COLUMNS = [
+  'studentId',
+  'firstName',
+  'lastName',
+  'sex',
+  'college',
+  'department',
+  'program',
+  'yearLevel',
+  'schoolYear',
+  'semester'
+]
+
 const normalizeHeader = value =>
   String(value ?? '')
     .toLowerCase()
@@ -415,27 +430,21 @@ export async function readStudentFile(file) {
   return rows
 }
 
-export async function transformStudentRows(rows) {
-  const headers = Object.keys(rows[0] || {})
-  const columns = Object.fromEntries(
+// Which header of the file holds each field ({ studentId: 'Stud No.', ... });
+// fields the file doesn't have are left undefined
+export function detectColumns(row) {
+  const headers = Object.keys(row || {})
+  return Object.fromEntries(
     Object.keys(HEADER_ALIASES).map(field => [
       field,
       findColumn(headers, field)
     ])
   )
-  const required = [
-    'studentId',
-    'firstName',
-    'lastName',
-    'sex',
-    'college',
-    'department',
-    'program',
-    'yearLevel',
-    'schoolYear',
-    'semester'
-  ]
-  const missingColumns = required.filter(field => !columns[field])
+}
+
+export async function transformStudentRows(rows) {
+  const columns = detectColumns(rows[0])
+  const missingColumns = REQUIRED_COLUMNS.filter(field => !columns[field])
   if (missingColumns.length || (!columns.birthdate && !columns.age)) {
     const missing = [
       ...missingColumns,
@@ -482,9 +491,15 @@ export async function transformStudentRows(rows) {
 
     const studentId = values.studentId
     const errors = []
-    if (!studentId) errors.push('Student ID is missing')
-    if (!values.firstName) errors.push('First name is missing')
-    if (!values.lastName) errors.push('Last name is missing')
+    // Fields that failed, so the uploader can be shown what to correct
+    const badFields = new Set()
+    const fail = (fields, message) => {
+      errors.push(message)
+      fields.forEach(field => badFields.add(field))
+    }
+    if (!studentId) fail(['studentId'], 'Student ID is missing')
+    if (!values.firstName) fail(['firstName'], 'First name is missing')
+    if (!values.lastName) fail(['lastName'], 'Last name is missing')
 
     const sexValue = values.sex.toLowerCase()
     const sex = ['m', 'male'].includes(sexValue)
@@ -492,32 +507,34 @@ export async function transformStudentRows(rows) {
       : ['f', 'female'].includes(sexValue)
         ? 'Female'
         : ''
-    if (!sex) errors.push(`Sex "${values.sex}" is not recognized`)
+    if (!sex) fail(['sex'], `Sex "${values.sex}" is not recognized`)
     else if (values.sex !== sex) increment(corrections, 'sex')
 
     const birthdate = values.birthdate ? parseDate(values.birthdate) : ''
     if (birthdate === null)
-      errors.push(`Birthdate "${values.birthdate}" is invalid`)
+      fail(['birthdate'], `Birthdate "${values.birthdate}" is invalid`)
     else if (birthdate && birthdate !== values.birthdate) {
       increment(corrections, 'birthdate')
     }
 
     const schoolYear = parseSchoolYear(values.schoolYear)
     if (!schoolYear)
-      errors.push(`School year "${values.schoolYear}" is invalid`)
+      fail(['schoolYear'], `School year "${values.schoolYear}" is invalid`)
     else if (schoolYear.label !== values.schoolYear) {
       increment(corrections, 'schoolYear')
     }
 
     const semester = parseSemester(values.semester)
-    if (!semester) errors.push(`Semester "${values.semester}" is invalid`)
-    else if (semester.label !== values.semester) {
+    if (!semester) {
+      fail(['semester'], `Semester "${values.semester}" is invalid`)
+    } else if (semester.label !== values.semester) {
       increment(corrections, 'semester')
     }
 
     const yearLevel = parseYearLevel(values.yearLevel)
-    if (!yearLevel) errors.push(`Year level "${values.yearLevel}" is invalid`)
-    else if (String(yearLevel) !== values.yearLevel) {
+    if (!yearLevel) {
+      fail(['yearLevel'], `Year level "${values.yearLevel}" is invalid`)
+    } else if (String(yearLevel) !== values.yearLevel) {
       increment(corrections, 'yearLevel')
     }
 
@@ -528,11 +545,15 @@ export async function transformStudentRows(rows) {
     const program = department?.programs.find(
       item => normalizeMatch(item.label) === normalizeMatch(values.program)
     )
-    if (!college) errors.push(`College "${values.college}" was not recognized`)
-    else if (!department) {
-      errors.push(`Department "${values.department}" was not recognized`)
+    if (!college) {
+      fail(['college'], `College "${values.college}" was not recognized`)
+    } else if (!department) {
+      fail(
+        ['department'],
+        `Department "${values.department}" was not recognized`
+      )
     } else if (!program) {
-      errors.push(`Program "${values.program}" was not recognized`)
+      fail(['program'], `Program "${values.program}" was not recognized`)
     } else if (
       college.name !== values.college ||
       department.label !== values.department ||
@@ -568,7 +589,7 @@ export async function transformStudentRows(rows) {
         : null
     const age = suppliedAge ?? calculatedAge
     if (!Number.isInteger(age) || age < 10 || age > 100) {
-      errors.push('Age or a valid birthdate is required')
+      fail(['age', 'birthdate'], 'Age or a valid birthdate is required')
     } else if (values.age && String(age) !== values.age) {
       increment(corrections, 'age')
     } else if (!values.age && birthdate) {
@@ -580,7 +601,11 @@ export async function transformStudentRows(rows) {
         row: rowNumber,
         studentId: studentId || '—',
         type: 'error',
-        message: errors.join('; ')
+        message: errors.join('; '),
+        fields: [...badFields],
+        // The row as read from the file, so it can be corrected and checked
+        // again (recheckRow)
+        raw: row
       })
       return
     }
@@ -737,6 +762,41 @@ export async function transformStudentRows(rows) {
     corrections,
     errors: issues.filter(issue => issue.type === 'error').length,
     warnings: issues.filter(issue => issue.type === 'warning').length
+  }
+}
+
+// Checks one corrected row the same way as the file's rows: the field checks,
+// then against `takenIds` (document IDs of the records already in this
+// import) and the stored and archived records. Returns { record, issues,
+// corrections } when it can be imported, or { error } with the reason and,
+// for field problems, the fields still wrong.
+export async function recheckRow(row, takenIds) {
+  const checked = await transformStudentRows([row])
+  const error = checked.issues.find(issue => issue.type === 'error')
+  if (error) return { error }
+
+  const record = checked.records[0]
+  if (takenIds.has(record.documentId)) {
+    return {
+      error: {
+        message: `Student ${record.studentId} already has a row for ${record.data.termLabel} in this import`,
+        fields: ['studentId', 'schoolYear', 'semester']
+      }
+    }
+  }
+  const final = await excludeExistingStudents(checked)
+  if (!final.records.length) {
+    return {
+      error: {
+        message: final.issues.at(-1)?.message || 'This row cannot be imported',
+        fields: ['studentId', 'schoolYear', 'semester']
+      }
+    }
+  }
+  return {
+    record,
+    issues: checked.issues,
+    corrections: checked.corrections
   }
 }
 
