@@ -291,6 +291,12 @@ export function recountAfterUpload(uploadedTerms) {
   return recountStoppedStudents(terms)
 }
 
+// After a whole term was deleted (semesterService.js): the term before it
+// has no next term any more, so its stopped marks are cleared
+export function recountAfterTermDeletion(term) {
+  return recountStoppedStudents(new Set([previousTermKey(term)]))
+}
+
 // Checks the stopped marks of these terms' records from scratch (a term
 // with no summary is skipped). Returns how many records changed.
 async function recountStoppedStudents(only) {
