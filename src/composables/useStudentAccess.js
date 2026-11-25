@@ -76,18 +76,21 @@ export function useStudentAccess({ load = true } = {}) {
         !expiredNow.value)
   )
 
+  // Reads the request again; false if it couldn't be read
   async function refresh() {
-    if (!canRequest.value || !uid.value) return
+    if (!canRequest.value || !uid.value) return false
     const forUid = uid.value
     loading.value = true
     try {
       const mine = await getMyAccessRequest()
-      if (uid.value !== forUid) return
+      if (uid.value !== forUid) return false
       request.value = mine
       requestUid.value = forUid
       watchExpiry(mine)
+      return true
     } catch (error) {
       console.warn('Could not read the access request:', error)
+      return false
     } finally {
       loading.value = false
     }

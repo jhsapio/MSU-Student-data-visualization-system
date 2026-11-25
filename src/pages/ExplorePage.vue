@@ -149,6 +149,7 @@
               label="Export CSV"
               @click="exportCsv"
             />
+            <AccessRefreshButton v-if="!canViewRecords" />
           </div>
         </div>
 
@@ -178,6 +179,7 @@ import StudentFilterForm from '../components/explore/StudentFilterForm.vue'
 import BreakdownCard from '../components/explore/BreakdownCard.vue'
 import TermTrendCard from '../components/explore/TermTrendCard.vue'
 import StudentAccessCard from '../components/explore/StudentAccessCard.vue'
+import AccessRefreshButton from '../components/explore/AccessRefreshButton.vue'
 import { useStudentAccess } from '../composables/useStudentAccess'
 import { useTermStore } from '../stores/termStore'
 import {
