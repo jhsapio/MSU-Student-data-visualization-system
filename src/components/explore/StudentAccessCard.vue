@@ -16,15 +16,20 @@
         :loading="requesting"
         @click="askForAccess"
       />
-      <q-chip
+      <div
         v-else-if="access?.status === 'pending'"
-        color="orange-1"
-        text-color="orange-9"
-        icon="schedule"
-        class="q-mt-md"
+        class="row items-center justify-center q-gutter-sm q-mt-md"
       >
-        Awaiting Administrator Approval
-      </q-chip>
+        <q-chip
+          color="orange-1"
+          text-color="orange-9"
+          icon="schedule"
+          class="q-ma-none"
+        >
+          Awaiting Administrator Approval
+        </q-chip>
+        <AccessRefreshButton />
+      </div>
     </div>
   </q-card>
 </template>
@@ -39,6 +44,7 @@ import { computed, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from '../../stores/authStore'
 import { useStudentAccess } from '../../composables/useStudentAccess'
+import AccessRefreshButton from './AccessRefreshButton.vue'
 import {
   ACCESS_HOURS,
   REASON_MAX_LENGTH,
@@ -52,7 +58,6 @@ const { access, loading, canRequest, refresh } = useStudentAccess({
 })
 
 const requesting = ref(false)
-
 const canAsk = computed(
   () =>
     canRequest.value &&
