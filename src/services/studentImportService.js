@@ -18,7 +18,6 @@ import {
 } from '../utils/termSummary.js'
 import { clearStatsCache } from './studentStatsService.js'
 import { studentDocumentId } from './studentRecordService.js'
-import { recountAfterUpload } from './stoppedStudentService.js'
 import { clearStudentCache } from '../data/studentData.js'
 import {
   colleges,
@@ -254,10 +253,9 @@ function parseEnrollmentStatus(value) {
   )
 }
 
-// What happened at the end of the term. LOA = off-sem (skips the next term
-// and comes back); Stopped (also read from "Dropped") = didn't continue.
-// Whether a student is counted as stopped comes from the next semester's
-// records, not this column (see stoppedStudentService.js).
+// What happened at the end of the term, as the file says: LOA = on leave
+// (skips the next term and comes back); Stopped (also read from "Dropped")
+// = didn't continue.
 function parseEndStatus(value) {
   const text = normalizeValue(value).toLowerCase()
   if (!text) return null
@@ -899,14 +897,6 @@ export async function uploadStudentRecords(records, onProgress = () => {}) {
     throw error
   } finally {
     if (uploaded) {
-      // Recount the off sem students of the uploaded terms and the terms
-      // before them. A failure leaves the records saved; the next upload of
-      // these terms recounts them again.
-      await recountAfterUpload(
-        new Set(records.slice(0, uploaded).map(record => record.term))
-      ).catch(error =>
-        console.warn('Could not update the stopped students:', error)
-      )
       // The dashboards and student lists read what this just changed
       clearStatsCache()
       clearStudentCache()
