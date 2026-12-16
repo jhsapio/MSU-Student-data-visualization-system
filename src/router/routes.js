@@ -196,15 +196,6 @@ const routes = [
         }
       },
       {
-        path: 'admin/delete-requests',
-        name: 'admin-delete-requests',
-        component: () => import('../pages/admin/DeleteRequestsPage.vue'),
-        meta: {
-          permission: 'approveStudentDeletions',
-          backTo: { name: 'settings', query: { section: 'admin' } }
-        }
-      },
-      {
         path: 'admin/semesters',
         name: 'admin-semesters',
         component: () => import('../pages/admin/SemestersPage.vue'),

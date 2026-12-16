@@ -115,15 +115,6 @@ const accessRows = [
   },
   { label: 'Upload student data', roles: PERMISSIONS.uploadData },
   {
-    label:
-      'Edit and delete student records (Registrar Staff: deletions need admin approval)',
-    roles: PERMISSIONS.manageStudentRecords
-  },
-  {
-    label: 'Approve record deletions',
-    roles: PERMISSIONS.approveStudentDeletions
-  },
-  {
     label: 'Ask to see the student tables (view only, no export)',
     roles: PERMISSIONS.requestStudentAccess
   },

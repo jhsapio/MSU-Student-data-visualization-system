@@ -18,7 +18,6 @@ import {
 } from '../utils/termSummary.js'
 import { clearStatsCache } from './studentStatsService.js'
 import { studentDocumentId } from './studentRecordService.js'
-import { DELETED_STUDENTS } from './studentDeletionService.js'
 import { recountAfterUpload } from './stoppedStudentService.js'
 import { clearStudentCache } from '../data/studentData.js'
 import {
@@ -30,6 +29,9 @@ import {
 import { getSearchIndex } from '../data/psgc.js'
 
 const STUDENTS = 'students'
+// Records deleted before Manage Student Records was removed. Uploads skip
+// them so a deleted student doesn't come back.
+const DELETED_STUDENTS = 'deletedStudents'
 const STUDENT_STATS = 'studentStats'
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 // Students written per transaction, leaving room under Firestore's

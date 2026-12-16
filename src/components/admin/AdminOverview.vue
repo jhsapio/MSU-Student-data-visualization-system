@@ -45,7 +45,6 @@ import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { listPendingRequests } from '../../services/userService.js'
 import { countActivityLogs } from '../../services/activityLogService.js'
-import { listDeletionRequests } from '../../services/studentDeletionService.js'
 import { listAccessRequests } from '../../services/studentAccessService.js'
 import { listTermSummaries } from '../../services/studentStatsService.js'
 
@@ -55,7 +54,6 @@ const loading = ref(true)
 const totalUsers = ref(0)
 const pendingCount = ref(0)
 const logsCount = ref(0)
-const deletionCount = ref(0)
 const accessCount = ref(0)
 const semesterCount = ref(0)
 
@@ -84,16 +82,6 @@ const allCards = computed(() => [
     iconClass: 'icon--pending',
     route: 'admin-pending-requests',
     permission: 'manageUsers'
-  },
-  {
-    label: 'Deletion Requests',
-    count: deletionCount.value,
-    caption: 'Student records waiting for deletion approval.',
-    action: 'Review deletions',
-    icon: 'delete_sweep',
-    iconClass: 'icon--deletes',
-    route: 'admin-delete-requests',
-    permission: 'approveStudentDeletions'
   },
   {
     label: 'Semesters Uploaded',
@@ -132,7 +120,6 @@ async function loadCounts() {
     const [
       usersSnapshot,
       pendingRequests,
-      deletionRequests,
       accessRequests,
       logCount,
       termSummaries
@@ -140,7 +127,6 @@ async function loadCounts() {
       getDocs(collection(db, 'users')),
       listPendingRequests(),
       // Counts must still load if these rules aren't published yet
-      listDeletionRequests({ status: 'pending' }).catch(() => []),
       listAccessRequests().catch(() => []),
       countActivityLogs(),
       listTermSummaries().catch(() => [])
@@ -151,7 +137,6 @@ async function loadCounts() {
       return !user.pendingApproval && !user.rejected
     }).length
     pendingCount.value = pendingRequests.length
-    deletionCount.value = deletionRequests.length
     accessCount.value = accessRequests.filter(
       request => request.status === 'pending'
     ).length
@@ -215,8 +200,4 @@ onMounted(loadCounts)
   color: #1d4ed8;
 }
 
-.icon--deletes {
-  background: #fde8e8;
-  color: #b42318;
-}
 </style>

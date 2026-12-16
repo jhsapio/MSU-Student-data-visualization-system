@@ -30,37 +30,19 @@ import {
 import { db } from '../firebase/config.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useTermStore } from '../stores/termStore.js'
-import {
-  getCollegeSlug,
-  getCollegeBySlug,
-  getDepartmentBySlug,
-  getProgramBySlug,
-  YEAR_LEVELS
-} from './collegeData'
-import { getBarangays, getSearchIndex } from './psgc'
+import { YEAR_LEVELS } from './collegeData'
 import { getUploadedTerms } from '../services/studentStatsService.js'
-import {
-  saveStudentEdits,
-  studentDocumentId
-} from '../services/studentRecordService.js'
-import {
-  previousTermKey,
-  updateStoppedAfterEdit
-} from '../services/stoppedStudentService.js'
+import { studentDocumentId } from '../services/studentRecordService.js'
+import { previousTermKey } from '../services/stoppedStudentService.js'
 
 export const SEXES = ['Male', 'Female']
 export { YEAR_LEVELS }
 
-// Ages a Records edit accepts
+// The range of the Age filter
 export const AGE_LIMITS = [15, 60]
 
 // GPA and CGPA always fall in this range, failing grades included
 export const GPA_LIMITS = [1, 3]
-
-const roundGpa = value => {
-  const [min, max] = GPA_LIMITS
-  return Math.round(Math.min(max, Math.max(min, value)) * 100) / 100
-}
 
 // ---- Terms ----
 // The uploaded terms, newest first: [{ key, label, term, startYear }], e.g.
@@ -106,8 +88,7 @@ function selectedTerm() {
 const STUDENTS = 'students'
 const studentsByTerm = new Map()
 // Deletions used to be browser-local. They are still honoured so records
-// deleted before the approval workflow stay hidden, but new deletions go
-// through studentDeleteRequests (see services/studentDeletionService.js).
+// deleted that way stay hidden; the app no longer deletes records.
 const DELETED_STUDENTS_KEY = 'msu-sdvs-deleted-students'
 
 // Edits used to be kept in this browser only. They were never seen by other
@@ -238,210 +219,6 @@ export async function getPreviousPrograms(students, term) {
       })
   )
   return new Map(entries.filter(Boolean))
-}
-
-// Validates a Records edit and saves it for every user. `actor` ({ name,
-// role }) is who the activity log names.
-export async function updateStudent(
-  studentId,
-  updates,
-  termKey = null,
-  actor = null
-) {
-  if (!termKey) {
-    await loadTerms()
-    termKey = CURRENT_TERM
-  }
-  if (typeof studentId !== 'string' || !studentId) {
-    throw new Error('A student ID is required.')
-  }
-  if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
-    throw new Error('Student changes are invalid.')
-  }
-
-  const students = await getStudents(termKey)
-  const currentStudent = students.find(student => student.id === studentId)
-  if (!currentStudent) {
-    throw new Error('The student record was not found.')
-  }
-
-  if (
-    typeof updates.firstName !== 'string' ||
-    typeof updates.lastName !== 'string'
-  ) {
-    throw new Error('First and last names are required.')
-  }
-  const firstName = updates.firstName.trim()
-  const lastName = updates.lastName.trim()
-  if (!firstName || !lastName) {
-    throw new Error('First and last names are required.')
-  }
-  // The student number is the record's identity (and part of its Firestore
-  // document ID), so it can't be edited. A wrong one is fixed by deleting
-  // the record and uploading it again.
-  if (
-    updates.studentId !== undefined &&
-    String(updates.studentId).trim() !== currentStudent.studentId
-  ) {
-    throw new Error('The ID number cannot be changed.')
-  }
-  if (!SEXES.includes(updates.sex)) {
-    throw new Error('Choose a valid sex.')
-  }
-  if (
-    !Number.isInteger(updates.age) ||
-    updates.age < AGE_LIMITS[0] ||
-    updates.age > AGE_LIMITS[1]
-  ) {
-    throw new Error(
-      `Age must be between ${AGE_LIMITS[0]} and ${AGE_LIMITS[1]}.`
-    )
-  }
-  if (
-    !Number.isInteger(updates.yearLevel) ||
-    updates.yearLevel < 1 ||
-    updates.yearLevel > YEAR_LEVELS.length
-  ) {
-    throw new Error('Choose a valid year level.')
-  }
-  if (!isValidGpa(updates.gpa) || !isValidGpa(updates.cgpa)) {
-    throw new Error(
-      `GPA and CGPA must be between ${GPA_LIMITS[0].toFixed(2)} and ${GPA_LIMITS[1].toFixed(2)}.`
-    )
-  }
-  const birthdate = optionalBirthdate(updates.birthdate)
-  const enrollmentStatus = optionalText(
-    updates.enrollmentStatus,
-    'Enrollment status'
-  )
-  // Blank is saved as null, like an upload without the column
-  const endStatus = updates.endStatus || null
-  if (endStatus && !END_STATUSES.includes(endStatus)) {
-    throw new Error('Choose a valid status at end of semester.')
-  }
-
-  const college = getCollegeBySlug(updates.collegeSlug)
-  const department = getDepartmentBySlug(college, updates.departmentSlug)
-  const program = getProgramBySlug(department, updates.programSlug)
-  if (!college || !department || !program) {
-    throw new Error('Choose a valid college, department, and program.')
-  }
-
-  const places = await getSearchIndex()
-  const region = places.find(
-    place => place.type === 'region' && place.code === updates.regionCode
-  )
-  const division = places.find(
-    place =>
-      place.regionCode === updates.regionCode &&
-      place.divisionCode === updates.divisionCode &&
-      place.cityCode === null
-  )
-  const city = updates.cityCode
-    ? places.find(
-        place =>
-          place.regionCode === updates.regionCode &&
-          place.divisionCode === updates.divisionCode &&
-          place.cityCode === updates.cityCode
-      )
-    : null
-  if (!region || !division || (updates.cityCode && !city)) {
-    throw new Error('Choose a valid home address.')
-  }
-
-  // A barangay picked from the PSGC list, or typed in when the place has no
-  // barangay list
-  let barangayCode = null
-  let barangayName = optionalText(updates.barangayName, 'Barangay')
-  if (updates.barangayCode) {
-    const barangays = await getBarangays(
-      region.code,
-      city ? division.code : null,
-      city?.code ?? division.code
-    )
-    const barangay = barangays.find(
-      place => place.code === updates.barangayCode
-    )
-    if (!barangay) throw new Error('Choose a valid barangay.')
-    barangayCode = barangay.code
-    barangayName = barangay.name
-  }
-
-  const edits = {
-    firstName,
-    lastName,
-    name: `${lastName}, ${firstName}`,
-    sex: updates.sex,
-    birthdate,
-    age: updates.age,
-    yearLevel: updates.yearLevel,
-    enrollmentStatus,
-    gpa: roundGpa(updates.gpa),
-    cgpa: roundGpa(updates.cgpa),
-    endStatus,
-    collegeSlug: getCollegeSlug(college),
-    collegeLabel: college.label,
-    collegeName: college.name,
-    departmentSlug: updates.departmentSlug,
-    departmentLabel: department.label,
-    programSlug: updates.programSlug,
-    programLabel: program.label,
-    regionCode: region.code,
-    regionName: region.name,
-    divisionCode: division.code,
-    divisionName: division.name,
-    cityCode: city?.code ?? null,
-    cityName: city?.name ?? null,
-    barangayCode,
-    barangayName
-  }
-  const saved = await saveStudentEdits({
-    docId: currentStudent.docId,
-    edits,
-    actor
-  })
-  // Year level, program, or status decide whether a missing student counts
-  // as stopped. A failure leaves the edit saved; the next upload of that term
-  // or the one after it recounts it.
-  if (saved) {
-    await updateStoppedAfterEdit({ ...currentStudent, ...edits }).catch(error =>
-      console.warn('Could not update the stopped students:', error)
-    )
-  }
-  // The lists read the saved record next time
-  clearStudentCache()
-  return edits
-}
-
-const isValidGpa = value =>
-  typeof value === 'number' &&
-  Number.isFinite(value) &&
-  value >= GPA_LIMITS[0] &&
-  value <= GPA_LIMITS[1]
-
-// Optional free-text fields: blank is allowed and saved as ''
-function optionalText(value, label) {
-  if (value == null) return ''
-  if (typeof value !== 'string') throw new Error(`${label} is invalid.`)
-  const text = value.trim()
-  if (text.length > 80) throw new Error(`${label} is too long.`)
-  return text
-}
-
-// Optional YYYY-MM-DD birthdate, not in the future: blank is saved as ''
-function optionalBirthdate(value) {
-  if (value == null || value === '') return ''
-  const date = new Date(`${value}T00:00:00`)
-  if (
-    typeof value !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-    Number.isNaN(date.getTime()) ||
-    date.toISOString().slice(0, 10) !== value ||
-    date > new Date()
-  ) {
-    throw new Error('Birthdate is invalid.')
-  }
-  return value
 }
 
 // ---- Filtering ----

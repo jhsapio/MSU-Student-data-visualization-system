@@ -22,14 +22,6 @@ export const REQUEST_KINDS = [
     ]
   },
   {
-    key: 'deletions',
-    label: 'Deletion requests',
-    icon: 'delete_sweep',
-    route: 'admin-delete-requests',
-    permission: 'approveStudentDeletions',
-    sources: () => [pending('studentDeleteRequests')]
-  },
-  {
     key: 'access',
     label: 'Access requests',
     icon: 'key',

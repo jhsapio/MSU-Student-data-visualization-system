@@ -131,17 +131,6 @@ const topics = [
     ]
   },
   {
-    icon: 'edit_note',
-    question: 'How do I edit or delete a student record?',
-    permission: 'manageStudentRecords',
-    steps: [
-      'Open Records from the sidebar and pick a college.',
-      'Find the student with the search box or "Filter".',
-      'Click the pencil icon to edit, or the trash icon to delete.',
-      'Deletions by Registrar Staff are sent to an admin for approval and show as "Pending" until reviewed.'
-    ]
-  },
-  {
     icon: 'admin_panel_settings',
     question: 'How do I review requests?',
     permission: 'manageUsers',
