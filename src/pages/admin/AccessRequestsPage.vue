@@ -225,7 +225,7 @@ const DIALOGS = {
   approved: {
     title: 'Approve access?',
     message: name =>
-      `${name} will see the names, ID numbers, and details of students on Custom Search, Off Sem Students, and the Address pages for ${ACCESS_HOURS} hours, or until you revoke it. They can't export them.`,
+      `${name} will see the names, ID numbers, and details of students on Custom Search and the Address pages for ${ACCESS_HOURS} hours, or until you revoke it. They can't export them.`,
     label: 'Approve',
     color: 'positive',
     done: 'Access approved.'

@@ -6,7 +6,7 @@
 // - Faculty and Policy Makers view dashboards and reports
 // - Policy Makers see totals only, not individual student records, until an
 //   admin approves their access request: then for 24 hours they see the student tables
-//   (Custom Search, Off Sem Students, Address lists), without export
+//   (Custom Search, Address lists), without export
 // - ICTC are the only ones who upload student data; they also view the
 //   records, but don't see any dashboard, chart, or report
 // Use authStore.can('<permission>') in pages, the sidebar, and the router.
@@ -31,8 +31,8 @@ export const roleLabel = (role, fallback = '') =>
   ROLES.find(option => option.value === role)?.label || role || fallback
 
 export const PERMISSIONS = {
-  // Dashboard, college and address pages, Age, Grades, Custom Search, Off Sem,
-  // and Reports: every page with charts or totals
+  // Dashboard, college and address pages, Age, Grades, Custom Search, and
+  // Reports: every page with charts or totals
   viewDashboards: ['admin', 'registrar', 'faculty', 'policy_maker'],
   // Lists of individual students (Custom Search table, Address "View students")
   viewStudentRecords: ['admin', 'registrar', 'faculty', 'ictc'],

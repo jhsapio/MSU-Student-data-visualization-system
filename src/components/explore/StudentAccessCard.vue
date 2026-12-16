@@ -85,7 +85,7 @@ const accessMessage = computed(() => {
 function askForAccess() {
   $q.dialog({
     title: 'Request Access to Student Records',
-    message: `Your request will be reviewed by an administrator. Once approved, student names, ID numbers, and details on Custom Search, Off Sem Students, and the Address pages will be available to you for ${ACCESS_HOURS} hours.`,
+    message: `Your request will be reviewed by an administrator. Once approved, student names, ID numbers, and details on Custom Search and the Address pages will be available to you for ${ACCESS_HOURS} hours.`,
     prompt: {
       model: '',
       type: 'textarea',

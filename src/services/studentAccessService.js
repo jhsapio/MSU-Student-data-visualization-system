@@ -1,5 +1,5 @@
 // Policy Makers see only counts. Where a student table would be (Custom
-// Search, Off Sem Students; StudentAccessCard.vue) they can ask to see the
+// Search; StudentAccessCard.vue) they can ask to see the
 // individual students; an admin approves, rejects, or later revokes the
 // request on the Access Requests page. One approval unlocks every student
 // table, including the Address pages' lists (useStudentAccess.js).

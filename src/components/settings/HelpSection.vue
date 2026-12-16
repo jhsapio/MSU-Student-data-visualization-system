@@ -80,17 +80,6 @@ const topics = [
     ]
   },
   {
-    icon: 'person_off',
-    question: 'What are off sem students?',
-    permission: 'viewDashboards',
-    steps: [
-      "A student enrolled in a term who is missing from the next semester's records is counted as off sem in that next semester, unless they graduated, are on LOA, or finished the 2nd semester of their program's final year (4th year, or 5th year where the records have 5th-year students).",
-      "They still count in the semester they were enrolled in: a student in the 1st semester who is missing from the 2nd is part of the 1st semester's totals, and off sem in the 2nd.",
-      'To see them, open Custom Search and choose Status: Off Sem. It opens the Off Sem Students page for that term (students from the semester before who are missing from it), keeping your other filters.',
-      'Policy Makers see the counts and charts there, and can ask an admin for access to the students themselves.'
-    ]
-  },
-  {
     icon: 'download',
     question: 'How do I export search results?',
     permission: 'viewDashboards',
