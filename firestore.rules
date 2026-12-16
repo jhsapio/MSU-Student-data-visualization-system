@@ -17,17 +17,14 @@ rules_version = '2';
 // - studentDeleteRequests: deletion requests from before Manage Student
 //   Records was removed; admins read them, nobody writes.
 // - students: imported records. Only ICTC add them, by uploading; nobody
-//   edits them, and they are deleted only with their whole semester.
+//   edits or deletes them.
 // - deletedStudents: the archive of records deleted before that; Admins,
 //   Registrar Staff, and ICTC (so uploads skip those students) read it, and
 //   nobody writes.
-// - studentStats: one summary of counts per term, written on import (and
-//   the off sem recount), and read by every dashboard.
-// - semesterDeletions: an admin deleting a whole semester for good (see
-//   src/services/semesterService.js). While its marker says 'in_progress',
-//   admins may delete that term's students and summary.
+// - studentStats: one summary of counts per term, written on import, and
+//   read by every dashboard.
 // - studentAccessRequests: a Policy Maker asks to see the student tables
-//   (Custom Search, Off Sem, Address lists); an admin approves, rejects, or
+//   (Custom Search, Address lists); an admin approves, rejects, or
 //   revokes.
 // - Everything else is denied until a feature adds its own rules.
 //
@@ -141,25 +138,16 @@ service cloud.firestore {
 
     // Imported student records. Only ICTC add them (Upload Data, no
     // approval); an upload cannot replace an existing record. Records are
-    // read-only otherwise: nobody edits them, and they are deleted only with
-    // their whole semester. Faculty may read the records of their own
-    // college (the `college` on their profile, which only an admin can
-    // change); their queries must filter on collegeLabel (see
-    // getTermStudents() in src/data/studentData.js).
-
-    // An admin is deleting this whole term (semesterDeletions/{term})
-    function semesterBeingDeleted(term) {
-      let marker = /databases/$(database)/documents/semesterDeletions/$(term);
-      return term is string
-        && exists(marker)
-        && get(marker).data.status == 'in_progress';
-    }
+    // read-only otherwise: nobody edits or deletes them (panel revisions:
+    // no record editing, no semester deletion). Faculty may read the
+    // records of their own college (the `college` on their profile, which
+    // only an admin can change); their queries must filter on collegeLabel
+    // (see getTermStudents() in src/data/studentData.js).
 
     match /students/{studentRecordId} {
       // Policy Makers read every record so Custom Search can chart them;
       // the app never shows them the student table or the CSV export (see
-      // ExplorePage.vue). Seeing the stopped students listed still takes
-      // an admin's approval (OffSemAccessCard.vue on the Off Sem page).
+      // ExplorePage.vue) until an admin approves their access request.
       allow read: if hasRole(['admin', 'registrar', 'policy_maker', 'ictc'])
         || (hasRole(['faculty'])
             && resource.data.collegeLabel
@@ -173,16 +161,7 @@ service cloud.firestore {
         && request.resource.data.uploadedByUid == request.auth.uid
         && request.resource.data.uploadedAt == request.time;
 
-      // Marking a student stopped (missing from the next semester) or not,
-      // done after an upload or a semester deletion together with the term's
-      // summary (see src/services/stoppedStudentService.js)
-      allow update: if hasRole(['admin', 'ictc'])
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['stopped'])
-        && request.resource.data.stopped is bool;
-
-      // Only while an admin deletes the record's whole semester
-      allow delete: if isAdmin() && semesterBeingDeleted(resource.data.term);
+      allow update, delete: if false;
     }
 
     // Archive of records deleted before Manage Student Records was removed
@@ -193,35 +172,20 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // One marker per deleted term: 'in_progress' while its records are
-    // deleted, then 'done'. Kept afterwards; the activity log has who did it.
-    match /semesterDeletions/{term} {
-      allow read: if isAdmin();
-      allow create, update: if isAdmin()
-        && request.resource.data.term == term
-        && request.resource.data.status in ['in_progress', 'done']
-        && request.resource.data.updatedByUid == request.auth.uid
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
-    }
-
     // One summary per term (see src/utils/termSummary.js): the counts every
     // dashboard reads, so a page reads one document instead of every
-    // student. Written by ICTC's uploads in the same transaction as the
-    // records they add, and by the off sem recount after an upload or a
-    // semester deletion. Deleted only with its whole semester.
+    // student. Written only by ICTC's uploads, in the same transaction as
+    // the records they add. Never deleted.
     match /studentStats/{term} {
       allow read: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker',
                               'ictc']);
 
-      // A new term's summary comes with its first upload (ICTC only); later
-      // uploads, and the recount after an admin deletes a semester, adjust it
-      allow create: if hasRole(['ictc'])
-        && validStats(term);
-      allow update: if hasRole(['admin', 'ictc'])
+      // A new term's summary comes with its first upload; later uploads to
+      // the term add to it
+      allow create, update: if hasRole(['ictc'])
         && validStats(term);
 
-      allow delete: if isAdmin() && semesterBeingDeleted(term);
+      allow delete: if false;
     }
 
     function validStats(term) {
