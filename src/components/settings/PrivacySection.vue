@@ -131,7 +131,7 @@ const topics = [
     icon: 'inventory_2',
     title: 'What we collect',
     points: [
-      'Student records: student ID, name, sex, birthdate and age, college, department, program, year level, school year and semester, enrollment status (e.g. Shiftee), Regular or Irregular standing, GPA and CGPA, status at the end of the semester, graduation date, and home address (region, province, city or municipality, barangay).',
+      'Student records: student ID, name, sex, birthdate and age, college, department, program, year level, school year and semester, enrollment status (e.g. Shiftee), GPA and CGPA, status at the end of the semester, graduation date, and home address (region, province, city or municipality, barangay).',
       'Staff accounts: name, email, contact number, role, college, and sign-in dates.',
       'Activity logs: sign-ins, sign-outs, uploads, report exports, and changes to records and accounts.'
     ]

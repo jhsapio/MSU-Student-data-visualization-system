@@ -10,13 +10,12 @@
 //   yearLevel, collegeSlug, collegeLabel, collegeName, departmentSlug,
 //   departmentLabel, programSlug, programLabel, regionCode, regionName,
 //   divisionCode, divisionName, cityCode, cityName, barangayName, birthdate,
-//   gpa, cgpa, enrollmentStatus, attended, standing, endStatus, term, ... }
+//   gpa, cgpa, enrollmentStatus, attended, endStatus, term, ... }
 // `cityCode`/`cityName` are null when the student's home is a place with no
 // subdivisions directly under a region (e.g. an independent city).
-// Edits made on the Records page are saved to Firestore for every user (see
-// services/studentRecordService.js); deletions go through the admin approval
-// workflow, which moves an approved record out of `students` into the
-// admin-only `deletedStudents` archive.
+// Records are read-only: they come from ICTC's uploads as they are.
+// Records stored before the panel revisions may still carry a `standing`
+// (Regular/Irregular) field; nothing reads it any more.
 
 import { reactive } from 'vue'
 import {
@@ -242,11 +241,6 @@ export const STUDENT_STATUSES = [
     value: 'shiftee',
     label: 'Shiftee',
     matches: student => student.enrollmentStatus === 'Shiftee'
-  },
-  {
-    value: 'irregular',
-    label: 'Irregular',
-    matches: student => student.standing === 'Irregular'
   },
   {
     value: 'graduated',

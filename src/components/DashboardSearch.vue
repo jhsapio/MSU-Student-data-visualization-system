@@ -119,15 +119,14 @@ const CHARTS = [
   },
   {
     title: 'Student Status',
-    caption: 'Enrolled, graduated, shiftees, irregular',
+    caption: 'Enrolled, graduated, shiftees',
     icon: 'fact_check',
     keywords: [
       'status',
       'enrolled',
       'graduated',
       'graduates',
-      'shiftee',
-      'irregular'
+      'shiftee'
     ],
     card: 'card-status'
   },

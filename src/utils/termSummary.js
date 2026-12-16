@@ -8,7 +8,6 @@
 //   byYear:  { '1': { male, female }, ... },
 //   byAge:   { '19': { male, female }, ... },
 //   enrollmentStatus: { New, Continuing, ... },
-//   standing:  { Regular, Irregular },
 //   endStatus: { Completed, Stopped, LOA, Graduated },
 //   grades,                       // see emptyGrades()
 //   gradesByYear, gradesBySex, improved, // see emptyGradeDetail()
@@ -21,7 +20,7 @@
 //   barangays: { '<city or province code>|<barangay name>': count },
 //   stopped: { ...the same shape }  // see below
 // }
-// where counts = { total, male, female, byYear, byYearAge, standing }, and
+// where counts = { total, male, female, byYear, byYearAge }, and
 // byYearAge: { '1': [17–18, 19–20, 21–22, 23–24, 25+ counts], ... }.
 //
 // Summaries for the same term are added together with mergeSummaries(), so
@@ -59,7 +58,6 @@ const emptyCounts = () => ({
   female: 0,
   byYear: {},
   byYearAge: {},
-  standing: {},
   grades: emptyGrades()
 })
 
@@ -80,7 +78,6 @@ function addToCounts(counts, student) {
     ).fill(0))
     ages[ageGroupIndex(student.age)]++
   }
-  bump(counts.standing, student.standing)
   addGrades(counts.grades, student)
 }
 

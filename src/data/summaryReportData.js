@@ -32,7 +32,7 @@ const usesAddress = filters => !!filters.region
 export function summaryUnavailable(key, filters) {
   // Graduates are counted for the whole term only, not per program or sex
   if (key === 'graduates') return 'Needs individual student records'
-  // Enrollment status, standing, and end status are kept for the whole term
+  // Enrollment status and end status are kept for the whole term
   if (key === 'status' && (usesAddress(filters) || filters.college)) {
     return 'Not available with a college or address filter'
   }
@@ -260,7 +260,6 @@ export async function loadSummaryReport(filters) {
       ? null
       : {
           enrollmentStatus: countRows(summary?.enrollmentStatus),
-          standing: countRows(summary?.standing, ['Regular', 'Irregular']),
           endStatus: countRows(summary?.endStatus, END_STATUSES),
           retention: undefined
         },

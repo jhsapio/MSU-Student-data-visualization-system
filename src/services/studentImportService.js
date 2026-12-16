@@ -66,7 +66,6 @@ const HEADER_ALIASES = {
   region: ['region'],
   enrollmentStatus: ['enrollment status', 'status'],
   attended: ['attended', 'terms attended', 'semesters attended'],
-  standing: ['regular / irregular', 'regular irregular', 'academic standing'],
   endStatus: [
     'status at end of semester',
     'end of semester status',
@@ -237,21 +236,6 @@ function parseAttended(value) {
     summer: count(/(\d+)\s*-\s*(?:2nd\s+)?summer/g)
   }
   return attended.first || attended.second || attended.summer ? attended : null
-}
-
-// Regular = the year level matches the semesters attended (Summer not
-// counted); Irregular = lower than that, i.e. not on track to graduate on
-// time (back subjects, shifting, ...)
-const standingFromAttended = (yearLevel, attended) =>
-  yearLevel < Math.ceil((attended.first + attended.second) / 2)
-    ? 'Irregular'
-    : 'Regular'
-
-function parseStanding(value) {
-  const text = normalizeValue(value).toLowerCase()
-  if (text.startsWith('irreg')) return 'Irregular'
-  if (text.startsWith('reg')) return 'Regular'
-  return null
 }
 
 const ENROLLMENT_STATUSES = [
@@ -664,8 +648,6 @@ export async function transformStudentRows(rows) {
     const gpa = parseGpa('gpa', 'GPA')
     const cgpa = parseGpa('cgpa', 'CGPA')
 
-    // Regular/Irregular comes from the file when given, otherwise it's
-    // worked out from the Attended counts
     const warn = message =>
       issues.push({ row: rowNumber, studentId, type: 'warning', message })
     const attended = parseAttended(values.attended)
@@ -674,13 +656,6 @@ export async function transformStudentRows(rows) {
         `Attended "${values.attended}" could not be read; it was not imported`
       )
     }
-    const fileStanding = parseStanding(values.standing)
-    if (values.standing && !fileStanding) {
-      warn(`Regular / Irregular "${values.standing}" is not recognized`)
-    }
-    const standing =
-      fileStanding ??
-      (attended ? standingFromAttended(yearLevel, attended) : null)
     const enrollmentStatus = parseEnrollmentStatus(values.enrollmentStatus)
     if (values.enrollmentStatus && !enrollmentStatus) {
       warn(`Enrollment status "${values.enrollmentStatus}" is not recognized`)
@@ -739,7 +714,6 @@ export async function transformStudentRows(rows) {
       cgpa,
       enrollmentStatus: enrollmentStatus ?? values.enrollmentStatus,
       attended,
-      standing,
       endStatus,
       graduated: values.graduated,
       dateGraduated: dateGraduated || values.dateGraduated,

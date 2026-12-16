@@ -868,18 +868,6 @@ const statuses = computed(() => {
       ...withChange(values[s.key] ?? [0, 0])
     })),
     {
-      key: 'irregular',
-      label: 'Irregular',
-      ...withChange([
-        countOf(current.value, ['standing', 'Irregular']),
-        countOf(previous.value, ['standing', 'Irregular'])
-      ]),
-      color: '#7c3aed',
-      goodDirection: -1,
-      description:
-        'Year level lower than the semesters attended imply (not on track to graduate on time)'
-    },
-    {
       key: 'stopped',
       label: 'Off Sem',
       ...withChange([

@@ -386,7 +386,7 @@ const PARTS = [
   {
     key: 'status',
     label: 'Enrollment Status (Retention)',
-    note: () => 'Status, standing, end of semester, retention'
+    note: () => 'Status, end of semester, retention'
   },
   {
     key: 'graduates',
@@ -525,14 +525,6 @@ function buildSections(snapshot, wanted, source) {
         rows: status.enrollmentStatus
       },
       {
-        key: 'standing',
-        title: 'Regular and Irregular Students',
-        columnLabel: 'Standing',
-        chart: 'doughnut',
-        colors: STANDING_COLORS,
-        rows: status.standing
-      },
-      {
         key: 'endStatus',
         title: 'Students by Status at End of Semester',
         columnLabel: 'Status',
@@ -557,8 +549,6 @@ function buildSections(snapshot, wanted, source) {
   }
   return sections
 }
-
-const STANDING_COLORS = ['#800000', '#d97706']
 
 // Of the students expected back next semester (not graduated, not on LOA,
 // not in their program's last semester; the same rule as Off Sem), how
@@ -642,10 +632,6 @@ async function recordStatus(snapshot, students) {
   const expected = await countExpectedToReturn(students, snapshot.term)
   return {
     enrollmentStatus: countBy(students, student => student.enrollmentStatus),
-    standing: countBy(students, student => student.standing, [
-      'Regular',
-      'Irregular'
-    ]),
     endStatus: countBy(students, endStatusOf, END_STATUSES),
     retention:
       expected === null ? null : { returned: expected - offSem, offSem }

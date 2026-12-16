@@ -454,7 +454,6 @@ const optionalLabels = [
   'Middle name',
   'Barangay / City / Province',
   'Enrollment status',
-  'Regular / Irregular',
   'End-of-semester status',
   'Graduated',
   'GPA / CGPA'
