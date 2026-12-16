@@ -44,8 +44,6 @@ export const PERMISSIONS = {
   // Upload Data page: import student records, no approval needed. Only ICTC,
   // which supplies the files (panel revision: uploads come from ICTC)
   uploadData: ['ictc'],
-  // Admin Panel: the uploaded semesters, and deleting a whole semester
-  manageSemesters: ['admin'],
   // Admin Panel: users and pending account requests
   manageUsers: ['admin'],
   // Admin Panel: activity logs
@@ -59,7 +57,6 @@ export const PERMISSIONS = {
 // Settings → Admin Panel is shown to anyone holding at least one of these
 export const ADMIN_PANEL_PERMISSIONS = [
   'manageUsers',
-  'manageSemesters',
   'approveStudentAccess',
   'viewActivityLogs'
 ]

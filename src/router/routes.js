@@ -196,15 +196,6 @@ const routes = [
         }
       },
       {
-        path: 'admin/semesters',
-        name: 'admin-semesters',
-        component: () => import('../pages/admin/SemestersPage.vue'),
-        meta: {
-          permission: 'manageSemesters',
-          backTo: { name: 'settings', query: { section: 'admin' } }
-        }
-      },
-      {
         path: 'admin/access-requests',
         name: 'admin-access-requests',
         component: () => import('../pages/admin/AccessRequestsPage.vue'),

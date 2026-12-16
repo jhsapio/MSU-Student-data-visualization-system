@@ -46,7 +46,6 @@ import { db } from '../../firebase/config.js'
 import { listPendingRequests } from '../../services/userService.js'
 import { countActivityLogs } from '../../services/activityLogService.js'
 import { listAccessRequests } from '../../services/studentAccessService.js'
-import { listTermSummaries } from '../../services/studentStatsService.js'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -55,7 +54,6 @@ const totalUsers = ref(0)
 const pendingCount = ref(0)
 const logsCount = ref(0)
 const accessCount = ref(0)
-const semesterCount = ref(0)
 
 // Each card is shown only to roles that can open its page
 const cards = computed(() =>
@@ -84,16 +82,6 @@ const allCards = computed(() => [
     permission: 'manageUsers'
   },
   {
-    label: 'Semesters Uploaded',
-    count: semesterCount.value,
-    caption: 'Semesters with student data; delete one to re-upload it.',
-    action: 'View semesters',
-    icon: 'event_note',
-    iconClass: 'icon--semesters',
-    route: 'admin-semesters',
-    permission: 'manageSemesters'
-  },
-  {
     label: 'Access Requests',
     count: accessCount.value,
     caption: 'Policy Makers asking to see student records.',
@@ -117,20 +105,14 @@ const allCards = computed(() => [
 
 async function loadCounts() {
   try {
-    const [
-      usersSnapshot,
-      pendingRequests,
-      accessRequests,
-      logCount,
-      termSummaries
-    ] = await Promise.all([
-      getDocs(collection(db, 'users')),
-      listPendingRequests(),
-      // Counts must still load if these rules aren't published yet
-      listAccessRequests().catch(() => []),
-      countActivityLogs(),
-      listTermSummaries().catch(() => [])
-    ])
+    const [usersSnapshot, pendingRequests, accessRequests, logCount] =
+      await Promise.all([
+        getDocs(collection(db, 'users')),
+        listPendingRequests(),
+        // Counts must still load if these rules aren't published yet
+        listAccessRequests().catch(() => []),
+        countActivityLogs()
+      ])
     // Pending and rejected requests aren't users yet
     totalUsers.value = usersSnapshot.docs.filter(userDoc => {
       const user = userDoc.data()
@@ -141,7 +123,6 @@ async function loadCounts() {
       request => request.status === 'pending'
     ).length
     logsCount.value = logCount
-    semesterCount.value = termSummaries.length
   } catch (error) {
     console.error('Loading admin counts failed:', error)
   } finally {
@@ -194,10 +175,4 @@ onMounted(loadCounts)
   background: #fdf6e3;
   color: #8a6d00;
 }
-
-.icon--semesters {
-  background: #e8eefc;
-  color: #1d4ed8;
-}
-
 </style>
