@@ -390,7 +390,7 @@ const PARTS = [
   },
   {
     key: 'graduates',
-    label: 'Graduates',
+    label: 'Graduating Students',
     note: () => 'Per program, male and female'
   }
 ]
@@ -539,12 +539,13 @@ function buildSections(snapshot, wanted, source) {
       rows.reduce((total, row) => total + row.values[index], 0)
     sections.push({
       key: 'graduates',
-      title: 'Graduates by Program',
+      title: 'Graduating Students by Program',
       columnLabel: 'Program',
       columns: ['College', 'Male', 'Female', 'Total'],
       rows,
       totalRow: rows.length ? ['', sum(1), sum(2), sum(3)] : null,
-      emptyNote: 'None of these students graduated this term.'
+      emptyNote:
+        "None of these students are in the 2nd semester of their program's final year."
     })
   }
   return sections
@@ -638,12 +639,13 @@ async function recordStatus(snapshot, students) {
   }
 }
 
-// Graduates per program, by college then most graduates first:
+// Graduating students per program (see src/utils/graduating.js), by college
+// then most first:
 // [{ id, label: program, values: [college, male, female, total] }]
 function graduateRows(students) {
   const groups = new Map()
   for (const student of students) {
-    if (endStatusOf(student) !== 'Graduated') continue
+    if (student.graduating !== true) continue
     const id = `${student.collegeLabel}|${student.programSlug}`
     let group = groups.get(id)
     if (!group) {

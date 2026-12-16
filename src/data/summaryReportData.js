@@ -30,7 +30,7 @@ const usesAddress = filters => !!filters.region
 
 // Report parts the summaries can't provide for these filters, with why
 export function summaryUnavailable(key, filters) {
-  // Graduates are counted for the whole term only, not per program or sex
+  // Graduating students are listed from the individual records
   if (key === 'graduates') return 'Needs individual student records'
   // Enrollment status and end status are kept for the whole term
   if (key === 'status' && (usesAddress(filters) || filters.college)) {

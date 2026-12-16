@@ -129,7 +129,11 @@ const PRESETS = [
     icon: 'school',
     filters: { sex: 'Female', yearLevel: 1 }
   },
-  { label: 'Graduating 4th years', icon: 'stairs', filters: { yearLevel: 4 } },
+  {
+    label: 'Graduating students',
+    icon: 'stairs',
+    filters: { status: 'graduating' }
+  },
   { label: 'Aged 25 and older', icon: 'cake', filters: { ageMin: 25 } },
   {
     label: 'From Lanao del Sur',

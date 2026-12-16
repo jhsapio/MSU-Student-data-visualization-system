@@ -33,6 +33,7 @@ import { YEAR_LEVELS } from './collegeData'
 import { getUploadedTerms } from '../services/studentStatsService.js'
 import { studentDocumentId } from '../services/studentRecordService.js'
 import { previousTermKey } from '../services/stoppedStudentService.js'
+import { markGraduating } from '../utils/graduating.js'
 
 export const SEXES = ['Male', 'Female']
 export { YEAR_LEVELS }
@@ -138,10 +139,13 @@ function getTermStudents(termKey) {
     const request = getDocs(
       query(collection(db, STUDENTS), ...constraints)
     ).then(snapshot =>
-      snapshot.docs.map(record => {
-        const data = record.data()
-        return { ...data, id: data.studentId ?? record.id, docId: record.id }
-      })
+      markGraduating(
+        snapshot.docs.map(record => {
+          const data = record.data()
+          return { ...data, id: data.studentId ?? record.id, docId: record.id }
+        }),
+        termKey
+      )
     )
     request.catch(() => studentsByTerm.delete(cacheKey))
     studentsByTerm.set(cacheKey, request)
@@ -234,8 +238,9 @@ export const endStatusOf = student =>
   student.endStatus || student.semesterStatus || null
 
 // Student statuses from the dashboard's Student Status card, matched the
-// same way its counts are (see src/utils/termSummary.js). Graduated means
-// graduated at the end of the filtered term.
+// same way its counts are (see src/utils/termSummary.js). Graduating means
+// enrolled in the 2nd semester of their program's final year (see
+// src/utils/graduating.js).
 export const STUDENT_STATUSES = [
   {
     value: 'shiftee',
@@ -243,9 +248,9 @@ export const STUDENT_STATUSES = [
     matches: student => student.enrollmentStatus === 'Shiftee'
   },
   {
-    value: 'graduated',
-    label: 'Graduated',
-    matches: student => student.endStatus === 'Graduated'
+    value: 'graduating',
+    label: 'Graduating',
+    matches: student => student.graduating === true
   },
   // Off sem in the filtered term: enrolled the semester before but missing
   // from this one (see stoppedStudentService.js). Matched on the previous

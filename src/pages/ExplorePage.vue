@@ -358,13 +358,11 @@ const academicUnit = computed(() => {
 
 const description = computed(() => {
   const { sex, yearLevel, status, ageMin, ageMax } = filters.value
-  const graduated = status === 'graduated'
   const parts = [
-    status && !graduated ? status : null,
+    status,
     sex?.toLowerCase(),
     yearLevel ? YEAR_LEVELS[yearLevel - 1].toLowerCase() : null,
-    total.value === 1 ? 'student' : 'students',
-    graduated ? 'who graduated at the end of the term' : null
+    total.value === 1 ? 'student' : 'students'
   ]
   if (ageMin != null && ageMax != null) {
     parts.push(
