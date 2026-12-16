@@ -659,7 +659,6 @@ import { studentStatus } from '../data/statusData'
 import { CORE_AGE_RANGE, getAgeStats } from '../data/ageData'
 import { GPA_RANGES } from '../data/gpaData'
 import { listTermSummaries } from '../services/studentStatsService'
-import { previousTermKey } from '../services/stoppedStudentService'
 import { countGraduating } from '../utils/graduating'
 import {
   ageGroupsFromSummary,
@@ -838,9 +837,6 @@ const asOfLabel = computed(() => {
 //   compared with the same semester a year before (a 1st semester has none)
 const countOf = (summary, path) =>
   path.reduce((value, key) => value?.[key], summary) ?? 0
-// - stopped (Off Sem): students enrolled in the semester before who are
-//   missing from this one; their records (and the `stopped` count) belong to
-//   that semester's summary, as on the Off Sem Students page
 const summaryFor = key => summaries.value.find(s => s.key === key) ?? null
 // The same semester a year before: '2026-2' → '2025-2'
 const yearBeforeKey = term => {
@@ -848,8 +844,6 @@ const yearBeforeKey = term => {
   const [year, semester] = term.split('-')
   return `${Number(year) - 1}-${semester}`
 }
-const offSemCount = term =>
-  term ? countOf(summaryFor(previousTermKey(term)), ['stopped', 'total']) : 0
 const statuses = computed(() => {
   const values = {
     enrolled: [current.value.total ?? 0, previous.value?.total ?? 0],
@@ -870,24 +864,10 @@ const statuses = computed(() => {
     value,
     previous: previous.value ? before : value
   })
-  return [
-    ...studentStatus.map(s => ({
-      ...s,
-      ...withChange(values[s.key] ?? [0, 0])
-    })),
-    {
-      key: 'stopped',
-      label: 'Off Sem',
-      ...withChange([
-        offSemCount(selectedTerm.value),
-        offSemCount(previous.value?.key)
-      ]),
-      color: '#dc2626',
-      goodDirection: -1,
-      description:
-        'Enrolled last semester but missing from this one (not graduated or on LOA)'
-    }
-  ]
+  return studentStatus.map(s => ({
+    ...s,
+    ...withChange(values[s.key] ?? [0, 0])
+  }))
 })
 const statusTiles = computed(() =>
   statuses.value.map(s => ({ ...s, delta: s.value - s.previous }))
