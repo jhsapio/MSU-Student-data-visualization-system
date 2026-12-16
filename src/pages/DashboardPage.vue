@@ -70,6 +70,7 @@
         <template v-if="authStore.can('uploadData')">
           Upload a file on <strong>Upload Data</strong> to fill the dashboard.
         </template>
+        <template v-else>ICTC uploads the student data files.</template>
       </template>
       <template v-if="!loadError && authStore.can('uploadData')" #action>
         <q-btn flat no-caps color="maroon" label="Upload Data" to="/upload" />

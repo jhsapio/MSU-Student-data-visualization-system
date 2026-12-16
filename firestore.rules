@@ -16,11 +16,12 @@ rules_version = '2';
 //   them; nobody can edit or delete one.
 // - studentDeleteRequests: Registrar Staff ask for a student-record deletion
 //   and an admin approves or rejects it. Admins and Registrar Staff only.
-// - students: imported records. Admins, Registrar Staff, and ICTC add them
-//   by uploading; Admins and Registrar Staff edit them. A record is deleted only by an approved deletion, which moves it
-//   to deletedStudents in the same transaction.
-// - deletedStudents: the archive of deleted records; Admins and Registrar
-//   Staff read it, and nobody changes or removes an entry.
+// - students: imported records. Only ICTC add them, by uploading; Admins and
+//   Registrar Staff edit them. A record is deleted only by an approved
+//   deletion, which moves it to deletedStudents in the same transaction.
+// - deletedStudents: the archive of deleted records; Admins, Registrar
+//   Staff, and ICTC (so uploads skip deleted students) read it, and nobody
+//   changes or removes an entry.
 // - studentStats: one summary of counts per term, written on import, edit,
 //   and approved deletion, and read by every dashboard.
 // - semesterDeletions: an admin deleting a whole semester for good (see
@@ -214,7 +215,7 @@ service cloud.firestore {
             && resource.data.collegeLabel
                == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.college);
 
-      allow create: if hasRole(['admin', 'registrar', 'ictc'])
+      allow create: if hasRole(['ictc'])
         && request.resource.data.studentId is string
         && request.resource.data.term is string
         && request.resource.data.firstName is string
@@ -309,9 +310,9 @@ service cloud.firestore {
       allow read: if hasRole(['admin', 'registrar', 'faculty', 'policy_maker',
                               'ictc']);
 
-      // A new term's summary comes with its first upload; later uploads
-      // and Registrar Staff edits adjust it
-      allow create: if hasRole(['admin', 'registrar', 'ictc'])
+      // A new term's summary comes with its first upload (ICTC only); later
+      // uploads and Admin or Registrar Staff edits adjust it
+      allow create: if hasRole(['ictc'])
         && validStats(term);
       allow update: if hasRole(['admin', 'registrar', 'ictc'])
         && validStats(term);

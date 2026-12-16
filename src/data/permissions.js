@@ -1,12 +1,12 @@
 // What each role can do, in one place. Based on the capstone paper's use
 // cases (Fig 3.11–3.15), Table 3.1, and Hierarchical Features:
-// - Registrar Staff upload and manage student data, but don't manage users
+// - Registrar Staff manage student data, but don't manage users
 // - Faculty and Policy Makers view dashboards and reports
 // - Policy Makers see totals only, not individual student records, until an
 //   admin approves their access request: then for 24 hours they see the student tables
 //   (Custom Search, Off Sem Students, Address lists), without export
-// - ICTC upload student data
-//   and view the records, but don't see any dashboard, chart, or report
+// - ICTC are the only ones who upload student data; they also view the
+//   records, but don't see any dashboard, chart, or report
 // Use authStore.can('<permission>') in pages, the sidebar, and the router.
 //
 // firestore.rules enforces the same matrix on the server (rules can't import
@@ -40,8 +40,9 @@ export const PERMISSIONS = {
   // Records page (students per college). Editing there takes
   // manageStudentRecords; ICTC only view.
   viewRecordsPage: ['admin', 'registrar', 'ictc'],
-  // Upload Data page: import student records, no approval needed
-  uploadData: ['admin', 'registrar', 'ictc'],
+  // Upload Data page: import student records, no approval needed. Only ICTC,
+  // which supplies the files (panel revision: uploads come from ICTC)
+  uploadData: ['ictc'],
   // Add and edit student records (Records page). Deleting one asks an admin
   // for approval first when the user is Registrar Staff.
   manageStudentRecords: ['admin', 'registrar'],
