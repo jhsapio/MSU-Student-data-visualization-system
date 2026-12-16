@@ -254,14 +254,12 @@ export async function loadSummaryReport(filters) {
       gpa: gradeRows(node, 'gpa'),
       cgpa: gradeRows(node, 'cgpa')
     },
-    // The whole term's counts (see summaryUnavailable()); retention needs
-    // each student's program and year, which the summary doesn't keep
+    // The whole term's counts (see summaryUnavailable())
     status: filters.college
       ? null
       : {
           enrollmentStatus: countRows(summary?.enrollmentStatus),
-          endStatus: countRows(summary?.endStatus, END_STATUSES),
-          retention: undefined
+          endStatus: countRows(summary?.endStatus, END_STATUSES)
         },
     graduates: [],
     names: {}

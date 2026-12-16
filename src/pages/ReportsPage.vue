@@ -20,11 +20,7 @@
             >Which students to include</span
           >
         </div>
-        <StudentFilterForm
-          v-model="filters"
-          :summary-only="summaryOnly"
-          hide-stopped
-        />
+        <StudentFilterForm v-model="filters" :summary-only="summaryOnly" />
         <ActiveFilterChips v-model="filters" class="q-mt-md" />
       </q-card-section>
     </q-card>
@@ -278,7 +274,6 @@ import {
   queryStudents,
   countByTerm
 } from '../data/studentData'
-import { countExpectedToReturn } from '../services/stoppedStudentService.js'
 import {
   breakdown,
   topWithOthers,
@@ -385,8 +380,8 @@ const PARTS = [
   },
   {
     key: 'status',
-    label: 'Enrollment Status (Retention)',
-    note: () => 'Status, end of semester, retention'
+    label: 'Enrollment Status',
+    note: () => 'Enrollment status and status at end of semester'
   },
   {
     key: 'graduates',
@@ -529,8 +524,7 @@ function buildSections(snapshot, wanted, source) {
         title: 'Students by Status at End of Semester',
         columnLabel: 'Status',
         rows: status.endStatus
-      },
-      retentionSection(snapshot, status.retention)
+      }
     )
   }
   if (has('graduates')) {
@@ -549,61 +543,6 @@ function buildSections(snapshot, wanted, source) {
     })
   }
   return sections
-}
-
-// Of the students expected back next semester (not graduated, not on LOA,
-// not in their program's last semester; the same rule as Off Sem), how
-// many enrolled again. `retention` is { returned, offSem }, null while the
-// next semester isn't uploaded, or undefined when the source can't tell
-// (the summary report).
-function retentionSection(snapshot, retention) {
-  const section = {
-    key: 'retention',
-    title: 'Retention to the Next Semester',
-    columnLabel: 'Students',
-    columns: ['Count']
-  }
-  if (retention === undefined) {
-    return { ...section, pending: 'It needs the individual student records.' }
-  }
-  if (snapshot.status) {
-    return {
-      ...section,
-      pending:
-        'Not available with a Status filter. Clear the Status filter to see it.'
-    }
-  }
-  if (retention === null) {
-    return {
-      ...section,
-      pending: 'Available once the next semester’s records are uploaded.'
-    }
-  }
-  const { returned, offSem } = retention
-  const expected = returned + offSem
-  return {
-    ...section,
-    rows: [
-      {
-        id: 'expected',
-        label: 'Expected back next semester',
-        values: [expected]
-      },
-      { id: 'returned', label: 'Enrolled next semester', values: [returned] },
-      {
-        id: 'offSem',
-        label: 'Did not enroll (off sem)',
-        values: [offSem]
-      },
-      {
-        id: 'rate',
-        label: 'Retention rate',
-        values: [
-          expected ? `${((returned / expected) * 100).toFixed(1)}%` : '—'
-        ]
-      }
-    ]
-  }
 }
 
 // Rows { id, label, total } counting `students` by `value(student)`: the
@@ -627,15 +566,10 @@ function countBy(students, value, order = []) {
 }
 
 // The enrollment status part from the individual records
-async function recordStatus(snapshot, students) {
-  // `students` includes those who went off sem after the term (`stopped`)
-  const offSem = students.filter(student => student.stopped === true).length
-  const expected = await countExpectedToReturn(students, snapshot.term)
+function recordStatus(students) {
   return {
     enrollmentStatus: countBy(students, student => student.enrollmentStatus),
-    endStatus: countBy(students, endStatusOf, END_STATUSES),
-    retention:
-      expected === null ? null : { returned: expected - offSem, offSem }
+    endStatus: countBy(students, endStatusOf, END_STATUSES)
   }
 }
 
@@ -724,9 +658,7 @@ async function loadRecordSource(snapshot, wanted) {
     wanted.includes('trend') ? countByTerm(snapshot) : []
   ])
   const count = sex => students.filter(student => student.sex === sex).length
-  const status = wanted.includes('status')
-    ? await recordStatus(snapshot, students)
-    : null
+  const status = wanted.includes('status') ? recordStatus(students) : null
   return {
     status,
     graduates: wanted.includes('graduates') ? graduateRows(students) : [],
