@@ -1,5 +1,4 @@
-// The student table's columns on Custom Search and the Off Sem Students
-// page. `getTerm` returns the filtered term, shown for records that don't
+// The student table's columns on Custom Search. `getTerm` returns the filtered term, shown for records that don't
 // carry their own school year or semester.
 import { yearLevelLabel } from './studentExport'
 import { endStatusOf } from './studentData'
