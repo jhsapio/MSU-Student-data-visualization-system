@@ -32,7 +32,7 @@ import { useTermStore } from '../stores/termStore.js'
 import { YEAR_LEVELS } from './collegeData'
 import { getUploadedTerms } from '../services/studentStatsService.js'
 import { studentDocumentId } from '../services/studentRecordService.js'
-import { previousTermKey } from '../services/stoppedStudentService.js'
+import { previousTermKey } from '../utils/terms.js'
 import { markGraduating } from '../utils/graduating.js'
 
 export const SEXES = ['Male', 'Female']
@@ -178,9 +178,6 @@ const studentRecordKey = (termKey, studentId) =>
 // All active students enrolled in a term. Generated records are cached.
 // Records whose deletion an admin approved are no longer in `students`; the
 // browser-local list below only keeps deletions made before that workflow.
-// Students who went off sem after the term (`stopped`, see
-// stoppedStudentService.js) were enrolled in it, so they are included, as
-// they are in the term's summary.
 export async function getStudents(termKey = null) {
   if (!termKey) {
     await loadTerms()
@@ -225,9 +222,6 @@ export async function getPreviousPrograms(students, term) {
 }
 
 // ---- Filtering ----
-// The status value of off sem students (stored as `stopped: true`)
-export const OFF_SEM_STATUS = 'stopped'
-
 // The values of `endStatus` (Status at End of Semester), as the upload saves
 // them (a file's "Dropped" becomes Stopped). The dashboards count them.
 export const END_STATUSES = ['Completed', 'Graduated', 'LOA', 'Stopped']
@@ -251,16 +245,6 @@ export const STUDENT_STATUSES = [
     value: 'graduating',
     label: 'Graduating',
     matches: student => student.graduating === true
-  },
-  // Off sem in the filtered term: enrolled the semester before but missing
-  // from this one (see stoppedStudentService.js). Matched on the previous
-  // term's records, which carry the flag (see studentsFor()). Choosing it on
-  // Custom Search opens the Off Sem Students page, the only place that
-  // lists them.
-  {
-    value: OFF_SEM_STATUS,
-    label: 'Off Sem',
-    matches: student => student.stopped === true
   }
 ]
 
@@ -321,19 +305,8 @@ export const matchesFilters = (student, filters) =>
   (!filters.division || student.divisionCode === filters.division) &&
   (!filters.city || student.cityCode === filters.city)
 
-// A term's off sem students are the previous term's records flagged
-// `stopped`: they were enrolled there and missed this term
-async function studentsFor(termKey, filters) {
-  if (filters.status !== OFF_SEM_STATUS) return getStudents(termKey)
-  if (!termKey) {
-    await loadTerms()
-    termKey = CURRENT_TERM
-  }
-  return termKey ? getStudents(previousTermKey(termKey)) : []
-}
-
 export async function queryStudents(filters) {
-  const students = await studentsFor(filters.term, filters)
+  const students = await getStudents(filters.term)
   return students.filter(student => matchesFilters(student, filters))
 }
 
@@ -343,7 +316,7 @@ export async function countByTerm(filters) {
   await loadTerms()
   const counts = await Promise.all(
     TERMS.map(async term => {
-      const students = await studentsFor(term.key, filters)
+      const students = await getStudents(term.key)
       return students.filter(student => matchesFilters(student, filters)).length
     })
   )
@@ -389,8 +362,3 @@ export function filtersToQuery(filters) {
   }
   return query
 }
-
-// The Off Sem Students page's URL query: the filters without the status,
-// which is always Off Sem there
-export const offSemQuery = filters =>
-  filtersToQuery({ ...filters, status: null })
