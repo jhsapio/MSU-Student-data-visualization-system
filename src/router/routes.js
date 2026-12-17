@@ -82,24 +82,7 @@ const routes = [
         path: 'explore',
         name: 'explore',
         component: () => import('../pages/ExplorePage.vue'),
-        meta: { permission: 'viewDashboards' },
-        // Status: Off Sem has its own page; links with it go there
-        beforeEnter: to => {
-          if (to.query.status !== 'stopped') return true
-          const query = { ...to.query }
-          delete query.status
-          return { name: 'off-sem', query }
-        }
-      },
-      {
-        // Off sem students (missing from the next semester). Not in the
-        // sidebar: Custom Search opens it when Status: Off Sem is chosen.
-        // Every role but ICTC; Policy Makers see the list only once an admin
-        // approves their request (see OffSemPage.vue).
-        path: 'off-sem',
-        name: 'off-sem',
-        component: () => import('../pages/OffSemPage.vue'),
-        meta: { permission: 'viewDashboards', backTo: { name: 'explore' } }
+        meta: { permission: 'viewDashboards' }
       },
       {
         path: 'age-distribution',
@@ -192,24 +175,6 @@ const routes = [
         component: () => import('../pages/admin/PendingRequestsPage.vue'),
         meta: {
           permission: 'manageUsers',
-          backTo: { name: 'settings', query: { section: 'admin' } }
-        }
-      },
-      {
-        path: 'admin/delete-requests',
-        name: 'admin-delete-requests',
-        component: () => import('../pages/admin/DeleteRequestsPage.vue'),
-        meta: {
-          permission: 'approveStudentDeletions',
-          backTo: { name: 'settings', query: { section: 'admin' } }
-        }
-      },
-      {
-        path: 'admin/semesters',
-        name: 'admin-semesters',
-        component: () => import('../pages/admin/SemestersPage.vue'),
-        meta: {
-          permission: 'manageSemesters',
           backTo: { name: 'settings', query: { section: 'admin' } }
         }
       },

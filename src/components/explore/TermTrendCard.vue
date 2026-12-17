@@ -44,7 +44,7 @@
 
 <script setup>
 // Columns of how many students match the filters in each term, within a
-// chosen span of terms. Used by Custom Search and the Off Sem Students page.
+// chosen span of terms, on Custom Search.
 import { computed } from 'vue'
 import { TERM_SPANS, lastTerms, shortTermLabel } from '../../utils/termSpan'
 

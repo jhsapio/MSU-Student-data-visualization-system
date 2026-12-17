@@ -238,17 +238,10 @@ const props = defineProps({
   // can't filter by gender, year level, status, or age. So the Student
   // filters are hidden, and choosing a college clears the address and
   // vice versa.
-  summaryOnly: { type: Boolean, default: false },
-  // Off sem students have their own page, opened from Custom Search
-  // (Reports hides the status)
-  hideStopped: { type: Boolean, default: false }
+  summaryOnly: { type: Boolean, default: false }
 })
 
-const statusOptions = computed(() =>
-  props.hideStopped
-    ? STUDENT_STATUSES.filter(status => status.value !== 'stopped')
-    : STUDENT_STATUSES
-)
+const statusOptions = STUDENT_STATUSES
 const emit = defineEmits(['update:modelValue'])
 
 const NO_ACADEMIC = { college: null, department: null, program: null }

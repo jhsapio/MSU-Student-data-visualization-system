@@ -189,14 +189,12 @@ import {
   getProgramSlug
 } from '../data/collegeData'
 import {
-  OFF_SEM_STATUS,
   countByTerm,
   createFilters,
   filtersFromQuery,
   filtersToQuery,
   getPreviousPrograms,
   getStudents,
-  offSemQuery,
   queryStudents,
   hasChosenFilters,
   TERMS,
@@ -242,16 +240,7 @@ const queryWithSpan = (filterQuery, value) =>
     ? filterQuery
     : { ...filterQuery, span: String(value) }
 
-// Status: Off Sem opens the Off Sem Students page with the same filters
-// (a link with it in the URL is redirected in router/routes.js)
 function setFilters(next) {
-  if (next.status === OFF_SEM_STATUS) {
-    router.push({
-      name: 'off-sem',
-      query: queryWithSpan(offSemQuery(next), span.value)
-    })
-    return
-  }
   router.replace({ query: queryWithSpan(filtersToQuery(next), span.value) })
 }
 
@@ -358,13 +347,11 @@ const academicUnit = computed(() => {
 
 const description = computed(() => {
   const { sex, yearLevel, status, ageMin, ageMax } = filters.value
-  const graduated = status === 'graduated'
   const parts = [
-    status && !graduated ? status : null,
+    status,
     sex?.toLowerCase(),
     yearLevel ? YEAR_LEVELS[yearLevel - 1].toLowerCase() : null,
-    total.value === 1 ? 'student' : 'students',
-    graduated ? 'who graduated at the end of the term' : null
+    total.value === 1 ? 'student' : 'students'
   ]
   if (ageMin != null && ageMax != null) {
     parts.push(

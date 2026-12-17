@@ -3,8 +3,8 @@
 // ACCESS_HOURS (24) after an admin approves their access request
 // (studentAccessRequests/{uid}, see services/studentAccessService.js), then
 // the tables are hidden again until they ask and are approved again. One
-// approval unlocks every student table: Custom Search, Off Sem Students,
-// and the Address pages' lists.
+// approval unlocks every student table: Custom Search and the Address
+// pages' lists.
 //
 // An app-level gate: firestore.rules already lets Policy Makers read every
 // `students` record (Custom Search charts them).

@@ -30,9 +30,9 @@ const usesAddress = filters => !!filters.region
 
 // Report parts the summaries can't provide for these filters, with why
 export function summaryUnavailable(key, filters) {
-  // Graduates are counted for the whole term only, not per program or sex
+  // Graduating students are listed from the individual records
   if (key === 'graduates') return 'Needs individual student records'
-  // Enrollment status, standing, and end status are kept for the whole term
+  // Enrollment status and end status are kept for the whole term
   if (key === 'status' && (usesAddress(filters) || filters.college)) {
     return 'Not available with a college or address filter'
   }
@@ -254,15 +254,12 @@ export async function loadSummaryReport(filters) {
       gpa: gradeRows(node, 'gpa'),
       cgpa: gradeRows(node, 'cgpa')
     },
-    // The whole term's counts (see summaryUnavailable()); retention needs
-    // each student's program and year, which the summary doesn't keep
+    // The whole term's counts (see summaryUnavailable())
     status: filters.college
       ? null
       : {
           enrollmentStatus: countRows(summary?.enrollmentStatus),
-          standing: countRows(summary?.standing, ['Regular', 'Irregular']),
-          endStatus: countRows(summary?.endStatus, END_STATUSES),
-          retention: undefined
+          endStatus: countRows(summary?.endStatus, END_STATUSES)
         },
     graduates: [],
     names: {}

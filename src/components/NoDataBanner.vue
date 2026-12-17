@@ -22,6 +22,7 @@
       <template v-if="canUpload">
         Upload a file on <strong>Upload Data</strong> to fill it in.
       </template>
+      <template v-else>ICTC uploads the student data files.</template>
     </template>
     <template v-if="!error && canUpload" #action>
       <q-btn flat no-caps color="maroon" label="Upload Data" to="/upload" />

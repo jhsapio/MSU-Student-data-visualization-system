@@ -18,8 +18,6 @@ import {
 } from '../utils/termSummary.js'
 import { clearStatsCache } from './studentStatsService.js'
 import { studentDocumentId } from './studentRecordService.js'
-import { DELETED_STUDENTS } from './studentDeletionService.js'
-import { recountAfterUpload } from './stoppedStudentService.js'
 import { clearStudentCache } from '../data/studentData.js'
 import {
   colleges,
@@ -30,6 +28,9 @@ import {
 import { getSearchIndex } from '../data/psgc.js'
 
 const STUDENTS = 'students'
+// Records deleted before Manage Student Records was removed. Uploads skip
+// them so a deleted student doesn't come back.
+const DELETED_STUDENTS = 'deletedStudents'
 const STUDENT_STATS = 'studentStats'
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 // Students written per transaction, leaving room under Firestore's
@@ -64,7 +65,6 @@ const HEADER_ALIASES = {
   region: ['region'],
   enrollmentStatus: ['enrollment status', 'status'],
   attended: ['attended', 'terms attended', 'semesters attended'],
-  standing: ['regular / irregular', 'regular irregular', 'academic standing'],
   endStatus: [
     'status at end of semester',
     'end of semester status',
@@ -237,21 +237,6 @@ function parseAttended(value) {
   return attended.first || attended.second || attended.summer ? attended : null
 }
 
-// Regular = the year level matches the semesters attended (Summer not
-// counted); Irregular = lower than that, i.e. not on track to graduate on
-// time (back subjects, shifting, ...)
-const standingFromAttended = (yearLevel, attended) =>
-  yearLevel < Math.ceil((attended.first + attended.second) / 2)
-    ? 'Irregular'
-    : 'Regular'
-
-function parseStanding(value) {
-  const text = normalizeValue(value).toLowerCase()
-  if (text.startsWith('irreg')) return 'Irregular'
-  if (text.startsWith('reg')) return 'Regular'
-  return null
-}
-
 const ENROLLMENT_STATUSES = [
   'New',
   'Continuing',
@@ -268,10 +253,9 @@ function parseEnrollmentStatus(value) {
   )
 }
 
-// What happened at the end of the term. LOA = off-sem (skips the next term
-// and comes back); Stopped (also read from "Dropped") = didn't continue.
-// Whether a student is counted as stopped comes from the next semester's
-// records, not this column (see stoppedStudentService.js).
+// What happened at the end of the term, as the file says: LOA = on leave
+// (skips the next term and comes back); Stopped (also read from "Dropped")
+// = didn't continue.
 function parseEndStatus(value) {
   const text = normalizeValue(value).toLowerCase()
   if (!text) return null
@@ -662,8 +646,6 @@ export async function transformStudentRows(rows) {
     const gpa = parseGpa('gpa', 'GPA')
     const cgpa = parseGpa('cgpa', 'CGPA')
 
-    // Regular/Irregular comes from the file when given, otherwise it's
-    // worked out from the Attended counts
     const warn = message =>
       issues.push({ row: rowNumber, studentId, type: 'warning', message })
     const attended = parseAttended(values.attended)
@@ -672,13 +654,6 @@ export async function transformStudentRows(rows) {
         `Attended "${values.attended}" could not be read; it was not imported`
       )
     }
-    const fileStanding = parseStanding(values.standing)
-    if (values.standing && !fileStanding) {
-      warn(`Regular / Irregular "${values.standing}" is not recognized`)
-    }
-    const standing =
-      fileStanding ??
-      (attended ? standingFromAttended(yearLevel, attended) : null)
     const enrollmentStatus = parseEnrollmentStatus(values.enrollmentStatus)
     if (values.enrollmentStatus && !enrollmentStatus) {
       warn(`Enrollment status "${values.enrollmentStatus}" is not recognized`)
@@ -737,7 +712,6 @@ export async function transformStudentRows(rows) {
       cgpa,
       enrollmentStatus: enrollmentStatus ?? values.enrollmentStatus,
       attended,
-      standing,
       endStatus,
       graduated: values.graduated,
       dateGraduated: dateGraduated || values.dateGraduated,
@@ -923,14 +897,6 @@ export async function uploadStudentRecords(records, onProgress = () => {}) {
     throw error
   } finally {
     if (uploaded) {
-      // Recount the off sem students of the uploaded terms and the terms
-      // before them. A failure leaves the records saved; the next upload of
-      // these terms recounts them again.
-      await recountAfterUpload(
-        new Set(records.slice(0, uploaded).map(record => record.term))
-      ).catch(error =>
-        console.warn('Could not update the stopped students:', error)
-      )
       // The dashboards and student lists read what this just changed
       clearStatsCache()
       clearStudentCache()

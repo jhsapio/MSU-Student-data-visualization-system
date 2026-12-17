@@ -3,7 +3,7 @@
 // per-term enrollment records once the upload pipeline exists.
 //
 // - enrolled:  students enrolled this term (shiftees are a subset of this)
-// - graduated: students who graduated at the end of the previous term
+// - graduating: students in the 2nd semester of their program's final year
 // - shiftee:   enrolled students whose program differs from last term
 //
 // `goodDirection` says which way a change is good (1 = up, -1 = down,
@@ -19,13 +19,13 @@ export const studentStatus = [
     description: 'Students enrolled this term'
   },
   {
-    key: 'graduated',
-    label: 'Graduated',
+    key: 'graduating',
+    label: 'Graduating',
     value: 2140,
     previous: 1985,
     color: '#1f3c88',
     goodDirection: 1,
-    description: 'Graduated at the end of the previous term'
+    description: "In the 2nd semester of their program's final year"
   },
   {
     key: 'shiftee',

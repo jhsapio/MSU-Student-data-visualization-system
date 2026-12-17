@@ -45,9 +45,7 @@ import { collection, getDocs } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { listPendingRequests } from '../../services/userService.js'
 import { countActivityLogs } from '../../services/activityLogService.js'
-import { listDeletionRequests } from '../../services/studentDeletionService.js'
 import { listAccessRequests } from '../../services/studentAccessService.js'
-import { listTermSummaries } from '../../services/studentStatsService.js'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -55,9 +53,7 @@ const loading = ref(true)
 const totalUsers = ref(0)
 const pendingCount = ref(0)
 const logsCount = ref(0)
-const deletionCount = ref(0)
 const accessCount = ref(0)
-const semesterCount = ref(0)
 
 // Each card is shown only to roles that can open its page
 const cards = computed(() =>
@@ -86,26 +82,6 @@ const allCards = computed(() => [
     permission: 'manageUsers'
   },
   {
-    label: 'Deletion Requests',
-    count: deletionCount.value,
-    caption: 'Student records waiting for deletion approval.',
-    action: 'Review deletions',
-    icon: 'delete_sweep',
-    iconClass: 'icon--deletes',
-    route: 'admin-delete-requests',
-    permission: 'approveStudentDeletions'
-  },
-  {
-    label: 'Semesters Uploaded',
-    count: semesterCount.value,
-    caption: 'Semesters with student data; delete one to re-upload it.',
-    action: 'View semesters',
-    icon: 'event_note',
-    iconClass: 'icon--semesters',
-    route: 'admin-semesters',
-    permission: 'manageSemesters'
-  },
-  {
     label: 'Access Requests',
     count: accessCount.value,
     caption: 'Policy Makers asking to see student records.',
@@ -129,34 +105,24 @@ const allCards = computed(() => [
 
 async function loadCounts() {
   try {
-    const [
-      usersSnapshot,
-      pendingRequests,
-      deletionRequests,
-      accessRequests,
-      logCount,
-      termSummaries
-    ] = await Promise.all([
-      getDocs(collection(db, 'users')),
-      listPendingRequests(),
-      // Counts must still load if these rules aren't published yet
-      listDeletionRequests({ status: 'pending' }).catch(() => []),
-      listAccessRequests().catch(() => []),
-      countActivityLogs(),
-      listTermSummaries().catch(() => [])
-    ])
+    const [usersSnapshot, pendingRequests, accessRequests, logCount] =
+      await Promise.all([
+        getDocs(collection(db, 'users')),
+        listPendingRequests(),
+        // Counts must still load if these rules aren't published yet
+        listAccessRequests().catch(() => []),
+        countActivityLogs()
+      ])
     // Pending and rejected requests aren't users yet
     totalUsers.value = usersSnapshot.docs.filter(userDoc => {
       const user = userDoc.data()
       return !user.pendingApproval && !user.rejected
     }).length
     pendingCount.value = pendingRequests.length
-    deletionCount.value = deletionRequests.length
     accessCount.value = accessRequests.filter(
       request => request.status === 'pending'
     ).length
     logsCount.value = logCount
-    semesterCount.value = termSummaries.length
   } catch (error) {
     console.error('Loading admin counts failed:', error)
   } finally {
@@ -208,15 +174,5 @@ onMounted(loadCounts)
 .icon--access {
   background: #fdf6e3;
   color: #8a6d00;
-}
-
-.icon--semesters {
-  background: #e8eefc;
-  color: #1d4ed8;
-}
-
-.icon--deletes {
-  background: #fde8e8;
-  color: #b42318;
 }
 </style>

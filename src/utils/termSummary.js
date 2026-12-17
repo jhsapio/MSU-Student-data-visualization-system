@@ -8,7 +8,6 @@
 //   byYear:  { '1': { male, female }, ... },
 //   byAge:   { '19': { male, female }, ... },
 //   enrollmentStatus: { New, Continuing, ... },
-//   standing:  { Regular, Irregular },
 //   endStatus: { Completed, Stopped, LOA, Graduated },
 //   grades,                       // see emptyGrades()
 //   gradesByYear, gradesBySex, improved, // see emptyGradeDetail()
@@ -21,18 +20,15 @@
 //   barangays: { '<city or province code>|<barangay name>': count },
 //   stopped: { ...the same shape }  // see below
 // }
-// where counts = { total, male, female, byYear, byYearAge, standing }, and
+// where counts = { total, male, female, byYear, byYearAge }, and
 // byYearAge: { '1': [17–18, 19–20, 21–22, 23–24, 25+ counts], ... }.
 //
 // Summaries for the same term are added together with mergeSummaries(), so
 // a second upload to a term adds to its counts.
 //
-// Students who went off sem after the term (missing from the next semester;
-// see services/stoppedStudentService.js) were still enrolled in it, so they
-// are counted above like everyone else, and counted again in `stopped`,
-// which has the same shape: the term's off sem students, a part of its
-// totals. The Off Sem Students page shows them under the next term, the one
-// they missed.
+// `stopped` is left from the removed Off Sem feature (panel revision): a
+// part of the totals that counted the term's students who were missing from
+// the next semester. Nothing reads it now; new uploads don't add to it.
 
 // GPA and CGPA ranges, 0.25 wide from 1.00 to 3.00 (as on the GPA page);
 // the last range includes 3.00
@@ -59,7 +55,6 @@ const emptyCounts = () => ({
   female: 0,
   byYear: {},
   byYearAge: {},
-  standing: {},
   grades: emptyGrades()
 })
 
@@ -80,7 +75,6 @@ function addToCounts(counts, student) {
     ).fill(0))
     ages[ageGroupIndex(student.age)]++
   }
-  bump(counts.standing, student.standing)
   addGrades(counts.grades, student)
 }
 

@@ -1,12 +1,14 @@
 // What each role can do, in one place. Based on the capstone paper's use
 // cases (Fig 3.11–3.15), Table 3.1, and Hierarchical Features:
-// - Registrar Staff upload and manage student data, but don't manage users
+// - Registrar Staff view the student data and records, but don't manage
+//   users. Records are read-only for everyone: they come from ICTC's files
+//   as they are (panel revision: Manage Student Records removed)
 // - Faculty and Policy Makers view dashboards and reports
 // - Policy Makers see totals only, not individual student records, until an
 //   admin approves their access request: then for 24 hours they see the student tables
-//   (Custom Search, Off Sem Students, Address lists), without export
-// - ICTC upload student data
-//   and view the records, but don't see any dashboard, chart, or report
+//   (Custom Search, Address lists), without export
+// - ICTC are the only ones who upload student data; they also view the
+//   records, but don't see any dashboard, chart, or report
 // Use authStore.can('<permission>') in pages, the sidebar, and the router.
 //
 // firestore.rules enforces the same matrix on the server (rules can't import
@@ -29,26 +31,19 @@ export const roleLabel = (role, fallback = '') =>
   ROLES.find(option => option.value === role)?.label || role || fallback
 
 export const PERMISSIONS = {
-  // Dashboard, college and address pages, Age, Grades, Custom Search, Off Sem,
-  // and Reports: every page with charts or totals
+  // Dashboard, college and address pages, Age, Grades, Custom Search, and
+  // Reports: every page with charts or totals
   viewDashboards: ['admin', 'registrar', 'faculty', 'policy_maker'],
   // Lists of individual students (Custom Search table, Address "View students")
   viewStudentRecords: ['admin', 'registrar', 'faculty', 'ictc'],
   // Individual students of every college. Without it (Faculty), records are
   // limited to the college on the user's profile.
   viewAllStudentRecords: ['admin', 'registrar', 'ictc'],
-  // Records page (students per college). Editing there takes
-  // manageStudentRecords; ICTC only view.
+  // Records page (students per college), view only
   viewRecordsPage: ['admin', 'registrar', 'ictc'],
-  // Upload Data page: import student records, no approval needed
-  uploadData: ['admin', 'registrar', 'ictc'],
-  // Add and edit student records (Records page). Deleting one asks an admin
-  // for approval first when the user is Registrar Staff.
-  manageStudentRecords: ['admin', 'registrar'],
-  // Admin Panel: student deletion requests
-  approveStudentDeletions: ['admin'],
-  // Admin Panel: the uploaded semesters, and deleting a whole semester
-  manageSemesters: ['admin'],
+  // Upload Data page: import student records, no approval needed. Only ICTC,
+  // which supplies the files (panel revision: uploads come from ICTC)
+  uploadData: ['ictc'],
   // Admin Panel: users and pending account requests
   manageUsers: ['admin'],
   // Admin Panel: activity logs
@@ -62,8 +57,6 @@ export const PERMISSIONS = {
 // Settings → Admin Panel is shown to anyone holding at least one of these
 export const ADMIN_PANEL_PERMISSIONS = [
   'manageUsers',
-  'approveStudentDeletions',
-  'manageSemesters',
   'approveStudentAccess',
   'viewActivityLogs'
 ]
