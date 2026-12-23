@@ -27,3 +27,6 @@ yarn-error.log*
 
 # Firebase deploy cache
 .firebase/
+
+# Notes for Claude Code, kept on this computer only
+CLAUDE.md
